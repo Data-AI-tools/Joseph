@@ -1,0 +1,31 @@
+from common.problem import Problem
+from linking.known import is_linked, link_between
+from storing.dataset_reading import dataset_names, open_dataset
+from storing.dataset_writing import save_dataset
+from tables.dataset import Dataset
+from tables.place import Place
+
+# Gets freshly imported data, saves them and gives what is worth telling.
+# Needed so that data with a name already taken are never lost by surprise.
+manual fn store_import(data: &mut Dataset, replace: bool) -> vector[str] raises Problem:
+    mut notes: vector[str] = []
+    if (check dataset_names()).contains(&data.name):
+        const before: Dataset = check open_dataset(data.name.copy())
+        if (before.source != data.source or data.source == "") and not replace:
+            raise Problem(message=f"« {data.name} » existe déjà. Donnez un autre nom avec --nom, ou ajoutez --remplacer.")
+        check keep_links(&before, data, &mut notes)
+    check save_dataset(data)
+    return notes
+
+# Gets the old copy and the new one, keeps the confirmed links that still make sense.
+# Needed so that nobody has to confirm them again.
+priv manual fn keep_links(before: &Dataset, data: &mut Dataset, notes: &mut vector[str]) raises Problem:
+    for link in &before.links:
+        const start: Place = Place(table=link.from_table.copy(), column=link.from_column.copy())
+        const end: Place = Place(table=link.to_table.copy(), column=link.to_column.copy())
+        if not is_linked(data, &start, &end):
+            try:
+                check link_between(data, &start, &end)
+                data.links.push(link.copy())
+            except Problem as e:
+                notes.push(f"Un lien est abandonné : {e.message}")

@@ -1,0 +1,37 @@
+from answering.ask import Ask, Choice
+from answering.reply import Reply, Row
+
+# Gets a title, gives an answer with nothing else yet.
+# Needed as the start of every answer.
+manual fn reply_with(owned title: str) -> Reply:
+    return Reply(title=title, rows=[], note="", choices=[])
+
+# Gets a text, gives a plain line.
+# Needed for the lines there is nothing to click on.
+manual fn plain_row(owned text: str) -> Row:
+    return Row(text=text, level=0, choices=[])
+
+# Gets the action, the words and the subject of a button, gives the button.
+# Needed because each answer leads to the next question.
+manual fn choice(action: &str, owned label: str, owned question: str, about: &Ask, profile: &str, value: &str) -> Choice:
+    const ask: Ask = Ask(action=action.copy(), chain=about.chain.copy(), dataset=about.dataset.copy(), profile=profile.copy(), value=value.copy())
+    return Choice(label=label, question=question, ask=ask)
+
+# Gets the subject and a profile, gives the three buttons to judge it.
+# Needed wherever a profile can be judged.
+manual fn judging_choices(about: &Ask, profile: &str) -> vector[Choice]:
+    mut choices: vector[Choice] = []
+    choices.push(choice("judge", "Oui", f"{profile} : oui", about, profile, "yes"))
+    choices.push(choice("judge", "Non", f"{profile} : non", about, profile, "no"))
+    choices.push(choice("judge", "Je ne sais pas", f"{profile} : je ne sais pas", about, profile, "unsure"))
+    return choices
+
+# Gets the subject, gives the buttons about a whole chain.
+# Needed at the end of most answers about a chain.
+manual fn chain_choices(about: &Ask) -> vector[Choice]:
+    mut choices: vector[Choice] = []
+    choices.push(choice("rank", "Classer les profils", f"Qui ressort pour « {about.chain} » ?", about, "", "10"))
+    choices.push(choice("hesitate", "Donner mon avis", "Sur quels profils mon avis serait-il utile ?", about, "", ""))
+    choices.push(choice("calibrate", "Calibrer", f"Peut-on améliorer les poids de « {about.chain} » ?", about, "", ""))
+    choices.push(choice("suggest", "Chercher d'autres signes", "Quels autres signes séparent mes cas ?", about, "", ""))
+    return choices

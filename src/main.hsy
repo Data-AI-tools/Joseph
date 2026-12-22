@@ -6,11 +6,12 @@ from commands.calibration_commands import run_calibrate
 from commands.case_commands import run_answer, run_hesitate
 from commands.chain_commands import run_add, run_chains
 from commands.command import Command, Reponse
-from commands.data_commands import run_import, run_link, show_dataset, show_proposals
+from commands.data_commands import run_data, run_import, run_link, show_proposals
+from commands.page_command import run_page
 from commands.ranking_commands import run_rank, run_why
 from commands.suggestion_commands import run_suggest
 from common.problem import Problem
-from storing.dataset_reading import dataset_names, open_dataset
+from storing.dataset_reading import open_dataset
 
 # Starts Maria, and ends with an error code when a request could not be answered.
 # Needed as the way in; everything is released before the program stops.
@@ -33,10 +34,12 @@ managed fn answered() -> bool:
 # Needed to keep each part apart.
 managed fn answer(command: Command):
     match command:
+        case Command.Ouvrir(port, quiet):
+            run_page(port, quiet)
         case Command.Importer(path, name, replace):
             run_import(path, name, replace)
         case Command.Donnees(name):
-            show_data(name)
+            run_data(name)
         case Command.Liens(name):
             show_proposals(open_dataset(name))
         case Command.Relier(name, start, end):
@@ -66,18 +69,6 @@ managed fn answer_about_profiles(command: Command):
             run_suggest(chain, name, chosen, agreed)
         case _:
             pass
-
-# Gets the name of a dataset or none, shows that dataset or the list of all.
-# Needed to see what has been imported.
-managed fn show_data(name: Optional[str]):
-    if name is not None:
-        show_dataset(open_dataset(name))
-        return
-    names = dataset_names()
-    if len(names) == 0:
-        print("Aucune donnée pour le moment.")
-    for known in names:
-        print(f"- {known}")
 
 # Gets the word typed, gives the answer it stands for.
 # Needed because people answer in French.

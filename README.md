@@ -4,7 +4,7 @@ Décrivez ce que votre expérience vous a appris, vérifiez-le sur vos cas, appl
 
 Maria importe vos données, combine des indicateurs pondérés, classe les profils, explique chaque score et ajuste les poids sur les cas que vous connaissez. Tout se passe sur votre machine. Elle est écrite en [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
 
-**État :** le moteur fonctionne en ligne de commande. L'interface (une page web locale) et le modèle local ne sont pas encore faits.
+**État :** le moteur, la ligne de commande et la page web locale fonctionnent. Le modèle local n'est pas encore branché : la page répond aux clics, au nom d'un profil et à « qui ressort ? », pas encore à une question libre.
 
 ## Construire
 
@@ -12,7 +12,15 @@ Maria importe vos données, combine des indicateurs pondérés, classe les profi
 hsy build --release      # donne target/release/maria
 ```
 
-## Essayer
+## Ouvrir la page
+
+```sh
+maria ouvrir             # http://127.0.0.1:4747/, --port pour en changer
+```
+
+Importez vos fichiers, ajoutez les deux chaînes d'`exemples/` (la plus petite, `qualite-correction.json`, d'abord), puis suivez les boutons. La page n'est visible que depuis votre ordinateur, ne charge rien d'internet et refuse les demandes venues d'autres sites.
+
+## En ligne de commande
 
 ```sh
 maria importer donnees.sql --nom promo          # un dossier de CSV, un .csv ou un .sql
@@ -66,6 +74,7 @@ Une condition a un champ `column`, un `test` (`equal`, `different`, `above`, `be
 hsy test                    # les tests du moteur
 tests/memoire.sh valgrind   # 45 commandes, erreurs comprises, sans aucune fuite
 tests/memoire.sh asan       # la même séance avec AddressSanitizer et UBSan
+tests/page.sh valgrind      # une séance dans la page, demandes fausses comprises (ou asan)
 ```
 
 Ajoutez un fichier `.sql` à `tests/memoire.sh` pour rejouer les exemples sur de vraies tailles.

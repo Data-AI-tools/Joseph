@@ -6,6 +6,7 @@ from linking.known import is_linked, link_between
 from linking.proposals import propose_links
 from storing.dataset_reading import dataset_names, open_dataset
 from storing.dataset_writing import save_dataset
+from storing.replacing import store_import
 from tables.dataset import Dataset, Link
 from tables.finding import place_in
 from tables.place import Place
@@ -16,27 +17,11 @@ manual fn run_import(path: &str, owned name: Optional[str], replace: bool) raise
     const plain: str = path.byte_slice(0, byte_len(path) - 1) if path.ends_with("/") and byte_len(path) > 1 else path.copy()
     const chosen: str = name if name is not None else fs.stem(&plain)
     mut data: Dataset = check import_from(path, chosen.copy())
-    if (check dataset_names()).contains(&chosen):
-        const before: Dataset = check open_dataset(chosen.copy())
-        if before.source != path and not replace:
-            raise Problem(message=f"« {chosen} » existe déjà et vient de « {before.source} ». Donnez un autre nom avec --nom, ou ajoutez --remplacer.")
-        check keep_links(&before, &mut data)
-    check save_dataset(&data)
+    const notes: vector[str] = check store_import(&mut data, replace)
     print(f"« {chosen} » est importé.")
+    for note in &notes:
+        print(note)
     check show_dataset(&data)
-
-# Gets the old copy and the new one, keeps the confirmed links that still make sense.
-# Needed so that nobody has to confirm them again.
-priv manual fn keep_links(before: &Dataset, data: &mut Dataset) raises Problem:
-    for link in &before.links:
-        const start: Place = Place(table=link.from_table.copy(), column=link.from_column.copy())
-        const end: Place = Place(table=link.to_table.copy(), column=link.to_column.copy())
-        if not is_linked(data, &start, &end):
-            try:
-                check link_between(data, &start, &end)
-                data.links.push(link.copy())
-            except Problem as e:
-                print(f"Un lien est abandonné : {e.message}")
 
 # Gets a dataset, shows its tables, its links and the links to confirm.
 # Needed to see what an import has understood.
@@ -66,3 +51,16 @@ manual fn run_link(name: &str, start: &str, end: &str) raises Problem:
         data.links.push(link)
         check save_dataset(&data)
     print(f"C'est noté : {start} désigne {end}.")
+
+# Gets the name of a dataset or none, shows that dataset or the list of all.
+# Needed to see what has been imported.
+manual fn run_data(owned name: Optional[str]) raises Problem:
+    if name is not None:
+        const data: Dataset = check open_dataset(name.copy())
+        check show_dataset(&data)
+        return
+    const names: vector[str] = check dataset_names()
+    if len(names) == 0:
+        print("Aucune donnée pour le moment.")
+    for known in &names:
+        print(f"- {known}")

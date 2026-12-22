@@ -1,68 +1,32 @@
 from io import print
-from calibrating.examples import Aside, Examples
-from calibrating.fitting import best_weights
-from calibrating.gathering import examples_of
-from calibrating.proving import link_alone, prove
-from calibrating.verdict import Verdict
+from calibrating.calibrating import adopt, calibrate, enough_examples
+from calibrating.examples import Examples
+from calibrating.outcome import Outcome
 from chaining.chain import Chain
-from chaining.weight import Weight
 from commands.agreeing import agrees
 from commands.bench import Bench
 from commands.opening import open_bench
 from common.problem import Problem
-from showing.figures import share_text
-from showing.words import weight_word
+from showing.calibration_text import alone_lines, change_lines, verdict_text
 from storing.library_file import save_chains
-
-# The fewest cases of each kind that can teach anything.
-comptime FEWEST: size = 3
 
 # Gets a chain, adjusts its weights on the known cases and saves them if the person agrees.
 # Needed because this is what turns an intuition into a measure.
 manual fn run_calibrate(chain: &str, owned dataset: Optional[str], already: bool) raises Problem:
     const bench: Bench = check open_bench(chain, dataset)
-    const examples: Examples = check enough_examples(&bench)
-    mut instinct: vector[Weight] = []
-    for link in &bench.scored.links:
-        instinct.push(link.weight)
-    const verdict: Verdict = prove(&examples, &instinct)
-    print(f"Sur des cas mis de côté, la chaîne classe un oui devant un non {share_text(verdict.instinct)} du temps avec vos poids, {share_text(verdict.adjusted)} avec des poids ajustés ({verdict.pairs} paires essayées).")
-    show_links(&bench, &examples)
-    if verdict.adjusted <= verdict.instinct:
+    const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
+    const outcome: Outcome = calibrate(&bench.scored, &examples)
+    print(verdict_text(&outcome))
+    for line in alone_lines(&bench.scored, &outcome):
+        print(f"- {line}")
+    if not outcome.better:
         print("Vos poids font aussi bien ou mieux : je les garde.")
         return
-    const adjusted: vector[Weight] = best_weights(&examples, &instinct, Aside(yes=len(examples.yes), no=len(examples.no)))
-    check save_weights(&bench, &instinct, &adjusted, already)
-
-# Gets everything about a chain, gives its known cases, refusing when they are too few.
-# Needed because a handful of cases would teach chance.
-manual fn enough_examples(bench: &Bench) -> Examples raises Problem:
-    const examples: Examples = examples_of(&bench.scored, &bench.answers)
-    if len(examples.yes) < FEWEST or len(examples.no) < FEWEST:
-        raise Problem(message=f"Il faut au moins {FEWEST} oui et {FEWEST} non ; il y a {len(examples.yes)} oui et {len(examples.no)} non. Voyez : maria hesiter {bench.scored.name.quoted()}")
-    return examples
-
-# Gets the known cases, shows how well each link does alone.
-# Needed to teach the expert which of their signs hold.
-priv manual fn show_links(bench: &Bench, examples: &Examples):
-    for l in range(len(bench.scored.links)):
-        const right: f64 = link_alone(examples, l)
-        const remark: str = " Sur vos cas, il joue plutôt dans l'autre sens." if right < 0.4 else ""
-        print(f"- {bench.scored.links[l].name}, seul : {share_text(right)}.{remark}")
-
-# Gets the old weights and the new ones, shows only what changes and saves it if the person agrees.
-# Needed because a chain never changes without an agreement.
-priv manual fn save_weights(bench: &Bench, instinct: &vector[Weight], adjusted: &vector[Weight], already: bool) raises Problem:
-    mut chains: vector[Chain] = bench.chains.copy()
-    mut changed: bool = False
-    for l in range(len(adjusted)):
-        if adjusted[l] != instinct[l]:
-            print(f"Changement : « {bench.scored.links[l].name} » passe de {weight_word(instinct[l])} à {weight_word(adjusted[l])}.")
-            chains[bench.at].links[l].weight = adjusted[l]
-            changed = True
-    if not changed:
-        print("Tous vos cas pris ensemble ne demandent aucun changement.")
-    elif agrees("Ces nouveaux poids vous conviennent-ils ?", already):
+    for line in change_lines(&bench.scored, &outcome):
+        print(f"Changement : {line}")
+    if agrees("Ces nouveaux poids vous conviennent-ils ?", already):
+        mut chains: vector[Chain] = bench.chains.copy()
+        adopt(&mut chains[bench.at], &outcome)
         check save_chains(&chains)
         print("Les nouveaux poids sont enregistrés.")
     else:

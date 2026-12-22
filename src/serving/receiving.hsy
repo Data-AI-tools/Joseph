@@ -1,0 +1,51 @@
+import io
+from io import File, IoError
+from serving.request import Request
+
+# The most bytes accepted at once, enough for large files.
+comptime MOST: size = 268435456
+
+# Gets a connection, gives the request that comes through it, none when it stays silent.
+# Needed to answer a browser.
+manual fn receive(conn: &File) -> Optional[Request] raises IoError:
+    const first: Optional[str] = check io.read(conn)
+    if first is None:
+        return None
+    mut request: Request = Request(line=first, host="", marked=False, length=0, body="")
+    mut more: bool = True
+    while more:
+        const line: Optional[str] = check io.read(conn)
+        if line is None or line == "":
+            more = False
+        else:
+            read_header(&mut request, &line)
+    if request.length > MOST:
+        raise IoError(path="page", reason="trop de données")
+    request.body = check read_body(conn, request.length)
+    return request
+
+# Gets one line of the header, keeps what it says if it is useful.
+# Needed to know who asks and how much text follows.
+priv manual fn read_header(request: &mut Request, line: &str):
+    const lower: str = line.lower()
+    if lower.starts_with("host:"):
+        request.host = lower.byte_slice(5, byte_len(lower)).strip()
+    elif lower.starts_with("x-maria:"):
+        request.marked = True
+    elif lower.starts_with("content-length:"):
+        try:
+            request.length = check size(lower.byte_slice(15, byte_len(lower)))
+        except ParseError as _e:
+            request.length = MOST + 1
+
+# Gets a connection and a length, gives the text of that length.
+# Needed because the text comes in pieces.
+priv manual fn read_body(conn: &File, length: size) -> str raises IoError:
+    mut bytes: vector[u8] = []
+    while len(bytes) < length:
+        const left: size = length - len(bytes)
+        const piece: vector[u8] = check io.sys_read(conn, left if left < 65536 else 65536)
+        if len(piece) == 0:
+            raise IoError(path="page", reason="demande interrompue")
+        bytes.extend(piece)
+    return str.from_any_bytes(&bytes)

@@ -1,0 +1,16 @@
+from importing.source_file import SourceFile
+
+# What the page asks: an action, what it is about, and the files given with it.
+manual struct Ask:
+    action: str
+    chain: str
+    dataset: str
+    profile: str
+    value: str
+    files: Optional[vector[SourceFile]] = None
+
+# Something the person can click next: its words, the question it stands for and what it asks.
+manual struct Choice:
+    label: str
+    question: str
+    ask: Ask

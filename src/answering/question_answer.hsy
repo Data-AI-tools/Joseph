@@ -1,0 +1,26 @@
+from answering.ask import Ask
+from answering.profile_answers import answer_rank, answer_why
+from answering.reply import Reply
+from answering.writing import chain_choices, reply_with
+from commands.bench import Bench
+from commands.opening import open_bench
+from common.problem import Problem
+
+# Gets a question typed by hand, answers it when it names a profile or asks for the ranking.
+# Needed until the local model can read any question.
+manual fn answer_question(ask: &Ask) -> Reply raises Problem:
+    if ask.chain == "":
+        return reply_with("Choisissez d'abord une chaîne à gauche, ou importez-en une.")
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    mut about: Ask = ask.copy()
+    for word in ask.value.replace("?", " ").replace(",", " ").split():
+        if word in bench.profiles.positions:
+            about.profile = word.copy()
+            return check answer_why(&about)
+    const plain: str = ask.value.lower()
+    if "qui" in plain or "class" in plain:
+        return check answer_rank(&about)
+    mut reply: Reply = reply_with("Je ne sais pas encore lire cette question : le modèle local n'est pas branché.")
+    reply.note = f"Je comprends le nom d'un profil, ou « qui ressort ? », pour la chaîne « {bench.scored.name} »."
+    reply.choices = chain_choices(ask)
+    return reply

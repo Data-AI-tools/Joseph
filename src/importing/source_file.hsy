@@ -1,0 +1,4 @@
+# A file as it was given: its name and its text.
+manual struct SourceFile:
+    name: str
+    text: str

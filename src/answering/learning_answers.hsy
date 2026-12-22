@@ -1,0 +1,77 @@
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import choice, plain_row, reply_with
+from calibrating.calibrating import adopt, calibrate, enough_examples
+from calibrating.examples import Examples
+from calibrating.outcome import Outcome
+from chaining.chain import Chain
+from chaining.doubles import gather_signs
+from chaining.weight import Direction
+from commands.bench import Bench
+from commands.opening import open_bench
+from common.problem import Problem
+from json import to_text
+from measuring.sign import Sign
+from showing.calibration_text import alone_lines, change_lines, verdict_text
+from showing.figures import share_text
+from showing.words import sign_words
+from storing.library_file import save_chains
+from suggesting.suggesting import suggest, suggested_link
+from suggesting.suggestion import Suggestion
+
+# Gets a chain, tells what new weights would bring on the known cases.
+# Needed because this is what turns an intuition into a measure.
+manual fn answer_calibrate(ask: &Ask) -> Reply raises Problem:
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
+    const outcome: Outcome = calibrate(&bench.scored, &examples)
+    mut reply: Reply = reply_with(verdict_text(&outcome))
+    for line in alone_lines(&bench.scored, &outcome):
+        reply.rows.push(plain_row(line))
+    if not outcome.better:
+        reply.note = "Vos poids font aussi bien ou mieux : je les garde."
+        return reply
+    reply.note = "Je propose : " + " ".join(&change_lines(&bench.scored, &outcome)) + " Ces nouveaux poids vous conviennent-ils ?"
+    reply.choices.push(choice("adopt", "Oui, les enregistrer", "Ces poids me conviennent.", ask, "", ""))
+    reply.choices.push(choice("cancel", "Non, garder les miens", "Je garde mes poids.", ask, "", ""))
+    return reply
+
+# Gets a chain, saves the weights the calibration proposed.
+# Needed once somebody accepts them; the same cases give the same weights.
+manual fn answer_adopt(ask: &Ask) -> Reply raises Problem:
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const outcome: Outcome = calibrate(&bench.scored, &check enough_examples(&bench.scored, &bench.answers))
+    mut chains: vector[Chain] = bench.chains.copy()
+    if outcome.better:
+        adopt(&mut chains[bench.at], &outcome)
+        check save_chains(&chains)
+    mut reply: Reply = reply_with("Les nouveaux poids sont enregistrés.")
+    reply.choices.push(choice("rank", "Voir le nouveau classement", "Qui ressort maintenant ?", ask, "", "10"))
+    return reply
+
+# Gets a chain, gives the other signs of the data that separate the known cases.
+# Needed when the expert's own signs are not enough.
+manual fn answer_suggest(ask: &Ask) -> Reply raises Problem:
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
+    mut used: vector[Sign] = []
+    mut names: vector[str] = []
+    check gather_signs(&bench.chains, &ask.chain, &mut used, &mut names)
+    const found: vector[Suggestion] = check suggest(&bench.data, &bench.profiles, &bench.answers, &used, 5)
+    if len(found) == 0:
+        return reply_with("Aucun autre signe des données ne sépare vos cas.")
+    mut reply: Reply = reply_with(f"Signes qui séparent vos {len(examples.yes) + len(examples.no)} cas connus :")
+    for one in &found:
+        reply.rows.push(suggestion_row(ask, &bench, one))
+    reply.note = "Sur peu de cas, un signe peut réussir par hasard : ne gardez que ceux qui ont un sens pour vous."
+    return reply
+
+# Gets a suggested sign, gives its line with a button that presents the chain with it.
+# Needed so that the expert sees the whole chain before accepting.
+priv manual fn suggestion_row(ask: &Ask, bench: &Bench, one: &Suggestion) -> Row:
+    mut chain: Chain = bench.chains[bench.at].copy()
+    chain.links.push(suggested_link(one))
+    const side: str = "plus haut" if one.direction == Direction.Up else "plus bas"
+    mut row: Row = plain_row(f"{sign_words(&one.sign)} : {side} chez les oui, {share_text(one.right)} des paires bien classées")
+    row.choices.push(choice("propose_chain", "Ajouter à la chaîne", "Ajoutez ce signe à la chaîne.", ask, "", &to_text(&chain)))
+    return row

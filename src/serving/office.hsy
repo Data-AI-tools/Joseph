@@ -1,0 +1,9 @@
+from thread import atomic, mutex
+
+# What the threads that answer share: a door that one watches at a time, a turn to take
+# before answering, whether to go on, and the port.
+manual struct Office:
+    door: mutex[i64]
+    turn: mutex[i64]
+    open: atomic[bool]
+    port: i32

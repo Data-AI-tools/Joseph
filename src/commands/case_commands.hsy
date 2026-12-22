@@ -12,6 +12,11 @@ from storing.library_file import load_cases, save_cases
 manual fn run_answer(chain: &str, profile: &str, answer: Answer, owned dataset: Optional[str]) raises Problem:
     const bench: Bench = check open_bench(chain, dataset)
     check profile_at(&bench, profile)
+    print(check note_answer(&bench, profile, answer))
+
+# Gets everything about a chain, a profile and an answer, saves the answer and says so.
+# Needed by the command line and by the page alike.
+manual fn note_answer(bench: &Bench, profile: &str, answer: Answer) -> str raises Problem:
     const fresh: Case = Case(chain=bench.scored.name.copy(), dataset=bench.data.name.copy(), profile=profile.copy(), answer=answer)
     mut cases: vector[Case] = []
     for known in check load_cases():
@@ -19,7 +24,7 @@ manual fn run_answer(chain: &str, profile: &str, answer: Answer, owned dataset: 
             cases.push(known)
     cases.push(fresh)
     check save_cases(&cases)
-    print(f"C'est noté pour {profile}. {count_text(&cases, &bench)}")
+    return f"C'est noté pour {profile}. {count_text(&cases, bench)}"
 
 # Gets the cases, gives how many are known for a chain.
 # Needed to tell the expert how far they are.

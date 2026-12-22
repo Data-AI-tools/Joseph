@@ -1,0 +1,8 @@
+# What a browser sends: the page it wants, the host it believes to talk to, whether Maria's
+# own page sent it, and the text that comes with it.
+manual struct Request:
+    line: str
+    host: str
+    marked: bool
+    length: size
+    body: str

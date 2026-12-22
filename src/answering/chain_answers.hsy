@@ -1,0 +1,66 @@
+import json
+from answering.ask import Ask
+from answering.reply import Reply
+from answering.writing import chain_choices, choice, plain_row, reply_with
+from chaining.chain import Chain
+from chaining.library import chain_at, chain_position, put_chain
+from commands.chain_commands import check_all
+from common.problem import Problem
+from json import JsonError
+from showing.chain_text import chain_text
+from storing.library_file import load_chains, save_chains
+
+# Gets a chain, tells what it contains.
+# Needed when somebody clicks on a chain.
+manual fn describe_chain(ask: &Ask) -> Reply raises Problem:
+    const chains: vector[Chain] = check load_chains()
+    mut reply: Reply = check present(&chains, &ask.chain)
+    reply.choices = chain_choices(ask)
+    return reply
+
+# Gets the chains and a name, gives the answer that presents that chain, line by line.
+# Needed because nobody can accept a chain without reading it.
+priv manual fn present(chains: &vector[Chain], name: &str) -> Reply raises Problem:
+    const text: str = check chain_text(chains, name)
+    mut lines: vector[str] = text.strip().split("\n")
+    mut reply: Reply = reply_with(lines.remove(0))
+    for line in &lines:
+        reply.rows.push(plain_row(line[2:] if line.starts_with("- ") else line.copy()))
+    return reply
+
+# Gets a chain written as JSON, presents it and offers to save it.
+# Needed to bring in a chain that somebody shares.
+manual fn propose_chain(ask: &Ask) -> Reply raises Problem:
+    const chain: Chain = check chain_in(&ask.value)
+    const name: str = chain.name.copy()
+    mut chains: vector[Chain] = check load_chains()
+    const taken: bool = chain_position(&chains, &name) is not None
+    put_chain(&mut chains, chain)
+    check check_all(&chains, &name)
+    mut reply: Reply = check present(&chains, &name)
+    reply.note = f"Une chaîne s'appelle déjà « {name} » : votre accord la remplacera." if taken else "Cette chaîne vous convient-elle ?"
+    reply.choices.push(choice("save_chain", "Oui, l'enregistrer", "Cette chaîne me convient.", ask, "", &ask.value))
+    reply.choices.push(choice("cancel", "Non", "Ne pas l'enregistrer.", ask, "", ""))
+    return reply
+
+# Gets a chain written as JSON, saves it.
+# Needed once somebody accepts it.
+manual fn save_chain(ask: &Ask) -> Reply raises Problem:
+    const chain: Chain = check chain_in(&ask.value)
+    const name: str = chain.name.copy()
+    mut chains: vector[Chain] = check load_chains()
+    put_chain(&mut chains, chain)
+    check check_all(&chains, &name)
+    check save_chains(&chains)
+    const about: Ask = Ask(action="chain", chain=name, dataset=ask.dataset.copy(), profile="", value="")
+    mut reply: Reply = check describe_chain(&about)
+    reply.note = "La chaîne est enregistrée."
+    return reply
+
+# Gets a text, gives the chain written in it.
+# Needed to say in French what is wrong with a file.
+priv manual fn chain_in(text: &str) -> Chain raises Problem:
+    try:
+        return check json.parse[Chain](text)
+    except JsonError as e:
+        raise Problem(message=f"Ce fichier ne décrit pas une chaîne (ligne {e.line}) : {e.reason}.")

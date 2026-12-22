@@ -1,0 +1,42 @@
+from calibrating.examples import Aside, Examples
+from calibrating.fitting import best_weights
+from calibrating.known_case import Answer
+from calibrating.gathering import examples_of
+from calibrating.outcome import Outcome
+from calibrating.proving import link_alone, prove
+from calibrating.verdict import Verdict
+from chaining.chain import Chain
+from chaining.weight import Weight
+from common.problem import Problem
+from scoring.scored import ScoredChain
+
+# The fewest cases of each kind that can teach anything.
+comptime FEWEST: size = 3
+
+# Gets a calculated chain and the answers, gives its known cases, refusing when they are too few.
+# Needed because a handful of cases would teach chance.
+manual fn enough_examples(scored: &ScoredChain, answers: &vector[Optional[Answer]]) -> Examples raises Problem:
+    const examples: Examples = examples_of(scored, answers)
+    if len(examples.yes) < FEWEST or len(examples.no) < FEWEST:
+        raise Problem(message=f"Il faut au moins {FEWEST} oui et {FEWEST} non ; il y a {len(examples.yes)} oui et {len(examples.no)} non pour « {scored.name} ».")
+    return examples
+
+# Gets a calculated chain and its known cases, gives what a calibration finds.
+# Needed by the command line and by the page alike.
+manual fn calibrate(scored: &ScoredChain, examples: &Examples) -> Outcome:
+    mut before: vector[Weight] = []
+    mut alone: vector[f64] = []
+    for l in range(len(scored.links)):
+        before.push(scored.links[l].weight)
+        alone.push(link_alone(examples, l))
+    const verdict: Verdict = prove(examples, &before)
+    const none: Aside = Aside(yes=len(examples.yes), no=len(examples.no))
+    const after: vector[Weight] = best_weights(examples, &before, none)
+    const better: bool = verdict.adjusted > verdict.instinct and after != before
+    return Outcome(verdict=verdict, alone=alone, before=before, after=after, better=better)
+
+# Gets a chain and an outcome, gives the new weights to the chain.
+# Needed once the expert accepts them.
+manual fn adopt(chain: &mut Chain, outcome: &Outcome):
+    for l in range(len(outcome.after)):
+        chain.links[l].weight = outcome.after[l]

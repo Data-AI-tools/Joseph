@@ -1,0 +1,65 @@
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import choice, plain_row, reply_with
+from common.problem import Problem
+from importing.files import import_files
+from importing.source_file import SourceFile
+from linking.known import is_linked, link_between
+from linking.proposals import propose_links
+from storing.dataset_reading import dataset_names, open_dataset
+from storing.dataset_writing import save_dataset
+from storing.replacing import store_import
+from tables.dataset import Dataset, Link
+from tables.finding import place_in
+from tables.place import Place
+
+# Gets a dataset, tells what it holds and which links wait for an agreement.
+# Needed when somebody clicks on a dataset.
+manual fn describe_data(ask: &Ask) -> Reply raises Problem:
+    const data: Dataset = check open_dataset(ask.dataset.copy())
+    mut reply: Reply = reply_with(f"« {data.name} » contient {len(data.tables)} table(s).")
+    for table in &data.tables:
+        reply.rows.push(plain_row(f"{table.name} : {len(table.rows)} lignes ({", ".join(&table.columns)})"))
+    for link in &data.links:
+        reply.rows.push(plain_row(f"{link.from_table}.{link.from_column} désigne {link.to_table}.{link.to_column}"))
+    const waiting: vector[Link] = propose_links(&data)
+    for link in &waiting:
+        reply.rows.push(link_row(ask, link))
+    return reply
+
+# Gets a link nobody confirmed, gives its line with a button to confirm it.
+# Needed because Maria never links two files on its own.
+priv manual fn link_row(ask: &Ask, link: &Link) -> Row:
+    const start: str = f"{link.from_table}.{link.from_column}"
+    const end: str = f"{link.to_table}.{link.to_column}"
+    mut row: Row = plain_row(f"{start} semble désigner {end}.")
+    row.choices.push(choice("link", "Confirmer", f"Oui, {start} désigne {end}.", ask, &start, &end))
+    return row
+
+# Gets two places, saves the link between them.
+# Needed once somebody confirms it.
+manual fn confirm_link(ask: &Ask) -> Reply raises Problem:
+    mut data: Dataset = check open_dataset(ask.dataset.copy())
+    const start: Place = check place_in(&ask.profile)
+    const end: Place = check place_in(&ask.value)
+    const link: Link = check link_between(&data, &start, &end)
+    if not is_linked(&data, &start, &end):
+        data.links.push(link)
+        check save_dataset(&data)
+    return check describe_data(ask)
+
+# Gets files and a name, imports them, asking first when the name is taken.
+# Needed for the import button.
+manual fn receive_files(ask: &Ask, replace: bool) -> Reply raises Problem:
+    if (check dataset_names()).contains(&ask.dataset) and not replace:
+        mut warning: Reply = reply_with(f"« {ask.dataset} » existe déjà.")
+        warning.note = "Les remplacer garde vos chaînes, vos avis et les liens confirmés."
+        warning.choices.push(choice("replace", "Remplacer les données", f"Remplacer « {ask.dataset} »", ask, "", ""))
+        return warning
+    if ask.files is None:
+        raise Problem(message="Aucun fichier n'a été reçu.")
+    mut data: Dataset = check import_files(ask.files.copy(), ask.dataset.copy(), "")
+    const notes: vector[str] = check store_import(&mut data, replace)
+    mut reply: Reply = check describe_data(ask)
+    reply.note = " ".join(&notes)
+    return reply

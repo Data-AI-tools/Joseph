@@ -1,17 +1,17 @@
 from io import print
 from calibrating.examples import Examples
-from chaining.chain import Chain, ChainLink
+from chaining.chain import Chain
 from chaining.doubles import gather_signs
-from chaining.weight import Direction, Weight
+from chaining.weight import Direction
 from commands.bench import Bench
-from commands.calibration_commands import enough_examples
+from calibrating.calibrating import enough_examples
 from commands.chain_commands import save_if_agreed
 from commands.opening import open_bench
 from common.problem import Problem
 from measuring.sign import Sign
 from showing.figures import share_text
 from showing.words import sign_words
-from suggesting.suggesting import suggest
+from suggesting.suggesting import suggest, suggested_link
 from suggesting.suggestion import Suggestion
 
 # How many signs are suggested at most.
@@ -21,7 +21,7 @@ comptime SHOWN: size = 5
 # Needed when the expert's own signs are not enough.
 manual fn run_suggest(chain: &str, owned dataset: Optional[str], chosen: Optional[i64], already: bool) raises Problem:
     const bench: Bench = check open_bench(chain, dataset)
-    const examples: Examples = check enough_examples(&bench)
+    const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
     mut used: vector[Sign] = []
     mut names: vector[str] = []
     check gather_signs(&bench.chains, chain, &mut used, &mut names)
@@ -49,8 +49,6 @@ priv manual fn show_suggestions(found: &vector[Suggestion], cases: size):
 priv manual fn add_sign(bench: &Bench, found: &vector[Suggestion], number: i64, already: bool) raises Problem:
     if number < 1 or number > i64(len(found)):
         raise Problem(message=f"Il n'y a pas de proposition numéro {number}.")
-    const at: size = size(number) - 1
     mut chains: vector[Chain] = bench.chains.copy()
-    const name: str = sign_words(&found[at].sign)
-    chains[bench.at].links.push(ChainLink(name=name, weight=Weight.Normal, direction=found[at].direction, sign=found[at].sign.copy(), chain=None))
+    chains[bench.at].links.push(suggested_link(&found[size(number) - 1]))
     check save_if_agreed(&chains, &bench.scored.name, already)

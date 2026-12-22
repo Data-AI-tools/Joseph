@@ -46,7 +46,7 @@ manual fn save_if_agreed(chains: &vector[Chain], name: &str, already: bool) rais
 
 # Gets the chains and the one that changed, checks it and all the others.
 # Needed because a change can break a chain that contains it.
-priv manual fn check_all(chains: &vector[Chain], name: &str) raises Problem:
+manual fn check_all(chains: &vector[Chain], name: &str) raises Problem:
     check check_chain(chains, name)
     for chain in chains:
         check check_chain(chains, &chain.name)

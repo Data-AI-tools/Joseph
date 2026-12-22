@@ -6,6 +6,8 @@ managed enum Reponse:
 
 # Maria : décrivez ce que votre expérience vous a appris, vérifiez-le, appliquez-le.
 manual enum Command:
+    # Ouvre Maria dans votre navigateur
+    Ouvrir(port: i64 = 4747, sans_navigateur: bool = False)
     # Copie un dossier de fichiers CSV, un fichier .csv ou un fichier .sql
     Importer(chemin: str, nom: Optional[str] = None, remplacer: bool = False)
     # Montre les données importées

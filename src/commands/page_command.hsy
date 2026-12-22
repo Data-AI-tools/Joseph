@@ -1,0 +1,33 @@
+import io
+import os
+from io import IoError, print
+from net import Listener
+from common.problem import Problem
+from serving.serving import listen_on, serve
+
+# Gets a port, opens Maria's page and answers it until it is closed.
+# Needed to use Maria without typing commands.
+manual fn run_page(port: i64, quiet: bool) raises Problem:
+    if port < 1024 or port > 65535:
+        raise Problem(message="Le port doit être compris entre 1024 et 65535.")
+    const listener: Listener = check listen_on(i32(port))
+    const address: str = f"http://127.0.0.1:{port}/"
+    print(f"Maria est ouverte : {address}")
+    print("Pour la fermer : le bouton « Fermer Maria » de la page, ou Ctrl-C ici.")
+    try:
+        check io.flush(&io.stdout)
+    except IoError as _e:
+        pass
+    if not quiet:
+        show_page(&address)
+    serve(&listener, i32(port))
+
+# Gets an address, opens it in the browser when there is one.
+# Needed so that nobody has to copy it.
+priv manual fn show_page(address: &str):
+    const opener: str = "open" if target.os == "macos" else "explorer" if target.os == "windows" else "xdg-open"
+    try:
+        if os.which(&opener) is not None:
+            check os.run(&[opener.copy(), address.copy()])
+    except IoError as _e:
+        print("Ouvrez cette adresse dans votre navigateur.")

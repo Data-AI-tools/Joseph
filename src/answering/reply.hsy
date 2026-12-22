@@ -1,0 +1,14 @@
+from answering.ask import Choice
+
+# One line of an answer, set back by `level`, and what can be done about it.
+manual struct Row:
+    text: str
+    level: i64
+    choices: vector[Choice]
+
+# An answer: a title, lines, a remark, and what can be done next.
+manual struct Reply:
+    title: str
+    rows: vector[Row]
+    note: str
+    choices: vector[Choice]

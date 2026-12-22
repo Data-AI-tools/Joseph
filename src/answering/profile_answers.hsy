@@ -1,0 +1,77 @@
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import chain_choices, choice, judging_choices, plain_row, reply_with
+from calibrating.hesitating import questions
+from calibrating.known_case import Answer
+from commands.bench import Bench
+from commands.case_commands import note_answer
+from commands.opening import open_bench, profile_at
+from commands.ranking_commands import profile_line
+from common.problem import Problem
+from scoring.ranking import ranking
+from showing.why_text import why_text
+
+# Gets a chain, gives the profiles that stand out the most.
+# Needed to know where to look first.
+manual fn answer_rank(ask: &Ask) -> Reply raises Problem:
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const order: vector[size] = ranking(&bench.scored.scores)
+    mut reply: Reply = reply_with(f"Profils à regarder en premier pour « {bench.scored.name} », sur {len(order)} classés.")
+    const shown: size = 50 if ask.value == "50" else 10
+    for i in range(len(order)):
+        if i < shown:
+            reply.rows.push(profile_row(&bench, ask, order[i], f"{i + 1}. "))
+    const missing: size = len(bench.profiles.names) - len(order)
+    if missing > 0:
+        reply.note = f"{missing} profils n'ont pas assez de données pour être classés."
+    if shown == 10 and len(order) > 10:
+        reply.choices.push(choice("rank", "En voir 50", "Montrez-m'en 50.", ask, "", "50"))
+    reply.choices.extend(chain_choices(ask)[1:])
+    return reply
+
+# Gets a profile, gives its line with a button to ask why.
+# Needed because a score alone convinces nobody.
+priv manual fn profile_row(bench: &Bench, ask: &Ask, p: size, before: &str) -> Row:
+    mut row: Row = plain_row(before + profile_line(bench, p))
+    row.choices.push(choice("why", "Pourquoi ?", f"Pourquoi {bench.profiles.names[p]} ?", ask, &bench.profiles.names[p], ""))
+    return row
+
+# Gets a profile, gives the reasons for its score and asks for an opinion.
+# Needed to answer « pourquoi ? ».
+manual fn answer_why(ask: &Ask) -> Reply raises Problem:
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const p: size = check profile_at(&bench, &ask.profile)
+    const rank: Optional[size] = ranking(&bench.scored.scores).find(&p)
+    if rank is None:
+        return reply_with(f"{ask.profile} n'a pas assez de données pour « {bench.scored.name} ».")
+    mut reply: Reply = reply_with(f"{ask.profile} est au rang {rank + 1} pour « {bench.scored.name} ». Par rapport à la moyenne des données disponibles :")
+    const text: str = check why_text(&bench.data, &bench.chains, &ask.chain, &bench.profiles, p, "")
+    for line in text.strip().split("\n"):
+        const plain: str = line.strip()
+        const depth: size = (byte_len(line) - byte_len(plain)) // 4
+        reply.rows.push(Row(text=plain[2:], level=i64(depth), choices=[]))
+    reply.note = f"Selon vous, {ask.profile} est-il un cas de « {bench.scored.name} » ?"
+    reply.choices = judging_choices(ask, &ask.profile)
+    return reply
+
+# Gets a profile and an opinion, remembers it.
+# Needed because calibration learns from what the expert says.
+manual fn answer_judge(ask: &Ask) -> Reply raises Problem:
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    check profile_at(&bench, &ask.profile)
+    const said: Answer = Answer.Yes if ask.value == "yes" else Answer.No if ask.value == "no" else Answer.Unsure
+    mut reply: Reply = reply_with(check note_answer(&bench, &ask.profile, said))
+    reply.choices = chain_choices(ask)
+    return reply
+
+# Gets a chain, gives the profiles it would be useful to judge.
+# Needed when the expert has no list of known cases.
+manual fn answer_hesitate(ask: &Ask) -> Reply raises Problem:
+    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    mut reply: Reply = reply_with(f"Ces profils sont-ils des cas de « {bench.scored.name} » ?")
+    for p in questions(&bench.scored.scores, &bench.answers, 10):
+        mut row: Row = profile_row(&bench, ask, p, "")
+        row.choices.extend(judging_choices(ask, &bench.profiles.names[p]))
+        reply.rows.push(row)
+    reply.choices.push(choice("calibrate", "Calibrer", "Calibrez avec ces avis.", ask, "", ""))
+    return reply
