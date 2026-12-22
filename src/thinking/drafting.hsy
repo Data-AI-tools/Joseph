@@ -4,6 +4,7 @@ from chaining.weight import Direction
 from common.problem import Problem
 from measuring.sign import Sign
 from tables.place import Place
+from thinking.fitting import best_first
 from thinking.kind import Kind, kind_words, of_kind
 from thinking.phrases import name_in, phrases_of, weight_in
 from thinking.prompt import kind_prompt, way_prompt
@@ -11,12 +12,13 @@ from thinking.sorting import sort_text
 
 # Gets a wish, the signs described and those the data allow, gives the chain they make.
 # Needed so that an indicator is born from a conversation; the model only sorts
-# the phrases, and the expert chooses among the measures of the same kind.
+# the phrases, and the expert corrects the measures when the chain is presented.
 manual fn draft(model: &Model, wish: &str, described: &str, signs: &vector[Sign], profiles: &Place) -> Chain raises Problem:
-    mut chain: Chain = Chain(name=name_in(wish), profiles=f"{profiles.table}.{profiles.column}", links=[])
+    const place: str = f"{profiles.table}.{profiles.column}"
+    mut chain: Chain = Chain(name=name_in(wish), profiles=place.copy(), links=[])
     for phrase in phrases_of(described):
         const kind: Kind = check kind_in(model, &phrase)
-        const fitting: vector[Sign] = of_kind(signs, kind)
+        const fitting: vector[Sign] = best_first(&of_kind(signs, kind), &phrase, wish, &place)
         if len(fitting) > 0:
             const way: Direction = check way_in(model, &phrase, kind)
             chain.links.push(ChainLink(name=phrase.copy(), weight=weight_in(&phrase), direction=way, sign=fitting[0].copy(), chain=None))

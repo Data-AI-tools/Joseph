@@ -1,0 +1,8 @@
+# Gets what somebody typed, tells if they have nothing more to add.
+# Needed so that a description ends as it would with a colleague.
+manual fn is_ending(text: &str) -> bool:
+    const plain: str = " ".join(&text.lower().replace("’", "'").replace(".", " ").replace("!", " ").replace(",", " ").split())
+    for word in ["no", "nope", "nothing", "nothing else", "no thanks", "no thank you", "that's all", "thats all", "that is all", "that's it", "that is it", "no that's all", "no that's it", "done", "i'm done", "i am done", "finished", "ok", "okay", "yes", "go", "go ahead", "show me", "show me the chain"]:
+        if plain == word:
+            return True
+    return False

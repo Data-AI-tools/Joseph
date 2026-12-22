@@ -1,0 +1,50 @@
+from json import to_text
+from answering.ask import Ask
+from answering.draft_editing import edited
+from answering.reply import Reply
+from chaining.chain import Chain
+from common.problem import Problem
+from measuring.sign import Sign
+from storing.dataset_reading import open_dataset
+from suggesting.candidates import candidates
+from suggesting.subject import main_subject
+from tables.dataset import Dataset
+from tables.place import Place
+from thinking.drafting import draft
+from thinking.kind import kind_of, of_kind
+from thinking.mind import Mind
+from thinking.waking import wake
+
+# Gets a wish and a description, presents the chain they make.
+# Needed so that an indicator is born from a conversation; nothing is saved without an agreement.
+manual fn answer_build(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const data: Dataset = check open_dataset(ask.dataset.copy())
+    const subject: Place = check main_subject(&data)
+    const signs: vector[Sign] = candidates(&data, &subject)
+    const awake: bool = check wake(mind)
+    if not awake or mind.model is None:
+        raise Problem(message="Choose a local model in the Options first.")
+    const wish: str = ask.value.split("\n")[0].copy()
+    const described: str = ask.value.byte_slice(byte_len(wish), byte_len(ask.value))
+    const chain: Chain = check draft(&mind.model, &wish, &described, &signs, &subject)
+    mut about: Ask = ask.copy()
+    about.value = to_text(&chain)
+    mut reply: Reply = check edited(&about)
+    const unsure: vector[str] = unsure_names(&chain, &signs)
+    if len(unsure) > 2:
+        reply.note = f"Your data can often measure the same idea in several ways: check that I understood each line. {reply.note}"
+    elif len(unsure) > 0:
+        reply.note = f"Your data can measure {" and ".join(&unsure)} in several ways: check that I understood you. {reply.note}"
+    return reply
+
+# Gets a draft and all the signs, gives the names of the links that several signs could measure.
+# Needed to tell the expert where to look first.
+priv manual fn unsure_names(chain: &Chain, signs: &vector[Sign]) -> vector[str]:
+    mut names: vector[str] = []
+    for link in &chain.links:
+        const sign: Optional[Sign] = link.sign.copy()
+        if sign is not None:
+            const fitting: vector[Sign] = of_kind(signs, kind_of(&sign))
+            if len(fitting) > 1:
+                names.push(f"“{link.name}”")
+    return names

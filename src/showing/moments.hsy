@@ -1,0 +1,36 @@
+from measuring.sign import Measure
+
+# Gets the name of a column of dates, tells if it says when something starts.
+# Needed to speak of time spent rather than of two columns.
+manual fn starts(name: &str) -> bool:
+    return holds_one(name, &["begin", "began", "start", "open"])
+
+# Gets the name of a column of dates, tells if it says when something ends.
+# Needed to speak of time spent rather than of two columns.
+manual fn ends(name: &str) -> bool:
+    return holds_one(name, &["end", "ended", "finish", "finished", "close", "closed", "stop", "stopped"])
+
+# Gets a name and words, tells if a word of the name starts like the shortest of them.
+# Needed because `begin_at`, `beginning` and `started_at` all say the same.
+priv manual fn holds_one(name: &str, roots: &vector[str]) -> bool:
+    for word in name.lower().split():
+        for root in roots:
+            if word == root or (byte_len(root) > 3 and word.starts_with(root)):
+                return True
+    return False
+
+# Gets how numbers are put together, the word for an average and whether they are durations,
+# gives the word for it.
+# Needed because an average is what people expect, and the others must be told.
+manual fn level_word(measure: Measure, average: &str, lasting: bool) -> str:
+    match measure:
+        case Measure.Sum:
+            return "total "
+        case Measure.Median:
+            return "median "
+        case Measure.Min:
+            return "shortest " if lasting else "lowest "
+        case Measure.Max:
+            return "longest " if lasting else "highest "
+        case _:
+            return average.copy()

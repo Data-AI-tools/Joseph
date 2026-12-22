@@ -1,5 +1,6 @@
 from linking.column_facts import ColumnFacts, facts_of
 from linking.known import is_linked
+from measuring.grouping import names_rows
 from measuring.condition import Condition, Test
 from measuring.sign import Measure, Sign
 from suggesting.shapes import blank_sign, duration_sign, is_date_column, share_sign
@@ -15,31 +16,34 @@ comptime CATEGORIES: size = 12
 manual fn candidates(data: &Dataset, profiles: &Place) -> vector[Sign]:
     mut signs: vector[Sign] = []
     for table in &data.tables:
-        for link in &table.columns:
+        for c in range(len(table.columns)):
+            const link: str = table.columns[c].copy()
             const place: Place = Place(table=table.name.copy(), column=link.copy())
             if is_linked(data, &place, profiles):
-                add_table_signs(table, link, &mut signs)
+                add_table_signs(table, c, &mut signs)
                 add_partner_signs(data, table, &place, profiles, &mut signs)
     return signs
 
 # Gets a table and the column naming the profiles, adds the signs its other columns allow.
 # Needed to look at every column once.
-priv manual fn add_table_signs(table: &Table, link: &str, signs: &mut vector[Sign]):
-    signs.push(blank_sign(table, link, Measure.Count))
+priv manual fn add_table_signs(table: &Table, own: size, signs: &mut vector[Sign]):
+    const link: str = table.columns[own].copy()
+    if not names_rows(table, own):
+        signs.push(blank_sign(table, &link, Measure.Count))
     for c in range(len(table.columns)):
         const facts: ColumnFacts = facts_of(table, c)
-        const alone: bool = table.columns[c] == link or facts.is_key(len(table.rows)) or facts.filled == 0
+        const alone: bool = c == own or facts.is_key(len(table.rows)) or facts.filled == 0
         if alone:
             continue
-        if facts.numeric and len(facts.values) > 2:
-            mut sign: Sign = blank_sign(table, link, Measure.Mean)
+        if facts.numeric and len(facts.values) > 2 and not (table.columns[c].lower().ends_with("_id") or table.columns[c].ends_with("Id")):
+            mut sign: Sign = blank_sign(table, &link, Measure.Mean)
             sign.column = table.columns[c].copy()
             signs.push(sign)
         if len(facts.values) <= CATEGORIES:
             for value in &facts.values:
-                signs.push(share_sign(table, link, &table.columns[c], value))
+                signs.push(share_sign(table, &link, &table.columns[c], value))
         if is_date_column(table, c):
-            add_durations(table, link, c, signs)
+            add_durations(table, &link, c, signs)
 
 # Gets a column of dates, adds the durations from it to the other columns of dates.
 # Needed because a duration is spread over two columns.

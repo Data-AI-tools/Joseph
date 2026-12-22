@@ -46,6 +46,6 @@ priv manual fn read_body(conn: &File, length: size) -> str raises IoError:
         const left: size = length - len(bytes)
         const piece: vector[u8] = check io.sys_read(conn, left if left < 65536 else 65536)
         if len(piece) == 0:
-            raise IoError(path="page", reason="demande interrompue")
+            raise IoError(path="page", reason="request cut short")
         bytes.extend(piece)
     return str.from_any_bytes(&bytes)

@@ -2,7 +2,7 @@ from calibrating.known_case import Answer
 
 # Maria: describe what your experience has taught you, check it, apply it.
 manual enum Command:
-    # Opens Maria in your browser
+    # Opens Maria in your browser, as `maria` alone does
     Open(port: i64 = 4747, no_browser: bool = False)
     # Copies a folder of CSV files, a .csv file or a .sql file
     Import(path: str, name: Optional[str] = None, replace: bool = False)

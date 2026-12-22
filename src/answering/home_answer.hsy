@@ -2,11 +2,13 @@ from chaining.chain import Chain
 from common.problem import Problem
 from storing.dataset_reading import dataset_names
 from storing.library_file import load_chains
+from storing.options_file import Options, load_options
 
-# What the left band shows: the chains and the datasets.
+# What the page shows around the conversation: the chains, the datasets, and whether it is black.
 manual struct Home:
     chains: vector[str]
     datasets: vector[str]
+    night: bool
 
 # Gives the names of the chains and of the datasets.
 # Needed each time the page opens or something is added.
@@ -14,4 +16,5 @@ manual fn home_content() -> Home raises Problem:
     mut names: vector[str] = []
     for chain in check load_chains():
         names.push(chain.name.copy())
-    return Home(chains=names, datasets=check dataset_names())
+    const options: Options = check load_options()
+    return Home(chains=names, datasets=check dataset_names(), night=options.night if options.night is not None else False)

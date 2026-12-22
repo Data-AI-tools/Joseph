@@ -8,23 +8,30 @@ from common.problem import Problem
 from serving.office import Office
 from serving.request import Request
 from serving.sending import send
+from serving.tabs import arrive, leave
 
 # Gets a request, sends the page, an answer, or a refusal.
-# Needed for everything the browser asks; another website cannot pass for Maria's page.
+# Needed for everything the browser asks; another website cannot pass for Maria's page, and a tab
+# that closes cannot say it is Maria's, but only it knows its name.
 manual fn answer_page(conn: &File, request: &Request, office: &Office) raises IoError:
     if request.host != f"127.0.0.1:{office.port}" and request.host != f"localhost:{office.port}":
         check send(conn, "403 Forbidden", "text/plain", "Refused.")
     elif request.line.starts_with("GET / "):
         check send(conn, "200 OK", "text/html", &embed("page.html"))
+    elif request.line.starts_with("POST /leave "):
+        with office.tabs as tabs:
+            leave(tabs, &request.body)
+        check send(conn, "200 OK", "text/plain", "")
     elif not request.marked:
         check send(conn, "403 Forbidden", "text/plain", "Refused.")
     elif request.line.starts_with("POST /ask "):
         check send_reply(conn, request, office)
     elif request.line.starts_with("POST /home "):
         check send_home(conn, office)
-    elif request.line.starts_with("POST /close "):
-        office.open.store(False)
-        check send(conn, "200 OK", "text/plain", "Maria is closed.")
+    elif request.line.starts_with("POST /arrive "):
+        with office.tabs as tabs:
+            arrive(tabs, &request.body)
+        check send(conn, "200 OK", "text/plain", "")
     else:
         check send(conn, "404 Not Found", "text/plain", "Nothing here.")
 

@@ -4,21 +4,19 @@ Describe what your experience has taught you, check it on your cases, apply it t
 
 Maria imports your data, combines weighted indicators, ranks the profiles, explains every score and adjusts the weights to the cases you know. Everything happens on your machine. It is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
 
-**Status:** the engine, the command line, the local web page and the local model work. Everything was tried on Linux, not yet on a Mac.
+**Status:** the engine, the command line, the local web page and the local model work. It runs on a Mac with 8 GB of memory and Qwen3 4B; the tests run on Linux.
 
-## Build
-
-```sh
-hsy build --release      # gives target/release/maria
-```
-
-## Open the page
+## Open Maria
 
 ```sh
-maria open               # http://127.0.0.1:4747/, --port to change it
+hsy run maria            # in this folder; http://127.0.0.1:4747/
 ```
 
-Import your files, add the two chains in `examples/` (the smaller one, `rushed-review.json`, first), then follow the buttons. The page is only visible from your computer, loads nothing from the internet and refuses requests from other sites.
+The first start builds Maria, the next ones are quick. The small file `maria` asks for the fast build, which the model needs. Words after `--` go to Maria: `hsy run maria -- --port 5000`.
+
+Maria stops by itself about ten seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first. If the browser crashes, press Ctrl-C in the terminal.
+
+Import your files, add the two chains in `examples/` (the smaller one, `rushed-review.json`, first), then follow the buttons. Options has a night mode, with a black page. The page is only visible from your computer, loads nothing from the internet and refuses requests from other sites.
 
 ## Choose a local model
 
@@ -40,9 +38,13 @@ The instructions are in English. On 48 similar sentences typed in French, Qwen3 
 
 When Maria gets a request wrong, rephrase it or use the buttons.
 
-The model calculates nothing and writes nothing. It sorts: what a question asks, what kind of measure a sign needs (duration, count, grade...), and whether the sign means “high” or “low”. The code finds the names, offers the measures your data allow and does all the calculations. You choose the measure, and nothing is saved until you agree.
+The model calculates nothing and writes nothing. It sorts: what a question asks, what kind of measure a sign needs (duration, count, grade...), and whether the sign means “high” or “low”. The code finds the names, picks the measure closest to your words and does all the calculations.
+
+To create a chain, describe what you look for, then each sign, one after the other. Maria only shows the chain once you say that is all. Each line says in one sentence what is compared; you can change the measure or the direction, or remove the line, and nothing is saved until you agree.
 
 ## On the command line
+
+`hsy build --release` gives `target/release/maria`. Alone, it opens the page; it also answers these commands:
 
 ```sh
 maria import data.sql --name promo         # a folder of CSV files, a .csv or a .sql

@@ -1,30 +1,53 @@
 from measuring.sign import Sign
-from showing.words import sign_words
+from showing.nouns import human
+from showing.sentences import measured_words
 
 # How many letters two words must share at their start to be seen as the same.
 comptime ROOT: size = 4
 
-# Gets signs and a phrase, gives the signs that share the most words with it first.
-# Needed so that “exam” brings up what comes from `exam_attempts`.
-manual fn best_first(signs: &vector[Sign], phrase: &str) -> vector[Sign]:
-    mut ordered: vector[Sign] = []
+# Gets signs, a phrase, the wish it serves and the place of the profiles, gives the signs
+# closest to these words first. Needed so that “exam” brings up what comes from `exam_attempts`.
+manual fn best_first(signs: &vector[Sign], phrase: &str, wish: &str, profiles: &str) -> vector[Sign]:
+    mut scores: vector[size] = []
     mut most: size = 0
     for sign in signs:
-        const count: size = shared(sign, phrase)
-        if count > most:
-            most = count
+        const score: size = closeness(sign, phrase, wish, profiles)
+        scores.push(score)
+        if score > most:
+            most = score
+    mut ordered: vector[Sign] = []
     for back in range(most + 1):
-        for sign in signs:
-            if shared(sign, phrase) == most - back:
-                ordered.push(sign.copy())
+        for i in range(len(signs)):
+            if scores[i] == most - back:
+                ordered.push(signs[i].copy())
     return ordered
 
-# Gets a sign and a phrase, gives how many words of the phrase start like a word of the sign.
-# Needed to order the signs.
-priv manual fn shared(sign: &Sign, phrase: &str) -> size:
-    const words: str = " " + sign_words(sign).lower().replace("(", " ").replace("_", " ")
+# Gets a sign and the words of the expert, gives how well they go together.
+# Needed because the phrase says what is measured, and the wish says about whom.
+priv manual fn closeness(sign: &Sign, phrase: &str, wish: &str, profiles: &str) -> size:
+    const words: str = measured_words(sign, profiles)
+    mut score: size = 2 * shared(&words, phrase) + shared(&words, wish)
+    if sign.column is not None and names(phrase, &human(&sign.column)):
+        score += 4
+    if names(wish, &human(&sign.link)):
+        score += 3
+    return score
+
+# Gets the words of a sign and a text, gives how many words of the text start like one of them.
+# Needed because people seldom use the exact names of the data.
+priv manual fn shared(words: &str, text: &str) -> size:
+    const known: str = " " + words.lower()
     mut count: size = 0
-    for word in phrase.lower().replace("'", " ").split():
-        if len(word) >= ROOT and f" {word[:ROOT]}" in words:
+    for word in text.lower().replace("'", " ").split():
+        if len(word) >= ROOT and f" {word[:ROOT]}" in known:
             count += 1
     return count
+
+# Gets a text and the name of a column, tells if a word of the text is that name, even in the plural.
+# Needed to tell `evaluator` from `evaluated`, which start alike.
+priv manual fn names(text: &str, column: &str) -> bool:
+    const name: str = column.lower()
+    for word in text.lower().replace("'", " ").replace(",", " ").split():
+        if len(name) >= ROOT and word.starts_with(&name):
+            return True
+    return False

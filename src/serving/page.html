@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maria</title>
 <style>
-:root{color-scheme:light;--bg:#fff;--side:#f1f1ef;--picked:#deded9;--ink:#222;--soft:#666;--line:#b1b1b1;--faint:#e3e3e3}
+:root{color-scheme:light;--bg:#fff;--side:#f1f1ef;--hover:#e8e8e4;--picked:#deded9;--ink:#222;--soft:#666;--line:#b1b1b1;--faint:#e3e3e3}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
 body{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -16,7 +16,7 @@ nav{background:var(--side);border-right:1px solid var(--line);padding:22px 14px;
 h1{font-size:26px;line-height:1.1;margin:0 10px 14px}
 h2{font-size:15px;font-weight:400;margin:14px 10px 2px;color:var(--soft)}
 nav button{display:block;width:100%;min-height:44px;text-align:left;background:none;border:0;border-radius:8px;padding:9px 10px;overflow-wrap:anywhere}
-nav button:hover{background:#e8e8e4}
+nav button:hover{background:var(--hover)}
 nav button[aria-pressed=true]{background:var(--picked);font-weight:600}
 nav button[id^=add]{width:fit-content;min-height:40px;margin:2px 10px;padding:5px 11px;border:1px solid var(--line)}
 nav .none{margin:0 10px;color:var(--soft);font-size:15px}
@@ -40,7 +40,9 @@ form>*{min-height:46px;border-radius:10px;border:1px solid var(--line)}
 #send{padding:0 20px;background:var(--ink);color:var(--bg);border:0;font-weight:600}
 button:disabled{opacity:.5;cursor:default}
 @media(max-width:700px){body{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}nav{max-height:38vh;border-right:0;border-bottom:1px solid var(--line)}}
+html.night{color-scheme:dark;--bg:#000;--side:#0f0f0f;--hover:#1c1c1c;--picked:#2a2a2a;--ink:#ececec;--soft:#a3a3a3;--line:#4a4a4a;--faint:#262626}
 </style>
+<script>if (localStorage.getItem('night') === 'yes') document.documentElement.classList.add('night');</script>
 </head>
 <body>
 <nav>
@@ -53,7 +55,6 @@ button:disabled{opacity:.5;cursor:default}
   <button id="add-files">+ Import files</button>
   <button id="add-folder">+ Import a folder</button>
   <button id="options" class="end">Options</button>
-  <button id="close">Close Maria</button>
 </nav>
 <main>
   <div id="talk" aria-live="polite"></div>
@@ -128,6 +129,7 @@ function show(id, names, kind, question) {
 async function refresh() {
   const answer = await send('/home'); if (!answer.ok) throw new Error(await answer.text());
   const home = await answer.json();
+  document.documentElement.classList.toggle('night', home.night); localStorage.setItem('night', home.night ? 'yes' : 'no');
   if (!home.chains.includes(now.chain)) now.chain = home.chains.at(-1) || '';
   if (!home.datasets.includes(now.dataset)) now.dataset = home.datasets[0] || '';
   show('chains', home.chains, 'chain', n => `What does “${n}” contain?`);
@@ -157,14 +159,24 @@ $('chain-file').onchange = async e => {
   const value = await read(file); e.target.value = '';
   say(`Add the chain from the file ${file.name}`, ask('propose_chain', { value }));
 };
-$('options').onclick = () => say('Which local model should be used?', ask('options'));
-$('close').onclick = async () => { await send('/close').catch(() => 0); document.body.replaceChildren(make('main')); document.querySelector('main').append(make('p', 'said', 'Maria is closed. You can close this tab.')); };
+$('options').onclick = () => say('Show me the options.', ask('options'));
 $('form').onsubmit = e => { e.preventDefault(); const value = $('question').value.trim(); if (!value || busy) return; $('question').value = ''; say(value, following ? { ...following, value: following.value + '\n' + value } : ask('question', { value })); };
-refresh().then(home => {
+// Each tab says when it comes and when it goes, so that Maria stops once nobody looks at her.
+let tab = '';
+function arrive() {
+  const again = document.wasDiscarded || performance.getEntriesByType('navigation')[0]?.type === 'reload';
+  const before = again && !tab ? sessionStorage.getItem('tab') || '' : '';
+  tab = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
+  sessionStorage.setItem('tab', tab);
+  return fetch('/arrive', { method: 'POST', headers: { 'X-Maria': '1' }, body: `${tab} ${before}` });
+}
+addEventListener('pagehide', () => navigator.sendBeacon('/leave', tab));
+addEventListener('pageshow', e => { if (e.persisted) arrive().catch(() => 0); });
+arrive().then(refresh).then(home => {
   const start = make('div', 'said');
   const ready = home.chains.length && home.datasets.length;
   fill(start, { title: ready ? 'What do you want to know?' : home.datasets.length ? 'Add a chain of indicators to begin.' : 'Start by importing your data.',
-    rows: [], note: ready ? 'Choose a chain on the left, or give the name of a profile.' : 'Maria reads .csv and .sql files. Everything stays on your computer.', choices: [] });
+    rows: [], note: ready ? 'Choose a chain on the left, or give the name of a profile.' : 'Maria reads .csv and .sql files.', choices: [] });
   add(start);
 }).catch(e => fill(add(make('div', 'said')), { title: 'Maria cannot read its folder.', rows: [], note: e.message, choices: [] }));
 }

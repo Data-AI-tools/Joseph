@@ -10,7 +10,7 @@ from commands.opening import open_bench
 from common.problem import Problem
 from measuring.sign import Sign
 from showing.figures import share_text
-from showing.words import sign_words
+from showing.sentences import sign_sentence
 from suggesting.suggesting import suggest, suggested_link
 from suggesting.suggestion import Suggestion
 
@@ -32,15 +32,15 @@ manual fn run_suggest(chain: &str, owned dataset: Optional[str], chosen: Optiona
     if len(found) == 0:
         print("No other sign in the data separates your cases.")
         return
-    show_suggestions(&found, len(examples.yes) + len(examples.no))
+    show_suggestions(&found, &bench.chains[bench.at].profiles, len(examples.yes) + len(examples.no))
 
-# Gets the suggested signs and the number of known cases, shows each sign with what it is worth.
+# Gets the suggested signs, the place of the profiles and the number of known cases, shows each sign with what it is worth.
 # Needed so that the expert decides knowing how little a few cases prove.
-priv manual fn show_suggestions(found: &vector[Suggestion], cases: size):
+priv manual fn show_suggestions(found: &vector[Suggestion], profiles: &str, cases: size):
     print(f"Signs that separate your {cases} known cases:")
     for i in range(len(found)):
         const side: str = "higher" if found[i].direction == Direction.Up else "lower"
-        print(f"{i + 1}. {sign_words(&found[i].sign)}: {side} among the yes cases, {share_text(found[i].right)} of pairs ranked correctly")
+        print(f"{i + 1}. {sign_sentence(&found[i].sign, profiles)}: {side} among the yes cases, {share_text(found[i].right)} of pairs ranked correctly")
     print("With few cases, a sign can succeed by chance: keep only those that make sense to you.")
     print("To keep one: maria signs <chain> --add <number>, then calibrate again.")
 
@@ -50,5 +50,6 @@ priv manual fn add_sign(bench: &Bench, found: &vector[Suggestion], number: i64, 
     if number < 1 or number > i64(len(found)):
         raise Problem(message=f"There is no suggestion number {number}.")
     mut chains: vector[Chain] = bench.chains.copy()
-    chains[bench.at].links.push(suggested_link(&found[size(number) - 1]))
+    const profiles: str = chains[bench.at].profiles.copy()
+    chains[bench.at].links.push(suggested_link(&found[size(number) - 1], &profiles))
     check save_if_agreed(&chains, &bench.scored.name, already)

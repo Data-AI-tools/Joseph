@@ -38,7 +38,9 @@ manual fn choose_model(mind: &mut Mind, path: &str) raises Problem:
         check learn(&model, &prompt)
     mind.model = model
     mind.path = path.copy()
-    check save_options(&Options(model=path.copy()))
+    mut options: Options = check load_options()
+    options.model = path.copy()
+    check save_options(&options)
 
 # Gets the path of a file or a folder, gives the model it holds.
 # Needed to say why a model does not suit.

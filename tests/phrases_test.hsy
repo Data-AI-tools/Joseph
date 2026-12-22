@@ -3,6 +3,7 @@ from chaining.chain import Chain
 from chaining.weight import Weight
 from answering.naming import chain_named
 from measuring.sign import Measure, Sign
+from thinking.ending import is_ending
 from thinking.fitting import best_first
 from thinking.kind import Kind, kind_of, of_kind
 from thinking.phrases import name_in, phrases_of, weight_in
@@ -40,8 +41,17 @@ managed fn measures():
     equal(kind_of(signs[2]), Kind.Count)
     times = of_kind(signs, Kind.Duration)
     equal(len(times), 2)
-    equal(best_first(times, "the exam is too short")[0].table, "exam_attempts")
-    equal(best_first(times, "too short")[0].table, "visits")
+    equal(best_first(times, "the exam is too short", "", "people.name")[0].table, "exam_attempts")
+    equal(best_first(times, "too short", "", "people.name")[0].table, "visits")
+
+# Checks that “always the same evaluators” is measured on evaluators, not on the people they evaluate.
+# Needed because both columns name people and start alike.
+@test
+managed fn partners():
+    first = Sign(table="evaluations", link="evaluator", measure=Measure.Concentration, column="evaluated")
+    second = Sign(table="evaluations", link="evaluated", measure=Measure.Concentration, column="evaluator")
+    equal(best_first([first, second], "always the same evaluators", "easy reviews", "users.login")[0].link, "evaluated")
+    expect(is_ending("That’s all.") and is_ending("No") and not is_ending("no comments on the review"))
 
 # Checks that a question finds the chain it names, the longest name first.
 # Needed because a question can be about another chain than the one shown.

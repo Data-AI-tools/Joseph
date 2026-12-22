@@ -21,13 +21,24 @@ managed fn main():
 # Gets the words typed after `maria`, answers them and tells if it went well.
 # Needed so that a problem is told in one sentence.
 managed fn answered() -> bool:
-    command = args.from_command_line[Command]()
     try:
-        answer(command)
+        answer(asked())
     except Problem as e:
         print(e.message, to=stderr)
         return False
     return True
+
+# Gives the request typed after `maria`, which is to open the page when there is none.
+# Needed because most people only ever use the page.
+managed fn asked() -> Command:
+    words = os.args()[1:]
+    if len(words) > 0 and words[0] != "--port" and words[0] != "--no-browser":
+        return args.from_command_line[Command]()
+    words.insert(0, "open")
+    try:
+        return args.parse[Command](words)
+    except args.ArgsError as e:
+        raise Problem(message=e.reason)
 
 # Gets a request, passes it to the part of Maria that answers it.
 # Needed to keep each part apart.

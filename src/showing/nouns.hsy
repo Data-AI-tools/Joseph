@@ -1,0 +1,41 @@
+# Gets a name found in the data, gives it as people would write it.
+# Needed because `begin_at` reads better as “begin at”.
+manual fn human(name: &str) -> str:
+    return " ".join(&name.replace("_", " ").replace("-", " ").split())
+
+# Gets the name of a table, gives the word for one of its rows.
+# Needed to speak of one user when the table is `users`.
+manual fn one_of(table: &str) -> str:
+    const name: str = human(table)
+    const low: str = name.lower()
+    if low == "people":
+        return "person"
+    if low.ends_with("ies"):
+        return name.byte_slice(0, byte_len(name) - 3) + "y"
+    if low.ends_with("s") and not low.ends_with("ss"):
+        return name.byte_slice(0, byte_len(name) - 1)
+    return "profile"
+
+# Gets a noun, gives its plural.
+# Needed when a sentence speaks of several.
+manual fn several(noun: &str) -> str:
+    if noun == "person":
+        return "people"
+    if noun.ends_with("s") or noun.ends_with("x") or noun.ends_with("ch"):
+        return noun + "es"
+    if noun.ends_with("y") and not noun.ends_with("ay") and not noun.ends_with("ey"):
+        return noun.byte_slice(0, byte_len(noun) - 1) + "ies"
+    return noun + "s"
+
+# Gets a column that names profiles and the place of the profiles, gives the word for them.
+# Needed because one table can name the same people as evaluator and as evaluated.
+manual fn role_of(column: &str, profiles: &str) -> str:
+    const parts: vector[str] = profiles.split(".")
+    const one: str = one_of(&parts[0])
+    const own: str = human(&parts[1]) if len(parts) > 1 else ""
+    mut name: str = human(column)
+    if name.lower().ends_with(" id"):
+        name = name.byte_slice(0, byte_len(name) - 3)
+    if name == own or name.lower() == "id" or name.lower() == one.lower():
+        return one
+    return f"{name} {one}" if name.lower().ends_with("ed") else name

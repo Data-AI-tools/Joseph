@@ -6,6 +6,7 @@ from serving.answering_page import answer_page
 from serving.office import Office
 from serving.receiving import receive
 from serving.request import Request
+from serving.tabs import is_over, no_tabs
 from thinking.waking import asleep
 from thread import atomic, mutex, scope
 
@@ -22,10 +23,10 @@ manual fn listen_on(port: i32) -> Listener raises Problem:
     except IoError as e:
         raise Problem(message=f"Port {port} is not free ({e.reason}). Try: maria open --port {port + 1}")
 
-# Gets what listens, answers the page until somebody closes Maria.
+# Gets what listens, answers the page until its last tab is closed.
 # Needed as long as the page is open.
 manual fn serve(listener: &Listener, port: i32):
-    const office: Office = Office(door=mutex(0), turn=mutex(asleep()), open=atomic(True), port=port)
+    const office: Office = Office(door=mutex(0), turn=mutex(asleep()), tabs=mutex(no_tabs()), open=atomic(True), port=port)
     with scope() as s:
         for _ in range(READERS):
             s.spawn(wait_and_answer, listener, &office)
@@ -48,6 +49,9 @@ priv manual fn wait_and_answer(listener: &Listener, office: &Office):
 priv manual fn next_visitor(listener: &Listener, office: &Office) -> Optional[File] raises IoError:
     with office.door as door:
         door += 1
+        with office.tabs as tabs:
+            if is_over(tabs):
+                office.open.store(False)
         if not office.open.load():
             return None
         return check net.accept(listener)

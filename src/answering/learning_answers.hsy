@@ -14,7 +14,7 @@ from json import to_text
 from measuring.sign import Sign
 from showing.calibration_text import alone_lines, change_lines, verdict_text
 from showing.figures import share_text
-from showing.words import sign_words
+from showing.sentences import sign_sentence
 from storing.library_file import save_chains
 from suggesting.suggesting import suggest, suggested_link
 from suggesting.suggestion import Suggestion
@@ -70,8 +70,8 @@ manual fn answer_suggest(ask: &Ask) -> Reply raises Problem:
 # Needed so that the expert sees the whole chain before accepting.
 priv manual fn suggestion_row(ask: &Ask, bench: &Bench, one: &Suggestion) -> Row:
     mut chain: Chain = bench.chains[bench.at].copy()
-    chain.links.push(suggested_link(one))
+    chain.links.push(suggested_link(one, &chain.profiles))
     const side: str = "higher" if one.direction == Direction.Up else "lower"
-    mut row: Row = plain_row(f"{sign_words(&one.sign)}: {side} among the yes cases, {share_text(one.right)} of pairs ranked correctly")
+    mut row: Row = plain_row(f"{sign_sentence(&one.sign, &bench.chains[bench.at].profiles)}: {side} among the yes cases, {share_text(one.right)} of pairs ranked correctly")
     row.choices.push(choice("propose_chain", "Add to the chain", "Add this sign to the chain.", ask, "", &to_text(&chain)))
     return row

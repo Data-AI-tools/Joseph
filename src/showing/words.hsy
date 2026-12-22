@@ -1,6 +1,6 @@
 from chaining.weight import Weight
 from measuring.condition import Condition, Test
-from measuring.sign import Measure, Sign
+from showing.nouns import human
 
 # Gets a weight, gives its name.
 # Needed wherever a chain is shown.
@@ -15,59 +15,21 @@ manual fn weight_word(weight: Weight) -> str:
         case Weight.Strong:
             return "strong"
 
-# Gets a sign, gives what it measures in plain words.
-# Needed so that people accept a chain knowing what it does.
-manual fn sign_words(sign: &Sign) -> str:
-    mut text: str = measure_words(sign)
-    if sign.within is not None:
-        text += f", compared with rows of the same {sign.within}"
-    text += f" (table {sign.table}, profile in {sign.link}"
-    if sign.keep is not None:
-        for condition in &sign.keep:
-            text += f", only if {condition_words(condition)}"
-    return text + ")"
-
-# Gets a sign, gives the words for its calculation.
-# Needed by the description of a sign.
-priv manual fn measure_words(sign: &Sign) -> str:
-    const column: str = sign.column.copy() if sign.column is not None else ""
-    const what: str = f"minutes between {column} and {sign.until}" if sign.until is not None else column.copy()
-    match sign.measure:
-        case Measure.Count:
-            return "number of rows"
-        case Measure.Sum:
-            return f"total: {what}"
-        case Measure.Mean:
-            return f"average: {what}"
-        case Measure.Median:
-            return f"median: {what}"
-        case Measure.Min:
-            return f"minimum: {what}"
-        case Measure.Max:
-            return f"maximum: {what}"
-        case Measure.Share:
-            return f"share of rows where {condition_words(&sign.matching)}" if sign.matching is not None else "share"
-        case Measure.Distinct:
-            return f"number of different {column}"
-        case Measure.Concentration:
-            return f"share of the most frequent {column}"
-        case Measure.Reciprocity:
-            return f"share of rows whose {column} also appears the other way round"
-
 # Gets a condition, gives it in plain words.
 # Needed by the description of a sign.
-priv manual fn condition_words(condition: &Condition) -> str:
+manual fn condition_words(condition: &Condition) -> str:
     const value: str = condition.value.copy() if condition.value is not None else ""
+    const column: str = human(&condition.column)
     match condition.test:
         case Test.Equal:
-            return f"{condition.column} is {value}"
+            return f"{column} is {value}"
         case Test.Different:
-            return f"{condition.column} is not {value}"
+            return f"{column} is not {value}"
         case Test.Above:
-            return f"{condition.column} is above {value}"
+            return f"{column} is above {value}"
         case Test.Below:
-            return f"{condition.column} is below {value}"
+            return f"{column} is below {value}"
         case Test.Empty:
-            return f"{condition.column} is empty"
+            return f"{column} is empty"
         case Test.Filled:
-            return f"{condition.column} is filled"
+            return f"{column} is filled"

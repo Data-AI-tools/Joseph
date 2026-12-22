@@ -13,7 +13,7 @@ manual fn run_page(port: i64, quiet: bool) raises Problem:
     const listener: Listener = check listen_on(i32(port))
     const address: str = f"http://127.0.0.1:{port}/"
     print(f"Maria is open: {address}")
-    print("To close it: the “Close Maria” button on the page, or Ctrl-C here.")
+    print("It stops by itself a few seconds after you close its last tab, or with Ctrl-C here.")
     try:
         check io.flush(&io.stdout)
     except IoError as _e:

@@ -32,7 +32,7 @@ manual fn answer_question(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
     if about.profile != "":
         return which_opinion(&about) if aim == Aim.Judge else check answer_why(&about)
     if aim == Aim.NewIndicator or (about.chain == "" and aim == Aim.Rank):
-        return ask_for_signs(ask)
+        return check ask_for_signs(ask)
     if about.chain == "" or aim == Aim.Other or aim == Aim.Why:
         return not_understood(&about)
     return check follow(&about, aim)

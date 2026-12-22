@@ -4,9 +4,11 @@ from common.files import read_json, write_text
 from common.problem import Problem
 from storing.places import home_file
 
-# What the person chose once and for all: the file of the local model.
+# What the person chose once and for all: the file of the local model
+# and whether the page is black.
 manual struct Options:
     model: Optional[str] = None
+    night: Optional[bool] = None
 
 # Gives the options saved, or empty ones.
 # Needed to find the model again next time.

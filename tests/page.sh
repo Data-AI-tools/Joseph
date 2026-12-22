@@ -20,7 +20,7 @@ else
     hsy build src/main.hsy -o "$WORK/maria" || exit 1
     RUN="valgrind -q --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all --error-exitcode=99 $WORK/maria"
 fi
-$RUN open --no-browser --port $PORT >"$WORK/out" 2>&1 &
+$RUN --no-browser --port $PORT >"$WORK/out" 2>&1 &
 SERVER=$!
 
 web() { curl -s --noproxy '*' --max-time 900 -H 'X-Maria: 1' "$@"; }
@@ -43,7 +43,7 @@ says "refers to students.name" "$(ask data "" school "" "")"
 says "suit you" "$(ask propose_chain "" school "" "$(cat $D/easy.json)")"
 says "is saved" "$(ask save_chain "" school "" "$(cat $D/easy.json)")"
 says "does not describe" "$(ask propose_chain "" school "" "hello")"
-says "2 link" "$(ask chain Easy school "" "")"
+says "2 things" "$(ask chain Easy school "" "")"
 says "out of 8 ranked" "$(ask rank Easy school "" 10)"
 says "is number" "$(ask why Easy school ana "")"
 says "No profile" "$(ask why Easy school nobody "")"
@@ -66,7 +66,8 @@ says "tiny-model.gguf" "$(ask browse "" "" "" "$WORK")"
 says "Cannot read" "$(ask browse "" "" "" "$PWD/nowhere")"
 says "does not exist" "$(ask choose_model "" "" "" "$PWD/$D/missing.gguf")"
 says "This model" "$(ask choose_model "" "" "" "$PWD/$D/easy.json")"
-says "Choose a local model" "$(ask draft "" school "" "Late payments")"
+says "I need a local model" "$(ask wish "" school "" "Late payments")"
+says "Choose a local model" "$(ask build "" school "" "Late payments")"
 says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
 says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
 says "The local model is" "$(ask options "" "" "" "")"
@@ -74,18 +75,23 @@ says "" "$(ask question Easy school "" "Which students stand apart?")"
 says "" "$(ask question Easy school "" "$(printf 'word %.0s' $(seq 500))")"
 says "" "$(ask question "" school "" "Hello")"
 says "Rank the profiles instead" "$(ask wish Easy school "" "I want to spot the judges who are too kind")"
+says "Noted: too short, always the same evaluators" "$(ask draft Easy school "" "$(printf 'I want to spot easy judges\ntoo short, always the same evaluators')")"
 says "do you recognize it" "$(ask wish "" school "" "I want to spot the judges who are too kind")"
-says "no sign" "$(ask draft "" school "" "I want to spot the judges who are too kind")"
-says "" "$(ask draft "" school "" "$(printf 'I want to spot the judges who are too kind\nthe marks are high, especially too short')")"
+says "do you recognize it" "$(ask draft "" school "" "I want to spot the judges who are too kind")"
+says "" "$(ask draft "" school "" "$(printf 'I want to spot the judges who are too kind\nthe marks are high, especially too short\nthat is all')")"
+says "" "$(ask build "" school "" "$(printf 'I want to spot the judges who are too kind\nthe marks are high, especially too short')")"
+says "no sign" "$(ask build "" school "" "I want to spot the judges who are too kind")"
 DRAFT=$(cat $D/draft.json)
-says "Which measure for “in class A”" "$(ask settle "" school 0 "$DRAFT")"
-says "Does this chain suit you" "$(ask settle "" school 1 "$DRAFT")"
 says "Other direction" "$(ask edited "" school "" "$DRAFT")"
 says "Which measure for “too short”" "$(ask measures "" school 1 "$DRAFT")"
-says '"settle"' "$(ask others "" school 0 "$DRAFT")"
 says "no longer exists" "$(ask measures "" school 7 "$DRAFT")"
 says "missing" '{"action":"rank"}'
 says "" "not JSON"
+says "Night mode is on" "$(ask night "" "" "" on)"
+case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *'"night":true'*|*'"night": true'*) ;; *) echo "FAILED: the page is not black"; FAILED=$((FAILED + 1)) ;; esac
+says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
+says "Turn night mode off" "$(ask options "" "" "" "")"
+says "Night mode is off" "$(ask night "" "" "" off)"
 says "Nothing was changed" "$(ask cancel "" "" "" "")"
 
 # Another web page, another site name and a silent connection get nothing.
@@ -96,7 +102,12 @@ case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *Easy*) ;; *) echo "FAILE
 printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Maria: 1\r\nContent-Length: 50\r\n\r\ncut' $PORT >&3
 exec 3>&-
 
-web -X POST "http://127.0.0.1:$PORT/close" >/dev/null
+# Reloading a tab or closing one of two changes nothing; closing the last one stops Maria.
+tab() { web --data-binary "$2" "http://127.0.0.1:$PORT/$1" >/dev/null; }
+tab arrive first; tab arrive second; tab leave first; tab leave second; tab leave stranger; tab arrive third
+sleep 12
+web "http://127.0.0.1:$PORT/" >/dev/null || { echo "FAILED: stopped while a tab is open"; FAILED=$((FAILED + 1)); }
+tab leave third
 wait $SERVER
 CODE=$?
 [ $CODE -eq 0 ] || { echo "FAILED: code $CODE"; tail -n 40 "$WORK/out"; FAILED=$((FAILED + 1)); }

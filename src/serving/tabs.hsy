@@ -1,0 +1,48 @@
+from time import Instant, elapsed, now
+
+# How long Maria waits after its last tab is closed, in seconds; reloading a page closes it for a moment.
+comptime GRACE: f64 = 10.0
+# How many closed tabs are remembered.
+comptime MEMORY: size = 100
+
+# The tabs that show Maria, those already closed, and when the last one was closed.
+manual struct Tabs:
+    here: vector[str]
+    gone: vector[str]
+    empty_since: Optional[Instant]
+
+# Gives the tabs before any is open.
+# Needed when Maria starts; it waits for the first one as long as it takes.
+manual fn no_tabs() -> Tabs:
+    return Tabs(here=[], gone=[], empty_since=None)
+
+# Gets the names of a new tab and of the one it replaces, if any, remembers the new one.
+# Needed to know that somebody is there; a tab closed at once may be announced after it left.
+manual fn arrive(tabs: &mut Tabs, text: &str):
+    const names: vector[str] = text.split()
+    if len(names) > 1:
+        leave(tabs, &names[1])
+    if len(names) > 0 and names[0] not in tabs.gone and names[0] not in tabs.here:
+        tabs.here.push(names[0].copy())
+        tabs.empty_since = None
+
+# Gets the name of a tab, forgets it.
+# Needed to know when nobody is left.
+manual fn leave(tabs: &mut Tabs, name: &str):
+    if name in tabs.gone or len(name) > 64:
+        return
+    tabs.gone.push(name.copy())
+    if len(tabs.gone) > MEMORY:
+        tabs.gone.remove(0)
+    const at: Optional[size] = tabs.here.find(name)
+    if at is not None:
+        tabs.here.remove(at)
+        if len(tabs.here) == 0:
+            tabs.empty_since = now()
+
+# Tells if the last tab was closed long enough ago.
+# Needed so that the model does not fill the memory of a computer nobody uses it on.
+manual fn is_over(tabs: &Tabs) -> bool:
+    if tabs.empty_since is None:
+        return False
+    return elapsed(&tabs.empty_since) > GRACE
