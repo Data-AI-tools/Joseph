@@ -27,13 +27,13 @@ manual struct Cursor:
     # Needed to stop with a clear message on a file that is not understood.
     method expect(&mut self, word: &str) raises Problem:
         if not self.eat(word):
-            raise self.refusal(f"« {word} » attendu")
+            raise self.refusal(f"“{word}” expected")
 
     # Gives a name, without the schema in front of it.
     # Needed for tables and columns.
     method name(&mut self) -> str raises Problem:
         if self.at >= len(self.tokens) or self.tokens[self.at].kind == Kind.Text or self.tokens[self.at].kind == Kind.Symbol:
-            raise self.refusal("un nom est attendu")
+            raise self.refusal("a name is expected")
         const text: str = self.tokens[self.at].text.copy()
         self.at += 1
         if self.eat("."):
@@ -45,5 +45,5 @@ manual struct Cursor:
     # Needed so that people find the place in their file.
     method refusal(&self, owned reason: str) -> Problem:
         if self.at >= len(self.tokens):
-            return Problem(message=f"Le fichier SQL s'arrête trop tôt : {reason}.")
-        return Problem(message=f"Ligne {self.tokens[self.at].line} du fichier SQL : {reason}, « {self.tokens[self.at].text} » trouvé.")
+            return Problem(message=f"The SQL file stops too early: {reason}.")
+        return Problem(message=f"Line {self.tokens[self.at].line} of the SQL file: {reason}, “{self.tokens[self.at].text}” found.")

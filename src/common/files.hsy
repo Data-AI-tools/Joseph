@@ -5,12 +5,12 @@ from json import JsonError
 from common.problem import Problem
 
 # Gets the path of a file, gives its bytes.
-# Needed to say in French which file cannot be read.
+# Needed to say which file cannot be read.
 manual fn read_file(path: &str) -> vector[u8] raises Problem:
     try:
         return check fs.read_bytes(path)
     except IoError as e:
-        raise Problem(message=f"Impossible de lire « {path} » : {e.reason}.")
+        raise Problem(message=f"Cannot read “{path}”: {e.reason}.")
 
 # Gets a path and a text, writes the text there in one step.
 # Needed so that a file is never left half written.
@@ -18,18 +18,18 @@ manual fn write_text(path: &str, text: &str) raises Problem:
     try:
         check fs.write_bytes(path, &text.bytes())
     except IoError as e:
-        raise Problem(message=f"Impossible d'écrire « {path} » : {e.reason}.")
+        raise Problem(message=f"Cannot write “{path}”: {e.reason}.")
 
 # Gets the path of a JSON file, gives what it describes.
 # Needed to read back what Maria saved, and the chains people share.
 manual fn read_json[T](path: &str) -> T raises Problem:
     const text: Optional[str] = str.from_bytes(&check read_file(path))
     if text is None:
-        raise Problem(message=f"« {path} » n'est pas un fichier de texte.")
+        raise Problem(message=f"“{path}” is not a text file.")
     try:
         return check json.parse[T](&text)
     except JsonError as e:
-        raise Problem(message=f"« {path} » n'est pas lisible (ligne {e.line}) : {e.reason}.")
+        raise Problem(message=f"“{path}” cannot be read (line {e.line}): {e.reason}.")
 
 # Gets a folder, creates it with its parents when it is missing.
 # Needed before saving anything in it.
@@ -37,4 +37,4 @@ manual fn need_folder(path: &str) raises Problem:
     try:
         check fs.make_dir(path, parents=True, mode=0o700)
     except IoError as e:
-        raise Problem(message=f"Impossible de créer le dossier « {path} » : {e.reason}.")
+        raise Problem(message=f"Cannot create the folder “{path}”: {e.reason}.")

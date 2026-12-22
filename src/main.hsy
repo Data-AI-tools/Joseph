@@ -1,11 +1,10 @@
 import args
 import os
 from io import print, stderr
-from calibrating.known_case import Answer
 from commands.calibration_commands import run_calibrate
 from commands.case_commands import run_answer, run_hesitate
 from commands.chain_commands import run_add, run_chains
-from commands.command import Command, Reponse
+from commands.command import Command
 from commands.data_commands import run_data, run_import, run_link, show_proposals
 from commands.page_command import run_page
 from commands.ranking_commands import run_rank, run_why
@@ -34,19 +33,19 @@ managed fn answered() -> bool:
 # Needed to keep each part apart.
 managed fn answer(command: Command):
     match command:
-        case Command.Ouvrir(port, quiet):
+        case Command.Open(port, quiet):
             run_page(port, quiet)
-        case Command.Importer(path, name, replace):
+        case Command.Import(path, name, replace):
             run_import(path, name, replace)
-        case Command.Donnees(name):
+        case Command.Data(name):
             run_data(name)
-        case Command.Liens(name):
+        case Command.Links(name):
             show_proposals(open_dataset(name))
-        case Command.Relier(name, start, end):
+        case Command.Link(name, start, end):
             run_link(name, start, end)
-        case Command.Chaines(name):
+        case Command.Chains(name):
             run_chains(name)
-        case Command.Ajouter(path, agreed):
+        case Command.Add(path, agreed):
             run_add(path, agreed)
         case _:
             answer_about_profiles(command)
@@ -55,28 +54,17 @@ managed fn answer(command: Command):
 # Needed because these requests calculate a chain, the others do not.
 managed fn answer_about_profiles(command: Command):
     match command:
-        case Command.Classer(chain, name, count):
+        case Command.Rank(chain, name, count):
             run_rank(chain, name, count)
-        case Command.Pourquoi(chain, profile, name):
+        case Command.Why(chain, profile, name):
             run_why(chain, profile, name)
-        case Command.Avis(chain, profile, said, name):
-            run_answer(chain, profile, answer_of(said), name)
-        case Command.Hesiter(chain, name):
+        case Command.Answer(chain, profile, said, name):
+            run_answer(chain, profile, said, name)
+        case Command.Hesitate(chain, name):
             run_hesitate(chain, name)
-        case Command.Calibrer(chain, name, agreed):
+        case Command.Calibrate(chain, name, agreed):
             run_calibrate(chain, name, agreed)
-        case Command.Signes(chain, name, chosen, agreed):
+        case Command.Signs(chain, name, chosen, agreed):
             run_suggest(chain, name, chosen, agreed)
         case _:
             pass
-
-# Gets the word typed, gives the answer it stands for.
-# Needed because people answer in French.
-managed fn answer_of(said: Reponse) -> Answer:
-    match said:
-        case Reponse.Oui:
-            return Answer.Yes
-        case Reponse.Non:
-            return Answer.No
-        case Reponse.NeSaisPas:
-            return Answer.Unsure

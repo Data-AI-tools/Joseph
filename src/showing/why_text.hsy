@@ -11,7 +11,7 @@ from showing.figures import amount, gap_text
 from tables.dataset import Dataset
 
 # Gets a chain and a profile, gives the reasons of its score, the strongest first.
-# Needed to answer « pourquoi ? », down through the chains it contains.
+# Needed to answer “why?”, down through the chains it contains.
 manual fn why_text(data: &Dataset, library: &vector[Chain], name: &str, profiles: &Profiles, p: size, margin: &str) -> str raises Problem:
     const at: size = check chain_at(library, name)
     const scored: ScoredChain = check score_chain(data, library, name, profiles)
@@ -40,18 +40,18 @@ priv manual fn strengths(scored: &ScoredChain, p: size) -> vector[Optional[f64]]
 priv manual fn reason(link: &ChainLink, scored: &ScoredLink, p: size) -> str:
     const value: Optional[f64] = scored.values[p]
     if value is None:
-        return f"{link.name} : pas assez de données, ne compte pas"
+        return f"{link.name}: not enough data, does not count"
     const percent: Optional[f64] = scored.percents[p]
-    const gap: str = gap_text(percent) if percent is not None else "sans pourcentage"
+    const gap: str = gap_text(percent) if percent is not None else "no percentage"
     if link.sign is None:
-        return f"{link.name} : {gap}, {push_words(scored, p)}"
-    return f"{link.name} : {gap} ({amount(&link.sign, value)} contre {amount(&link.sign, scored.usual.mean)} en moyenne), {push_words(scored, p)}"
+        return f"{link.name}: {gap}, {push_words(scored, p)}"
+    return f"{link.name}: {gap} ({amount(&link.sign, value)} against {amount(&link.sign, scored.usual.mean)} on average), {push_words(scored, p)}"
 
 # Gets a link and a profile, tells in words which way the link pushes the score.
 # Needed because a negative percentage can raise a score.
 priv manual fn push_words(scored: &ScoredLink, p: size) -> str:
     const gap: f64 = score_of(&scored.gaps, p)
     if gap > -0.25 and gap < 0.25:
-        return "proche de l'habituel"
-    const force: str = "fortement " if gap > 1.5 or gap < -1.5 else ""
-    return f"fait {force}monter le score" if gap > 0.0 else f"fait {force}baisser le score"
+        return "close to usual"
+    const force: str = "strongly " if gap > 1.5 or gap < -1.5 else ""
+    return f"{force}raises the score" if gap > 0.0 else f"{force}lowers the score"

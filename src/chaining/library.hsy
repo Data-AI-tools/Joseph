@@ -14,7 +14,7 @@ manual fn chain_position(library: &vector[Chain], name: &str) -> Optional[size]:
 manual fn chain_at(library: &vector[Chain], name: &str) -> size raises Problem:
     const at: Optional[size] = chain_position(library, name)
     if at is None:
-        raise Problem(message=f"Aucune chaîne ne s'appelle « {name} ».")
+        raise Problem(message=f"No chain is called “{name}”.")
     return at
 
 # Gets the chains and a new one, puts it in place of the one with the same name, or at the end.

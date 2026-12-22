@@ -1,34 +1,30 @@
-# Une réponse d'expert sur un profil.
-managed enum Reponse:
-    Oui
-    Non
-    NeSaisPas
+from calibrating.known_case import Answer
 
-# Maria : décrivez ce que votre expérience vous a appris, vérifiez-le, appliquez-le.
+# Maria: describe what your experience has taught you, check it, apply it.
 manual enum Command:
-    # Ouvre Maria dans votre navigateur
-    Ouvrir(port: i64 = 4747, sans_navigateur: bool = False)
-    # Copie un dossier de fichiers CSV, un fichier .csv ou un fichier .sql
-    Importer(chemin: str, nom: Optional[str] = None, remplacer: bool = False)
-    # Montre les données importées
-    Donnees(nom: Optional[str] = None)
-    # Propose des liens entre les fichiers
-    Liens(donnees: Optional[str] = None)
-    # Confirme un lien, par exemple : relier promo notes.eleve eleves.nom
-    Relier(donnees: str, depuis: str, vers: str)
-    # Montre les chaînes d'indicateurs, ou une seule
-    Chaines(nom: Optional[str] = None)
-    # Présente la chaîne écrite dans un fichier JSON, puis l'enregistre avec votre accord
-    Ajouter(fichier: str, oui: bool = False)
-    # Classe les profils selon une chaîne
-    Classer(chaine: str, donnees: Optional[str] = None, nombre: i64 = 10)
-    # Explique le score d'un profil
-    Pourquoi(chaine: str, profil: str, donnees: Optional[str] = None)
-    # Retient votre avis sur un profil : oui, non ou ne-sais-pas
-    Avis(chaine: str, profil: str, reponse: Reponse, donnees: Optional[str] = None)
-    # Montre une dizaine de profils sur lesquels votre avis serait utile
-    Hesiter(chaine: str, donnees: Optional[str] = None)
-    # Ajuste les poids sur vos avis, puis les enregistre avec votre accord
-    Calibrer(chaine: str, donnees: Optional[str] = None, oui: bool = False)
-    # Propose de nouveaux signes d'après vos avis ; --ajouter 1 retient le premier
-    Signes(chaine: str, donnees: Optional[str] = None, ajouter: Optional[i64] = None, oui: bool = False)
+    # Opens Maria in your browser
+    Open(port: i64 = 4747, no_browser: bool = False)
+    # Copies a folder of CSV files, a .csv file or a .sql file
+    Import(path: str, name: Optional[str] = None, replace: bool = False)
+    # Shows the imported data
+    Data(name: Optional[str] = None)
+    # Suggests links between the files
+    Links(data: Optional[str] = None)
+    # Confirms a link, for example: link promo grades.student students.name
+    Link(data: str, start: str, end: str)
+    # Shows the chains of indicators, or a single one
+    Chains(name: Optional[str] = None)
+    # Presents the chain written in a JSON file, then saves it if you agree
+    Add(file: str, yes: bool = False)
+    # Ranks the profiles with a chain
+    Rank(chain: str, data: Optional[str] = None, count: i64 = 10)
+    # Explains the score of a profile
+    Why(chain: str, profile: str, data: Optional[str] = None)
+    # Remembers your opinion on a profile: yes, no or unsure
+    Answer(chain: str, profile: str, answer: Answer, data: Optional[str] = None)
+    # Shows about ten profiles on which your opinion would help
+    Hesitate(chain: str, data: Optional[str] = None)
+    # Adjusts the weights to your opinions, then saves them if you agree
+    Calibrate(chain: str, data: Optional[str] = None, yes: bool = False)
+    # Suggests new signs from your opinions; --add 1 keeps the first
+    Signs(chain: str, data: Optional[str] = None, add: Optional[i64] = None, yes: bool = False)

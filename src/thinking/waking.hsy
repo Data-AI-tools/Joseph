@@ -41,14 +41,14 @@ manual fn choose_model(mind: &mut Mind, path: &str) raises Problem:
     check save_options(&Options(model=path.copy()))
 
 # Gets the path of a file or a folder, gives the model it holds.
-# Needed to say in French why a model does not suit.
+# Needed to say why a model does not suit.
 priv manual fn model_in(path: &str) -> Model raises Problem:
     if not fs.exists(path):
-        raise Problem(message=f"Le modèle « {path} » n'existe pas ou plus.")
+        raise Problem(message=f"The model “{path}” does not exist, or no longer does.")
     try:
         const model: Model = check llm.load(path, context=VIEW)
         return model
     except LlmError as e:
-        raise Problem(message=f"Ce modèle ne convient pas : {e.reason}. Maria lit les modèles Mistral, Llama et Qwen au format GGUF.")
+        raise Problem(message=f"This model is not suitable: {e.reason}. Maria reads Mistral, Llama and Qwen models in GGUF format.")
     except IoError as e:
-        raise Problem(message=f"Ce modèle ne peut pas être lu : {e.reason}.")
+        raise Problem(message=f"This model cannot be read: {e.reason}.")

@@ -20,10 +20,10 @@ manual fn import_from(path: &str, owned name: str) -> Dataset raises Problem:
 # Needed to accept both.
 priv manual fn files_in(path: &str) -> vector[str] raises Problem:
     if not fs.exists(path):
-        raise Problem(message=f"« {path} » n'existe pas.")
+        raise Problem(message=f"“{path}” does not exist.")
     if not fs.kind(path, fs.Kind.Dir):
         if not readable(path):
-            raise Problem(message=f"« {path} » n'est ni un fichier .csv, ni un fichier .sql.")
+            raise Problem(message=f"“{path}” is neither a .csv file nor a .sql file.")
         return [path.copy()]
     try:
         mut files: vector[str] = []
@@ -33,7 +33,7 @@ priv manual fn files_in(path: &str) -> vector[str] raises Problem:
         files.sort()
         return files
     except IoError as e:
-        raise Problem(message=f"Impossible de lire le dossier « {path} » : {e.reason}.")
+        raise Problem(message=f"Cannot read the folder “{path}”: {e.reason}.")
 
 # Gets a path, tells if Maria reads this kind of file.
 # Needed to pass over the other files of a folder.

@@ -1,14 +1,14 @@
-"""Écrit un minuscule modèle GGUF aux poids tirés au hasard, pour les tests.
+"""Writes a tiny GGUF model with random weights, for the tests.
 
-Il répond n'importe quoi, mais il se charge et se lit comme un vrai.
-Usage : python3 tests/petit_modele.py <fichier.gguf>
+It answers nonsense, but it loads and reads like a real one.
+Usage: python3 tests/tiny_model.py <file.gguf>
 """
 import random
 import struct
 import sys
 
 WIDTH, HEADS, HEAD, FEED, LAYERS = 32, 4, 8, 64, 2
-SAMPLE = "les signes et la mesure dans une demande pour entre qui est ce que tu avis poids autre score valeur durée"
+SAMPLE = "the signs and the measure in a request for between who is what you opinion weights other score value duration"
 
 
 def text(s):

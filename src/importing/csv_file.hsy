@@ -12,9 +12,9 @@ manual fn read_csv(owned name: str, text: &str) -> Table raises Problem:
     try:
         rows = check csv.parse[vector](text, &sep)
     except CsvError as e:
-        raise Problem(message=f"« {name} », ligne {e.line} : le fichier CSV est mal formé ({e.reason}).")
+        raise Problem(message=f"“{name}”, line {e.line}: the CSV file is malformed ({e.reason}).")
     if len(rows) == 0:
-        raise Problem(message=f"« {name} » est vide.")
+        raise Problem(message=f"“{name}” is empty.")
     const columns: vector[str] = clean_header(&rows.remove(0))
     check check_widths(&name, &rows, len(columns))
     for row in &mut rows:
@@ -23,7 +23,7 @@ manual fn read_csv(owned name: str, text: &str) -> Table raises Problem:
     return Table(name=name, columns=columns, rows=rows)
 
 # Gets the text of a CSV file, gives the character between its columns.
-# Needed because French spreadsheets write `;` where others write `,`.
+# Needed because European spreadsheets write `;` where others write `,`.
 priv manual fn separator_of(text: &str) -> str:
     mut counts: array[size, 4] = [0, 0, 0, 0]
     const marks: vector[u8] = [44, 59, 9, 124]
@@ -49,4 +49,4 @@ priv manual fn separator_of(text: &str) -> str:
 priv manual fn check_widths(name: &str, rows: &vector[vector[str]], width: size) raises Problem:
     for i in range(len(rows)):
         if len(rows[i]) != width:
-            raise Problem(message=f"« {name} », enregistrement {i + 1} : {len(rows[i])} cellules au lieu de {width}.")
+            raise Problem(message=f"“{name}”, record {i + 1}: {len(rows[i])} cells instead of {width}.")

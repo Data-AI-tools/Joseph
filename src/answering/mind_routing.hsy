@@ -13,7 +13,7 @@ from thinking.mind import Mind
 # Needed to keep each subject apart.
 manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
     if ask.action == "cancel":
-        return reply_with("Rien n'a été changé.")
+        return reply_with("Nothing was changed.")
     if ask.action == "options":
         return check answer_options(ask)
     if ask.action == "browse":

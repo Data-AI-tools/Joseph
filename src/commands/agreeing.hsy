@@ -6,8 +6,8 @@ manual fn agrees(question: &str, already: bool) -> bool:
     if already:
         return True
     try:
-        const word: str = (check input(f"{question} (oui/non) ")).strip().lower()
-        return word == "oui" or word == "o"
+        const word: str = (check input(f"{question} (yes/no) ")).strip().lower()
+        return word == "yes" or word == "y"
     except IoError as _e:
         print("")
         return False

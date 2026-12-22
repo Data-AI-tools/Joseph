@@ -37,9 +37,9 @@ manual fn suggest(data: &Dataset, profiles: &Profiles, answers: &vector[Optional
 # Gets a sign and the known cases, gives how often the sign puts a true case above a false one.
 # Needed to compare signs with one another.
 priv manual fn separation(data: &Dataset, profiles: &Profiles, answers: &vector[Optional[Answer]], sign: &Sign) -> f64 raises Problem:
-    const link: ChainLink = ChainLink(name="essai", weight=Weight.Normal, direction=Direction.Up, sign=sign.copy(), chain=None)
-    const alone: Chain = Chain(name="essai", profiles="", links=[link])
-    const name: str = "essai"
+    const link: ChainLink = ChainLink(name="trial", weight=Weight.Normal, direction=Direction.Up, sign=sign.copy(), chain=None)
+    const alone: Chain = Chain(name="trial", profiles="", links=[link])
+    const name: str = "trial"
     const scored: ScoredChain = check score_chain(data, &[alone], &name, profiles)
     const examples: Examples = examples_of(&scored, answers)
     return link_alone(&examples, 0)

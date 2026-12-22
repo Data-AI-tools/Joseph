@@ -5,7 +5,7 @@ from showing.words import sign_words
 comptime ROOT: size = 4
 
 # Gets signs and a phrase, gives the signs that share the most words with it first.
-# Needed so that « examen » brings up what comes from `exam_attempts`.
+# Needed so that “exam” brings up what comes from `exam_attempts`.
 manual fn best_first(signs: &vector[Sign], phrase: &str) -> vector[Sign]:
     mut ordered: vector[Sign] = []
     mut most: size = 0

@@ -20,7 +20,7 @@ manual fn receive(conn: &File) -> Optional[Request] raises IoError:
         else:
             read_header(&mut request, &line)
     if request.length > MOST:
-        raise IoError(path="page", reason="trop de données")
+        raise IoError(path="page", reason="too much data")
     request.body = check read_body(conn, request.length)
     return request
 

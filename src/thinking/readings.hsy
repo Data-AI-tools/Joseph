@@ -10,7 +10,7 @@ from storing.places import home_file
 # Needed because reading is slow: it is done once and kept on the disk.
 manual fn state_after(model: &Model, name: &str, text: &str) -> State raises Problem | LlmError:
     const folder: str = check readings_folder()
-    const path: str = fs.join(&folder, f"{name}-{mark_of(text)}.etat")
+    const path: str = fs.join(&folder, f"{name}-{mark_of(text)}.state")
     const kept: Optional[State] = kept_state(model, &path)
     if kept is not None:
         return kept
@@ -28,15 +28,15 @@ manual fn forget_readings() raises Problem:
     const folder: str = check readings_folder()
     try:
         for path in check fs.list_dir(&folder):
-            if path.ends_with(".etat"):
+            if path.ends_with(".state"):
                 check fs.remove(&path)
     except IoError as e:
-        raise Problem(message=f"Impossible de vider « {folder} » : {e.reason}.")
+        raise Problem(message=f"Cannot empty “{folder}”: {e.reason}.")
 
 # Gives the folder where what a model has read is kept, after creating it.
 # Needed before reading or writing there.
 priv manual fn readings_folder() -> str raises Problem:
-    const folder: str = check home_file("modele")
+    const folder: str = check home_file("model")
     check need_folder(&folder)
     return folder
 

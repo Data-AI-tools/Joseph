@@ -1,0 +1,4 @@
+{"name": "Easy", "profiles": "students.name", "links": [
+  {"name": "Grades", "weight": "weak", "direction": "up", "sign": {"table": "grades", "link": "student", "measure": "mean", "column": "grade"}},
+  {"name": "Duration", "weight": "strong", "direction": "up", "sign": {"table": "grades", "link": "student", "measure": "median", "column": "start", "until": "end", "keep": [{"column": "grade", "test": "above", "value": "1"}]}}
+]}

@@ -19,7 +19,7 @@ manual fn sort_text(model: &Model, prompt: &Prompt, text: &str) -> size raises P
         check llm.step(model, &mut state, &tokens_after(model, &(short + after)), temperature=0.0)
         return likeliest(model, &state, &prompt.words)
     except LlmError as e:
-        raise Problem(message=f"Le modèle n'a pas pu lire votre phrase : {e.reason}.")
+        raise Problem(message=f"The model could not read your sentence: {e.reason}.")
 
 # Gets a way of sorting, makes the model read its rules.
 # Needed to wait once, when the model is chosen, rather than at the first question.
@@ -28,4 +28,4 @@ manual fn learn(model: &Model, prompt: &Prompt) raises Problem:
         const (before, _after): (str, str) = check halves_of(model, &(prompt.rules + "@@@"))
         check state_after(model, &prompt.name, &before)
     except LlmError as e:
-        raise Problem(message=f"Ce modèle ne convient pas : {e.reason}.")
+        raise Problem(message=f"This model is not suitable: {e.reason}.")

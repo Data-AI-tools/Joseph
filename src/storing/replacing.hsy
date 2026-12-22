@@ -12,7 +12,7 @@ manual fn store_import(data: &mut Dataset, replace: bool) -> vector[str] raises 
     if (check dataset_names()).contains(&data.name):
         const before: Dataset = check open_dataset(data.name.copy())
         if (before.source != data.source or data.source == "") and not replace:
-            raise Problem(message=f"« {data.name} » existe déjà. Donnez un autre nom avec --nom, ou ajoutez --remplacer.")
+            raise Problem(message=f"“{data.name}” already exists. Give another name with --name, or add --replace.")
         check keep_links(&before, data, &mut notes)
     check save_dataset(data)
     return notes
@@ -28,4 +28,4 @@ priv manual fn keep_links(before: &Dataset, data: &mut Dataset, notes: &mut vect
                 check link_between(data, &start, &end)
                 data.links.push(link.copy())
             except Problem as e:
-                notes.push(f"Un lien est abandonné : {e.message}")
+                notes.push(f"A link is dropped: {e.message}")

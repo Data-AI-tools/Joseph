@@ -18,7 +18,7 @@ manual fn run_import(path: &str, owned name: Optional[str], replace: bool) raise
     const chosen: str = name if name is not None else fs.stem(&plain)
     mut data: Dataset = check import_from(path, chosen.copy())
     const notes: vector[str] = check store_import(&mut data, replace)
-    print(f"« {chosen} » est importé.")
+    print(f"“{chosen}” is imported.")
     for note in &notes:
         print(note)
     check show_dataset(&data)
@@ -27,9 +27,9 @@ manual fn run_import(path: &str, owned name: Optional[str], replace: bool) raise
 # Needed to see what an import has understood.
 manual fn show_dataset(data: &Dataset) raises Problem:
     for table in &data.tables:
-        print(f"- {table.name} : {len(table.rows)} lignes ({", ".join(&table.columns)})")
+        print(f"- {table.name}: {len(table.rows)} rows ({", ".join(&table.columns)})")
     for link in &data.links:
-        print(f"Lien : {link.from_table}.{link.from_column} désigne {link.to_table}.{link.to_column}")
+        print(f"Link: {link.from_table}.{link.from_column} refers to {link.to_table}.{link.to_column}")
     check show_proposals(data)
 
 # Gets a dataset, shows the links it seems to hold and how to confirm them.
@@ -37,8 +37,8 @@ manual fn show_dataset(data: &Dataset) raises Problem:
 manual fn show_proposals(data: &Dataset) raises Problem:
     const links: vector[Link] = propose_links(data)
     for link in &links:
-        print(f"Lien possible : {link.from_table}.{link.from_column} semble désigner {link.to_table}.{link.to_column}. Pour le confirmer :")
-        print(f"    maria relier {data.name.quoted()} {link.from_table}.{link.from_column} {link.to_table}.{link.to_column}")
+        print(f"Possible link: {link.from_table}.{link.from_column} seems to refer to {link.to_table}.{link.to_column}. To confirm it:")
+        print(f"    maria link {data.name.quoted()} {link.from_table}.{link.from_column} {link.to_table}.{link.to_column}")
 
 # Gets a dataset and two places, saves the link between them.
 # Needed once the expert confirms it.
@@ -50,7 +50,7 @@ manual fn run_link(name: &str, start: &str, end: &str) raises Problem:
     if not is_linked(&data, &first, &last):
         data.links.push(link)
         check save_dataset(&data)
-    print(f"C'est noté : {start} désigne {end}.")
+    print(f"Noted: {start} refers to {end}.")
 
 # Gets the name of a dataset or none, shows that dataset or the list of all.
 # Needed to see what has been imported.
@@ -61,6 +61,6 @@ manual fn run_data(owned name: Optional[str]) raises Problem:
         return
     const names: vector[str] = check dataset_names()
     if len(names) == 0:
-        print("Aucune donnée pour le moment.")
+        print("No data yet.")
     for known in &names:
         print(f"- {known}")

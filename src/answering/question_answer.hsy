@@ -21,9 +21,9 @@ from thinking.waking import wake
 manual fn answer_question(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
     const about: Ask = check subject_of(ask)
     const low: str = ask.value.lower()
-    if about.chain != "" and about.profile != "" and ("pourquoi" in low or "expli" in low or "score" in low):
+    if about.chain != "" and about.profile != "" and ("why" in low or "expl" in low or "score" in low):
         return check answer_why(&about)
-    if about.chain != "" and low.replace("?", "").strip() == "qui ressort":
+    if about.chain != "" and low.replace("?", "").strip() == "who stands out":
         return check answer_rank(&about)
     const awake: bool = check wake(mind)
     if not awake or mind.model is None:
@@ -66,12 +66,12 @@ priv manual fn follow(about: &Ask, aim: Aim) -> Reply raises Problem:
     if aim == Aim.NewSigns:
         return check answer_suggest(about)
     mut reply: Reply = check answer_rank(about)
-    reply.choices.push(choice("wish", "Je cherche autre chose", "Je veux créer un nouvel indicateur.", about, "", &about.value))
+    reply.choices.push(choice("wish", "I am looking for something else", "I want to create a new indicator.", about, "", &about.value))
     return reply
 
 # Gets a profile, asks for an opinion about it.
 # Needed because an opinion is never guessed from a sentence.
 priv manual fn which_opinion(about: &Ask) -> Reply:
-    mut reply: Reply = reply_with(f"Selon vous, {about.profile} est-il un cas de « {about.chain} » ?")
+    mut reply: Reply = reply_with(f"In your opinion, is {about.profile} a case of “{about.chain}”?")
     reply.choices = judging_choices(about, &about.profile)
     return reply

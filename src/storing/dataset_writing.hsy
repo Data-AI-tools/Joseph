@@ -14,7 +14,7 @@ from tables.table import Table
 # Needed so that the data stay available if the source disappears.
 manual fn save_dataset(data: &Dataset) raises Problem:
     const folder: str = fs.join(&check datasets_folder(), &fs.sanitize_name(&data.name))
-    const fresh: str = folder + ".nouveau"
+    const fresh: str = folder + ".new"
     check remove_folder(&fresh)
     check need_folder(&fresh)
     mut names: vector[str] = []
@@ -22,12 +22,12 @@ manual fn save_dataset(data: &Dataset) raises Problem:
         names.push(data.tables[i].name.copy())
         check write_table(&fs.join(&fresh, f"{i}.csv"), &data.tables[i])
     const manifest: Manifest = Manifest(name=data.name.copy(), source=data.source.copy(), tables=names, links=data.links.copy())
-    check write_text(&fs.join(&fresh, "jeu.json"), &json.to_text(&manifest, indent=2))
+    check write_text(&fs.join(&fresh, "dataset.json"), &json.to_text(&manifest, indent=2))
     check remove_folder(&folder)
     try:
         check fs.rename(&fresh, &folder)
     except IoError as e:
-        raise Problem(message=f"Impossible de ranger « {data.name} » : {e.reason}.")
+        raise Problem(message=f"Cannot store “{data.name}”: {e.reason}.")
 
 # Gets a table and a path, writes the table there.
 # Needed because Maria keeps tables in a format any tool can open.
@@ -38,7 +38,7 @@ priv manual fn write_table(path: &str, table: &Table) raises Problem:
         const text: str = check csv.to_text(&rows)
         check write_text(path, &text)
     except CsvError as e:
-        raise Problem(message=f"Impossible de copier « {table.name} » : {e.reason}.")
+        raise Problem(message=f"Cannot copy “{table.name}”: {e.reason}.")
 
 # Gets one of Maria's own folders, removes it if it is there.
 # Needed to replace a copy by a newer one.
@@ -48,4 +48,4 @@ priv manual fn remove_folder(path: &str) raises Problem:
     try:
         check fs.remove(path, recursive=True)
     except IoError as e:
-        raise Problem(message=f"Impossible de remplacer « {path} » : {e.reason}.")
+        raise Problem(message=f"Cannot replace “{path}”: {e.reason}.")

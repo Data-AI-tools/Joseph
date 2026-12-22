@@ -10,27 +10,27 @@ from thinking.phrases import name_in, phrases_of, weight_in
 # Gives three signs of two kinds.
 # Needed by several checks.
 managed fn some_signs() -> vector[Sign]:
-    start = "debut"
-    end = "fin"
-    return [Sign(table="visites", link="qui", measure=Measure.Mean, column=start, until=end), Sign(table="exam_essais", link="qui", measure=Measure.Mean, column=start, until=end), Sign(table="visites", link="qui", measure=Measure.Count)]
+    start = "start"
+    end = "end"
+    return [Sign(table="visits", link="who", measure=Measure.Mean, column=start, until=end), Sign(table="exam_attempts", link="who", measure=Measure.Mean, column=start, until=end), Sign(table="visits", link="who", measure=Measure.Count)]
 
 # Checks that a description is cut into signs, and that the words tell the weights.
 # Needed because a small model reads one idea at a time.
 @test
 managed fn phrases():
-    equal(phrases_of("trop court, surtout toujours le même et un peu cher."), ["trop court", "surtout toujours le même", "un peu cher"])
+    equal(phrases_of("too short, especially always the same and a bit expensive."), ["too short", "especially always the same", "a bit expensive"])
     equal(len(phrases_of(" , ; \n")), 0)
-    equal(weight_in("Surtout toujours le même"), Weight.Strong)
-    equal(weight_in("un peu cher"), Weight.Weak)
-    equal(weight_in("trop court"), Weight.Normal)
+    equal(weight_in("Especially always the same"), Weight.Strong)
+    equal(weight_in("a bit expensive"), Weight.Weak)
+    equal(weight_in("too short"), Weight.Normal)
 
 # Checks that a wish gives a name with the words of the expert.
 # Needed because nobody types a name.
 @test
 managed fn names():
-    equal(name_in("Je veux repérer les élèves de Zoé qui trichent ?"), "Les élèves de Zoé qui trichent")
-    equal(name_in("les retards."), "Les retards")
-    expect(len(name_in("mesurer " + " ".join(["très" for _ in range(40)]))) <= 60)
+    equal(name_in("I want to spot Zoé's students who cheat?"), "Zoé's students who cheat")
+    equal(name_in("late payments."), "Late payments")
+    expect(len(name_in("measure " + " ".join(["very" for _ in range(40)]))) <= 60)
 
 # Checks that signs are kept by kind, the closest to the phrase first.
 # Needed to show few measures, in a useful order.
@@ -40,13 +40,13 @@ managed fn measures():
     equal(kind_of(signs[2]), Kind.Count)
     times = of_kind(signs, Kind.Duration)
     equal(len(times), 2)
-    equal(best_first(times, "l'examen est trop court")[0].table, "exam_essais")
-    equal(best_first(times, "trop court")[0].table, "visites")
+    equal(best_first(times, "the exam is too short")[0].table, "exam_attempts")
+    equal(best_first(times, "too short")[0].table, "visits")
 
 # Checks that a question finds the chain it names, the longest name first.
 # Needed because a question can be about another chain than the one shown.
 @test
 managed fn chains():
-    known = [Chain(name="Retard", profiles="a.b", links=[]), Chain(name="Retard grave", profiles="a.b", links=[])]
-    equal(f"{chain_named("Que contient « retard grave » ?", known)}", "'Retard grave'")
-    expect(chain_named("Bonjour", known) is None)
+    known = [Chain(name="Delay", profiles="a.b", links=[]), Chain(name="Serious delay", profiles="a.b", links=[])]
+    equal(f"{chain_named("What does “serious delay” contain?", known)}", "'Serious delay'")
+    expect(chain_named("Hello", known) is None)

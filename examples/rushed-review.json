@@ -1,15 +1,15 @@
 {
-  "name": "Correction bâclée",
+  "name": "Rushed review",
   "profiles": "users.login",
   "links": [
     {
-      "name": "Durée des corrections reçues",
+      "name": "Length of reviews received",
       "weight": "strong",
       "direction": "down",
       "sign": {"table": "evaluations", "link": "evaluated", "measure": "mean", "column": "begin_at", "until": "end_at", "within": "project_id"}
     },
     {
-      "name": "Corrections sans échec",
+      "name": "Reviews without a fail",
       "weight": "weak",
       "direction": "up",
       "sign": {"table": "evaluations", "link": "evaluated", "measure": "share", "matching": {"column": "final_mark", "test": "above", "value": "79"}}

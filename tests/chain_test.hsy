@@ -17,14 +17,14 @@ from tables.finding import place_in
 # Gives a small dataset of people and of the visits they made.
 # Needed by several checks.
 managed fn small_data() -> Dataset:
-    people = read_csv("gens", "nom\nana\nbob\neve\n")
-    visits = read_csv("visites", "qui,chez,note\nana,bob,10\nana,bob,20\nana,eve,30\nbob,ana,5\nbob,ana,\nbob,ana,7\n")
-    return Dataset(name="test", source="", tables=[people, visits], links=[Link(from_table="visites", from_column="qui", to_table="gens", to_column="nom")])
+    people = read_csv("people", "name\nana\nbob\neve\n")
+    visits = read_csv("visits", "who,host,grade\nana,bob,10\nana,bob,20\nana,eve,30\nbob,ana,5\nbob,ana,\nbob,ana,7\n")
+    return Dataset(name="test", source="", tables=[people, visits], links=[Link(from_table="visits", from_column="who", to_table="people", to_column="name")])
 
 # Gives a sign on the visits.
 # Needed by several checks.
 managed fn visit_sign(measure: Measure, column: Optional[str]) -> Sign:
-    return Sign(table="visites", link="qui", measure=measure, column=column)
+    return Sign(table="visits", link="who", measure=measure, column=column)
 
 # Gets the name of a chain inside, or none, gives a link.
 # Needed to build chains quickly.
@@ -38,9 +38,9 @@ managed fn link_to(name: str, inner: Optional[str]) -> ChainLink:
 @test
 managed fn signs():
     d = small_data()
-    p = profiles_of(d, place_in("gens.nom"))
-    column = "note"
-    partner = "chez"
+    p = profiles_of(d, place_in("people.name"))
+    column = "grade"
+    partner = "host"
     equal(f"{measure_sign(d, visit_sign(Measure.Count, None), p).values}", "[3.0, 3.0, 0.0]")
     equal(f"{measure_sign(d, visit_sign(Measure.Mean, column), p).values}", "[20.0, None, None]")
     equal(f"{measure_sign(d, visit_sign(Measure.Sum, column), p).values}", "[60.0, None, 0.0]")
@@ -56,28 +56,28 @@ managed fn unconfirmed_link():
     d = small_data()
     links = propose_links(d)
     equal(len(links), 1)
-    equal(links[0].from_column, "chez")
-    s = Sign(table="visites", link="chez", measure=Measure.Count)
+    equal(links[0].from_column, "host")
+    s = Sign(table="visits", link="host", measure=Measure.Count)
     try:
-        measure_sign(d, s, profiles_of(d, place_in("gens.nom")))
+        measure_sign(d, s, profiles_of(d, place_in("people.name")))
         expect(False)
     except Problem as e:
-        expect("maria relier" in e.message)
+        expect("maria link" in e.message)
 
 # Checks that a chain cannot contain itself, even through another, and that doubles are told.
 # Needed because such a chain has no value.
 @test
 managed fn cycles_and_doubles():
-    a = Chain(name="A", profiles="gens.nom", links=[link_to("x", None), link_to("b", "B")])
-    good = Chain(name="B", profiles="gens.nom", links=[link_to("y", None)])
+    a = Chain(name="A", profiles="people.name", links=[link_to("x", None), link_to("b", "B")])
+    good = Chain(name="B", profiles="people.name", links=[link_to("y", None)])
     check_chain([a, good], "A")
     equal(len(doubled_signs([a, good], "A")), 1)
-    bad = Chain(name="B", profiles="gens.nom", links=[link_to("a", "A")])
+    bad = Chain(name="B", profiles="people.name", links=[link_to("a", "A")])
     try:
         check_chain([a, bad], "A")
         expect(False)
     except Problem as e:
-        expect("d'elle-même" in e.message)
+        expect("depend on itself" in e.message)
 
 # Checks that one enormous value barely moves the reference, and that rare events still count.
 # Needed because both are found in real data.

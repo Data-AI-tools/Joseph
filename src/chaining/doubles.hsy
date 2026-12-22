@@ -14,7 +14,7 @@ manual fn doubled_signs(library: &vector[Chain], name: &str) -> vector[str] rais
     for i in range(len(signs)):
         for j in range(i):
             if signs[i] == signs[j]:
-                doubled.push(f"« {names[i]} » mesure la même chose que « {names[j]} »")
+                doubled.push(f"“{names[i]}” measures the same thing as “{names[j]}”")
     return doubled
 
 # Gets a chain, gathers the signs it uses, directly or through other chains.

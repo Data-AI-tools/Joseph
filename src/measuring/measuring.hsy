@@ -25,7 +25,7 @@ manual fn measure_sign(data: &Dataset, sign: &Sign, profiles: &Profiles) -> Meas
     const own: size = check column_at(&data.tables[t], &sign.link)
     const start: Place = Place(table=sign.table.copy(), column=sign.link.copy())
     if not is_linked(data, &start, &profiles.place):
-        raise Problem(message=f"Le lien de {sign.table}.{sign.link} vers {profiles.place.table}.{profiles.place.column} n'est pas confirmé. Confirmez-le avec : maria relier {data.name} {sign.table}.{sign.link} {profiles.place.table}.{profiles.place.column}")
+        raise Problem(message=f"The link from {sign.table}.{sign.link} to {profiles.place.table}.{profiles.place.column} is not confirmed. Confirm it with: maria link {data.name} {sign.table}.{sign.link} {profiles.place.table}.{profiles.place.column}")
     const kept: vector[bool] = check rows_kept(&data.tables[t], &sign.keep) if sign.keep is not None else check rows_kept(&data.tables[t], &[])
     const groups: vector[vector[size]] = rows_by_profile(&data.tables[t], own, &kept, profiles)
     const asked: i64 = sign.minimum if sign.minimum is not None else ENOUGH

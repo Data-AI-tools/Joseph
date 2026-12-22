@@ -42,5 +42,5 @@ priv manual fn pair_key(own: &str, partner: &str) -> str:
 # Needed to refuse a sign that does not name it.
 manual fn partner_column(table: &Table, sign: &Sign) -> size raises Problem:
     if sign.column is None:
-        raise Problem(message=f"Un signe sur « {table.name} » ne dit pas avec quelle colonne comparer.")
+        raise Problem(message=f"A sign on “{table.name}” does not say which column to compare with.")
     return check column_at(table, &sign.column)

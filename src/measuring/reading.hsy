@@ -14,7 +14,7 @@ manual fn read_rows(table: &Table, sign: &Sign) -> Readings raises Problem:
     if sign.measure == Measure.Share:
         return check read_matches(table, sign)
     if sign.column is None:
-        raise Problem(message=f"Un signe sur « {table.name} » ne dit pas quelle colonne mesurer.")
+        raise Problem(message=f"A sign on “{table.name}” does not say which column to measure.")
     const c: size = check column_at(table, &sign.column)
     if sign.until is not None:
         return read_durations(table, c, check column_at(table, &sign.until))
@@ -24,7 +24,7 @@ manual fn read_rows(table: &Table, sign: &Sign) -> Readings raises Problem:
 # Needed to measure shares, such as the share of failures.
 priv manual fn read_matches(table: &Table, sign: &Sign) -> Readings raises Problem:
     if sign.matching is None:
-        raise Problem(message=f"Une part mesurée sur « {table.name} » ne dit pas ce qu'elle compte.")
+        raise Problem(message=f"A share measured on “{table.name}” does not say what it counts.")
     const matches: vector[bool] = check rows_kept(table, &[sign.matching.copy()])
     mut out: Readings = Readings(values=[], refused=0)
     for match_found in matches:
@@ -59,5 +59,5 @@ priv manual fn read_numbers(table: &Table, column: size) -> Readings raises Prob
             out.refused += 1
         out.values.push(value)
     if read == 0:
-        raise Problem(message=f"La colonne « {table.columns[column]} » de « {table.name} » ne contient aucun nombre.")
+        raise Problem(message=f"The column “{table.columns[column]}” of “{table.name}” holds no number.")
     return out

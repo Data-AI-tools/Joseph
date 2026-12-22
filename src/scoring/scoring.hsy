@@ -29,7 +29,7 @@ priv manual fn score_link(data: &Dataset, library: &vector[Chain], link: &ChainL
         const percents: vector[Optional[f64]] = percents_of(&measured.values, usual)
         return finish_link(link, measured.values.copy(), usual, percents, measured.refused)
     if link.chain is None:
-        raise Problem(message=f"Le maillon « {link.name} » est vide.")
+        raise Problem(message=f"The link “{link.name}” is empty.")
     const inner: ScoredChain = check score_chain(data, library, &link.chain, profiles)
     return finish_link(link, inner.scores.copy(), reference_of(&inner.scores), inner.percents.copy(), 0)
 

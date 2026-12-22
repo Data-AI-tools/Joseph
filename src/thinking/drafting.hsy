@@ -21,7 +21,7 @@ manual fn draft(model: &Model, wish: &str, described: &str, signs: &vector[Sign]
             const way: Direction = check way_in(model, &phrase, kind)
             chain.links.push(ChainLink(name=phrase.copy(), weight=weight_in(&phrase), direction=way, sign=fitting[0].copy(), chain=None))
     if len(chain.links) == 0:
-        raise Problem(message="Je n'ai trouvé aucun signe de vos données qui corresponde. Décrivez autrement ce qui vous met la puce à l'oreille.")
+        raise Problem(message="I found no sign in your data that matches. Describe what caught your attention in another way.")
     return chain
 
 # Gets a described sign, gives what kind of measure it needs.
@@ -31,9 +31,9 @@ priv manual fn kind_in(model: &Model, phrase: &str) -> Kind raises Problem:
     return kinds[check sort_text(model, &kind_prompt(), phrase)]
 
 # Gets a described sign and its kind, tells if it means a high or a low value.
-# Needed because « trop court » and « trop long » push opposite ways.
+# Needed because “too short” and “too long” push opposite ways.
 priv manual fn way_in(model: &Model, phrase: &str, kind: Kind) -> Direction raises Problem:
     if kind == Kind.Same or kind == Kind.Exchange or kind == Kind.State:
         return Direction.Up
-    const text: str = f"{phrase}. Mesure : {kind_words(kind)}. ="
+    const text: str = f"{phrase}. Measure: {kind_words(kind)}. ="
     return Direction.Up if check sort_text(model, &way_prompt(), &text) == 0 else Direction.Down

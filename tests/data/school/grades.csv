@@ -1,4 +1,4 @@
-eleve;note;debut;fin;juge
+student;grade;start;end;judge
 ana;13,9;01/03/2026 10:00;01/03/2026 10:22;eve
 bob;15,0;02/03/2026 10:00;02/03/2026 10:24;lea
 eve;17,0;03/03/2026 10:00;03/03/2026 10:07;ana

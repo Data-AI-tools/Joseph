@@ -33,5 +33,5 @@ manual fn open_bench(chain: &str, owned dataset: Optional[str]) -> Bench raises 
 manual fn profile_at(bench: &Bench, name: &str) -> size raises Problem:
     const at: Optional[size] = bench.profiles.positions.get(name)
     if at is None:
-        raise Problem(message=f"Aucun profil ne s'appelle « {name} » dans « {bench.data.name} ».")
+        raise Problem(message=f"No profile is called “{name}” in “{bench.data.name}”.")
     return at

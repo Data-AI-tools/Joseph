@@ -11,13 +11,13 @@ manual fn home() -> str raises Problem:
         return chosen
     const user: Optional[str] = os.env("HOME")
     if user is None:
-        raise Problem(message="Le dossier personnel est introuvable. Indiquez où ranger les données avec MARIA_HOME.")
+        raise Problem(message="The home folder cannot be found. Say where to keep the data with MARIA_HOME.")
     return fs.join(&user, ".maria")
 
 # Gives the folder where the copied datasets are, after creating it.
 # Needed before reading or writing one.
 manual fn datasets_folder() -> str raises Problem:
-    const path: str = fs.join(&check home(), "donnees")
+    const path: str = fs.join(&check home(), "data")
     check need_folder(&path)
     return path
 

@@ -13,20 +13,20 @@ from serving.sending import send
 # Needed for everything the browser asks; another website cannot pass for Maria's page.
 manual fn answer_page(conn: &File, request: &Request, office: &Office) raises IoError:
     if request.host != f"127.0.0.1:{office.port}" and request.host != f"localhost:{office.port}":
-        check send(conn, "403 Forbidden", "text/plain", "Refusé.")
+        check send(conn, "403 Forbidden", "text/plain", "Refused.")
     elif request.line.starts_with("GET / "):
         check send(conn, "200 OK", "text/html", &embed("page.html"))
     elif not request.marked:
-        check send(conn, "403 Forbidden", "text/plain", "Refusé.")
+        check send(conn, "403 Forbidden", "text/plain", "Refused.")
     elif request.line.starts_with("POST /ask "):
         check send_reply(conn, request, office)
     elif request.line.starts_with("POST /home "):
         check send_home(conn, office)
     elif request.line.starts_with("POST /close "):
         office.open.store(False)
-        check send(conn, "200 OK", "text/plain", "Maria est fermée.")
+        check send(conn, "200 OK", "text/plain", "Maria is closed.")
     else:
-        check send(conn, "404 Not Found", "text/plain", "Rien ici.")
+        check send(conn, "404 Not Found", "text/plain", "Nothing here.")
 
 # Gets a request that asks something, sends the answer.
 # Needed one at a time, as answers may change the saved files.

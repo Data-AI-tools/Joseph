@@ -15,13 +15,13 @@ comptime THIN: f64 = 0.5
 manual fn run_rank(chain: &str, owned dataset: Optional[str], count: i64) raises Problem:
     const bench: Bench = check open_bench(chain, dataset)
     const order: vector[size] = ranking(&bench.scored.scores)
-    print(f"« {bench.scored.name} » : {len(order)} profils classés. À regarder en premier :")
+    print(f"“{bench.scored.name}”: {len(order)} profiles ranked. Look at these first:")
     for i in range(len(order)):
         if i64(i) < count:
             print(f"{i + 1}. {profile_line(&bench, order[i])}")
     const missing: size = len(bench.profiles.names) - len(order)
     if missing > 0:
-        print(f"{missing} profils n'ont pas assez de données pour être classés.")
+        print(f"{missing} profiles do not have enough data to be ranked.")
     show_refused(&bench)
 
 # Gets a profile, gives its line: its name, its gap to the mean and what is worth knowing.
@@ -31,14 +31,14 @@ manual fn profile_line(bench: &Bench, p: size) -> str:
     const score: Optional[f64] = bench.scored.scores[p]
     mut text: str = bench.profiles.names[p].copy()
     if score is not None:
-        text += f" : score {figure(score)}"
+        text += f": score {figure(score)}"
     if percent is not None:
-        text += f", {gap_text(percent)} en moyenne sur ses maillons"
+        text += f", {gap_text(percent)} on average over its links"
     if bench.scored.covered[p] < THIN:
-        text += ", peu de données"
+        text += ", little data"
     const answer: Optional[Answer] = bench.answers[p]
     if answer is not None:
-        text += ", déjà jugé : " + ("oui" if answer == Answer.Yes else "non" if answer == Answer.No else "ne sais pas")
+        text += ", already judged: " + ("yes" if answer == Answer.Yes else "no" if answer == Answer.No else "unsure")
     return text
 
 # Gets a calculated chain, says how many cells could not be true.
@@ -46,7 +46,7 @@ manual fn profile_line(bench: &Bench, p: size) -> str:
 priv manual fn show_refused(bench: &Bench):
     for link in &bench.scored.links:
         if link.refused > 0:
-            print(f"« {link.name} » : {link.refused} ligne(s) impossibles ou illisibles, laissées de côté.")
+            print(f"“{link.name}”: {link.refused} impossible or unreadable row(s), left out.")
 
 # Gets a chain and a profile, shows its rank and the reasons for it.
 # Needed because a score alone convinces nobody.
@@ -56,8 +56,8 @@ manual fn run_why(chain: &str, profile: &str, owned dataset: Optional[str]) rais
     const order: vector[size] = ranking(&bench.scored.scores)
     const rank: Optional[size] = order.find(&p)
     if rank is None:
-        print(f"{profile} n'a pas assez de données pour « {bench.scored.name} ».")
+        print(f"{profile} does not have enough data for “{bench.scored.name}”.")
         return
-    print(f"{profile} est {rank + 1}e sur {len(order)} pour « {bench.scored.name} ».")
-    print("Par rapport à la moyenne des données disponibles :")
+    print(f"{profile} is number {rank + 1} of {len(order)} for “{bench.scored.name}”.")
+    print("Compared with the average of the available data:")
     print(check why_text(&bench.data, &bench.chains, chain, &bench.profiles, p, ""), end="")

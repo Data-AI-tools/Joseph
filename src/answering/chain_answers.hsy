@@ -38,9 +38,9 @@ manual fn propose_chain(ask: &Ask) -> Reply raises Problem:
     put_chain(&mut chains, chain)
     check check_all(&chains, &name)
     mut reply: Reply = check present(&chains, &name)
-    reply.note = f"Une chaîne s'appelle déjà « {name} » : votre accord la remplacera." if taken else "Cette chaîne vous convient-elle ?"
-    reply.choices.push(choice("save_chain", "Oui, l'enregistrer", "Cette chaîne me convient.", ask, "", &ask.value))
-    reply.choices.push(choice("cancel", "Non", "Ne pas l'enregistrer.", ask, "", ""))
+    reply.note = f"A chain is already called “{name}”: if you agree, it will be replaced." if taken else "Does this chain suit you?"
+    reply.choices.push(choice("save_chain", "Yes, save it", "This chain suits me.", ask, "", &ask.value))
+    reply.choices.push(choice("cancel", "No", "Do not save it.", ask, "", ""))
     return reply
 
 # Gets a chain written as JSON, saves it.
@@ -54,13 +54,13 @@ manual fn save_chain(ask: &Ask) -> Reply raises Problem:
     check save_chains(&chains)
     const about: Ask = Ask(action="chain", chain=name, dataset=ask.dataset.copy(), profile="", value="")
     mut reply: Reply = check describe_chain(&about)
-    reply.note = "La chaîne est enregistrée."
+    reply.note = "The chain is saved."
     return reply
 
 # Gets a text, gives the chain written in it.
-# Needed to say in French what is wrong with a file.
+# Needed to say what is wrong with a file.
 manual fn chain_in(text: &str) -> Chain raises Problem:
     try:
         return check json.parse[Chain](text)
     except JsonError as e:
-        raise Problem(message=f"Ce fichier ne décrit pas une chaîne (ligne {e.line}) : {e.reason}.")
+        raise Problem(message=f"This file does not describe a chain (line {e.line}): {e.reason}.")

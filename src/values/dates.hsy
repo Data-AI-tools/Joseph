@@ -12,7 +12,7 @@ manual fn moment_in(cell: &str) -> Optional[f64]:
     return f64(day * 86400 + seconds)
 
 # Gets a cell, gives its day counted from 1970, written 2026-12-22 or 22/12/2026.
-# Needed to read the dates of databases and of French spreadsheets.
+# Needed to read the dates of databases and of European spreadsheets.
 priv manual fn day_in(cell: &str) -> Optional[i64]:
     if cell.byte(4) == 45 and cell.byte(7) == 45:
         return day_number(digits(cell, 0, 4), digits(cell, 5, 2), digits(cell, 8, 2))

@@ -47,7 +47,7 @@ manual struct Reader:
         self.step()
         while self.peek() != quote or self.peek(1) == quote:
             if self.at >= byte_len(self.text):
-                raise Problem(message=f"Ligne {opened} : un texte entre guillemets n'est jamais fermé.")
+                raise Problem(message=f"Line {opened}: a quoted text is never closed.")
             if self.peek() == quote:
                 self.step()
             out.push(self.peek())

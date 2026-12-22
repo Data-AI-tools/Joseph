@@ -21,7 +21,7 @@ manual fn import_files(owned files: vector[SourceFile], owned name: str, owned s
             const table: Table = check read_csv(fs.stem(&file.name), &file.text)
             check add_table(&mut data, table)
     if len(data.tables) == 0:
-        raise Problem(message=f"Aucune table trouvée dans « {data.name} ». Maria lit les fichiers .csv et .sql.")
+        raise Problem(message=f"No table found in “{data.name}”. Maria reads .csv and .sql files.")
     return data
 
 # Gets a dataset and a table, adds the table unless its name is taken.
@@ -29,5 +29,5 @@ manual fn import_files(owned files: vector[SourceFile], owned name: str, owned s
 priv manual fn add_table(data: &mut Dataset, owned table: Table) raises Problem:
     for known in &data.tables:
         if known.name == table.name:
-            raise Problem(message=f"Deux tables s'appellent « {table.name} ». Renommez l'un des fichiers.")
+            raise Problem(message=f"Two tables are called “{table.name}”. Rename one of the files.")
     data.tables.push(table)

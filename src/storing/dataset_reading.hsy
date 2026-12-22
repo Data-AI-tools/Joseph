@@ -17,12 +17,12 @@ manual fn dataset_names() -> vector[str] raises Problem:
     mut names: vector[str] = []
     try:
         for path in check fs.list_dir(&folder):
-            const file: str = fs.join(&path, "jeu.json")
-            if not path.ends_with(".nouveau") and fs.exists(&file):
+            const file: str = fs.join(&path, "dataset.json")
+            if not path.ends_with(".new") and fs.exists(&file):
                 const manifest: Manifest = check read_json[Manifest](&file)
                 names.push(manifest.name.copy())
     except IoError as e:
-        raise Problem(message=f"Impossible de lire « {folder} » : {e.reason}.")
+        raise Problem(message=f"Cannot read “{folder}”: {e.reason}.")
     names.sort()
     return names
 
@@ -33,18 +33,18 @@ manual fn open_dataset(owned name: Optional[str]) -> Dataset raises Problem:
         return check load_dataset(&name)
     const names: vector[str] = check dataset_names()
     if len(names) == 0:
-        raise Problem(message="Aucune donnée. Importez un dossier ou un fichier avec : maria importer <chemin>")
+        raise Problem(message="No data. Import a folder or a file with: maria import <path>")
     if len(names) > 1:
-        raise Problem(message=f"Précisez les données avec --donnees. Jeux présents : {", ".join(&names)}.")
+        raise Problem(message=f"Say which data with --data. Datasets present: {", ".join(&names)}.")
     return check load_dataset(&names[0])
 
 # Gets a name, gives the dataset copied under it.
 # Needed to work without going back to the source.
 priv manual fn load_dataset(name: &str) -> Dataset raises Problem:
     const folder: str = fs.join(&check datasets_folder(), &fs.sanitize_name(name))
-    const file: str = fs.join(&folder, "jeu.json")
+    const file: str = fs.join(&folder, "dataset.json")
     if not fs.exists(&file):
-        raise Problem(message=f"Aucun jeu de données ne s'appelle « {name} ».")
+        raise Problem(message=f"No dataset is called “{name}”.")
     const manifest: Manifest = check read_json[Manifest](&file)
     mut data: Dataset = Dataset(name=manifest.name.copy(), source=manifest.source.copy(), tables=[], links=manifest.links.copy())
     for i in range(len(manifest.tables)):
@@ -61,4 +61,4 @@ priv manual fn load_table(owned name: str, path: &str) -> Table raises Problem:
         const columns: vector[str] = rows.remove(0)
         return Table(name=name.copy(), columns=columns, rows=rows)
     except CsvError as e:
-        raise Problem(message=f"La copie de « {name} » est abîmée ({e.reason}). Importez-la de nouveau.")
+        raise Problem(message=f"The copy of “{name}” is damaged ({e.reason}). Import it again.")

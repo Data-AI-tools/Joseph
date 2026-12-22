@@ -12,7 +12,7 @@ manual fn read_insert(cursor: &mut Cursor, content: &mut SqlContent) raises Prob
     while at < len(content.tables) and content.tables[at].name != name:
         at += 1
     if at == len(content.tables):
-        raise cursor.refusal(f"la table « {name} » est remplie avant d'être créée")
+        raise cursor.refusal(f"the table “{name}” is filled before it is created")
     const places: vector[size] = check read_places(cursor, &content.tables[at])
     check cursor.expect("VALUES")
     mut more: bool = True
@@ -32,7 +32,7 @@ priv manual fn read_places(cursor: &mut Cursor, table: &Table) -> vector[size] r
     while more:
         const at: Optional[size] = table.columns.find(&check cursor.name())
         if at is None:
-            raise cursor.refusal(f"une colonne n'existe pas dans « {table.name} »")
+            raise cursor.refusal(f"a column does not exist in “{table.name}”")
         places.push(at)
         more = cursor.eat(",")
     check cursor.expect(")")
@@ -56,7 +56,7 @@ priv manual fn read_row(cursor: &mut Cursor, places: &vector[size], width: size)
 # Needed because Maria keeps every cell as text.
 priv manual fn read_value(cursor: &mut Cursor) -> str raises Problem:
     if cursor.at >= len(cursor.tokens) or cursor.tokens[cursor.at].kind == Kind.Symbol:
-        raise cursor.refusal("une valeur est attendue")
+        raise cursor.refusal("a value is expected")
     const missing: bool = cursor.tokens[cursor.at].kind == Kind.Word and cursor.next_is("NULL")
     const value: str = "" if missing else cursor.tokens[cursor.at].text.copy()
     cursor.at += 1

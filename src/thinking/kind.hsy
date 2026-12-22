@@ -30,7 +30,7 @@ manual fn kind_of(sign: &Sign) -> Kind:
             return Kind.Amount
 
 # Gets signs and a kind, gives the signs of that kind; how many times and how many
-# different ones go together, since people say « beaucoup » for both.
+# different ones go together, since people say “a lot” for both.
 # Needed because a short list is read faster and better than a long one.
 manual fn of_kind(signs: &vector[Sign], kind: Kind) -> vector[Sign]:
     const amount: bool = kind == Kind.Count or kind == Kind.Variety
@@ -45,9 +45,9 @@ manual fn of_kind(signs: &vector[Sign], kind: Kind) -> vector[Sign]:
 # Needed to ask the model whether it should be high or low.
 manual fn kind_words(kind: Kind) -> str:
     if kind == Kind.Duration:
-        return "durée"
+        return "duration"
     if kind == Kind.Count:
-        return "nombre de fois"
+        return "number of times"
     if kind == Kind.Variety:
-        return "nombre de personnes différentes"
-    return "valeur moyenne"
+        return "number of different people"
+    return "average value"

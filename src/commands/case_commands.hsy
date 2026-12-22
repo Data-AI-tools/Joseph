@@ -24,7 +24,7 @@ manual fn note_answer(bench: &Bench, profile: &str, answer: Answer) -> str raise
             cases.push(known)
     cases.push(fresh)
     check save_cases(&cases)
-    return f"C'est noté pour {profile}. {count_text(&cases, bench)}"
+    return f"Noted for {profile}. {count_text(&cases, bench)}"
 
 # Gets the cases, gives how many are known for a chain.
 # Needed to tell the expert how far they are.
@@ -35,13 +35,13 @@ priv manual fn count_text(cases: &vector[Case], bench: &Bench) -> str:
         if known.chain == bench.scored.name and known.dataset == bench.data.name:
             yes += 1 if known.answer == Answer.Yes else 0
             no += 1 if known.answer == Answer.No else 0
-    return f"Cas connus : {yes} oui, {no} non."
+    return f"Known cases: {yes} yes, {no} no."
 
 # Gets a chain, shows the profiles it would be useful to judge.
 # Needed when the expert has no list of known cases.
 manual fn run_hesitate(chain: &str, owned dataset: Optional[str]) raises Problem:
     const bench: Bench = check open_bench(chain, dataset)
-    print(f"Ces profils sont-ils des cas de « {bench.scored.name} » ? Répondez par oui, non ou ne-sais-pas :")
+    print(f"Are these profiles cases of “{bench.scored.name}”? Answer yes, no or unsure:")
     for p in questions(&bench.scored.scores, &bench.answers, 10):
         print(f"- {profile_line(&bench, p)}")
-    print(f"Par exemple : maria avis {bench.scored.name.quoted()} <profil> oui")
+    print(f"For example: maria answer {bench.scored.name.quoted()} <profile> yes")

@@ -23,10 +23,10 @@ priv manual fn line_choices(ask: &Ask, chain: &Chain, i: size) -> vector[Choice]
     mut turned: Chain = chain.copy()
     turned.links[i].direction = Direction.Down if chain.links[i].direction == Direction.Up else Direction.Up
     mut choices: vector[Choice] = []
-    choices.push(choice("measures", "Autre mesure", f"Quelles autres mesures pour « {name} » ?", ask, &f"{i}", &ask.value))
-    choices.push(choice("edited", "Autre sens", f"C'est l'inverse pour « {name} ».", ask, "", &to_text(&turned)))
+    choices.push(choice("measures", "Other measure", f"Which other measures for “{name}”?", ask, &f"{i}", &ask.value))
+    choices.push(choice("edited", "Other direction", f"It is the opposite for “{name}”.", ask, "", &to_text(&turned)))
     if len(chain.links) > 1:
         mut shorter: Chain = chain.copy()
         shorter.links.remove(i)
-        choices.push(choice("edited", "Retirer", f"Retirez « {name} ».", ask, "", &to_text(&shorter)))
+        choices.push(choice("edited", "Remove", f"Remove “{name}”.", ask, "", &to_text(&shorter)))
     return choices

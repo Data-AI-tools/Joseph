@@ -23,7 +23,7 @@ managed fn dates():
     equal(second("2024-02-29"), 1709164800.0)
     expect(moment_in("2025-02-29") is None)
     expect(moment_in("2025-08-30T9h") is None)
-    expect(moment_in("bonjour à tous") is None)
+    expect(moment_in("hello everyone") is None)
     expect(moment_in("2025-08-30T09:53:0") is None)
 
 # Checks that only real numbers are read as numbers.
@@ -33,14 +33,14 @@ managed fn numbers():
     equal(f"{number_in("-12.5")}", "-12.5")
     expect(number_in("") is None)
     expect(number_in("nan") is None)
-    expect(number_in("12 rue") is None)
+    expect(number_in("12 street") is None)
 
-# Checks that a file written by a French spreadsheet is read right.
+# Checks that a file written by a European spreadsheet is read right.
 # Needed because this is what most people will import.
 @test
-managed fn french_csv():
-    t = read_csv("notes", "nom;note;nom\r\n\"Zo\"\"e\";12,5;a,b\r\nBob; 3 ;\"x;y\"\r\n")
-    equal(t.columns, ["nom", "note", "nom (2)"])
+managed fn european_csv():
+    t = read_csv("grades", "name;grade;name\r\n\"Zo\"\"e\";12,5;a,b\r\nBob; 3 ;\"x;y\"\r\n")
+    equal(t.columns, ["name", "grade", "name (2)"])
     equal(t.rows, [["Zo\"e", "12.5", "a,b"], ["Bob", "3", "x;y"]])
     equal(text_of([0xEF, 0xBB, 0xBF, 0x61]), "a")
     equal(text_of([0x63, 0xE9, 0x80]), "cé€")
@@ -50,18 +50,18 @@ managed fn french_csv():
 @test
 managed fn uneven_csv():
     try:
-        read_csv("notes", "a,b\n1,2,3\n")
+        read_csv("grades", "a,b\n1,2,3\n")
         expect(False)
     except Problem as e:
-        expect("3 cellules au lieu de 2" in e.message)
+        expect("3 cells instead of 2" in e.message)
 
 # Checks that an SQL file gives its tables, its keys and its links.
 # Needed because these files are written in many ways.
 @test
 managed fn sql_file():
-    c = read_sql("/* x */ CREATE TABLE IF NOT EXISTS \"public\".\"u\" (id int primary key, p numeric(10,2) default 1.5, constraint k check (p > (1+2)), unique (id, p));\ncreate table v (u_id int references u, w text, foreign key (w) references u(p), primary key (u_id, w));\ninsert into public.v (w, u_id) values ('l''eau; -- x', -3), (NULL, 1.5e-3); -- fin\nCREATE INDEX i ON v(w);")
+    c = read_sql("/* x */ CREATE TABLE IF NOT EXISTS \"public\".\"u\" (id int primary key, p numeric(10,2) default 1.5, constraint k check (p > (1+2)), unique (id, p));\ncreate table v (u_id int references u, w text, foreign key (w) references u(p), primary key (u_id, w));\ninsert into public.v (w, u_id) values ('it''s; -- x', -3), (NULL, 1.5e-3); -- end\nCREATE INDEX i ON v(w);")
     equal(c.tables[0].columns, ["id", "p"])
-    equal(c.tables[1].rows, [["-3", "l'eau; -- x"], ["1.5e-3", ""]])
+    equal(c.tables[1].rows, [["-3", "it's; -- x"], ["1.5e-3", ""]])
     equal(len(c.links), 2)
     equal(c.links[0].to_column, "id")
     equal(c.links[1].to_column, "p")

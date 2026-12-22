@@ -18,7 +18,7 @@ comptime FEWEST: size = 3
 manual fn enough_examples(scored: &ScoredChain, answers: &vector[Optional[Answer]]) -> Examples raises Problem:
     const examples: Examples = examples_of(scored, answers)
     if len(examples.yes) < FEWEST or len(examples.no) < FEWEST:
-        raise Problem(message=f"Il faut au moins {FEWEST} oui et {FEWEST} non ; il y a {len(examples.yes)} oui et {len(examples.no)} non pour « {scored.name} ».")
+        raise Problem(message=f"At least {FEWEST} yes and {FEWEST} no are needed; there are {len(examples.yes)} yes and {len(examples.no)} no for “{scored.name}”.")
     return examples
 
 # Gets a calculated chain and its known cases, gives what a calibration finds.

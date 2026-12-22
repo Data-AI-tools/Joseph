@@ -9,11 +9,11 @@ from serving.serving import listen_on, serve
 # Needed to use Maria without typing commands.
 manual fn run_page(port: i64, quiet: bool) raises Problem:
     if port < 1024 or port > 65535:
-        raise Problem(message="Le port doit être compris entre 1024 et 65535.")
+        raise Problem(message="The port must be between 1024 and 65535.")
     const listener: Listener = check listen_on(i32(port))
     const address: str = f"http://127.0.0.1:{port}/"
-    print(f"Maria est ouverte : {address}")
-    print("Pour la fermer : le bouton « Fermer Maria » de la page, ou Ctrl-C ici.")
+    print(f"Maria is open: {address}")
+    print("To close it: the “Close Maria” button on the page, or Ctrl-C here.")
     try:
         check io.flush(&io.stdout)
     except IoError as _e:
@@ -30,4 +30,4 @@ priv manual fn show_page(address: &str):
         if os.which(&opener) is not None:
             check os.run(&[opener.copy(), address.copy()])
     except IoError as _e:
-        print("Ouvrez cette adresse dans votre navigateur.")
+        print("Open this address in your browser.")

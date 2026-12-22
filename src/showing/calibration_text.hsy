@@ -6,15 +6,15 @@ from showing.words import weight_word
 # Gets an outcome, gives the sentence that says what the calibration is worth.
 # Needed so that the expert decides on a fact.
 manual fn verdict_text(outcome: &Outcome) -> str:
-    return f"Sur des cas mis de côté, la chaîne classe un oui devant un non {share_text(outcome.verdict.instinct)} du temps avec vos poids, {share_text(outcome.verdict.adjusted)} avec des poids ajustés ({outcome.verdict.pairs} paires essayées)."
+    return f"On cases set aside, the chain ranks a yes ahead of a no {share_text(outcome.verdict.instinct)} of the time with your weights, {share_text(outcome.verdict.adjusted)} with adjusted weights ({outcome.verdict.pairs} pairs tried)."
 
 # Gets a chain and an outcome, gives one line for each link on how it does alone.
 # Needed to teach the expert which of their signs hold.
 manual fn alone_lines(scored: &ScoredChain, outcome: &Outcome) -> vector[str]:
     mut lines: vector[str] = []
     for l in range(len(outcome.alone)):
-        const remark: str = " Sur vos cas, il joue plutôt dans l'autre sens." if outcome.alone[l] < 0.4 else ""
-        lines.push(f"{scored.links[l].name}, seul : {share_text(outcome.alone[l])}.{remark}")
+        const remark: str = " On your cases, it rather works the other way." if outcome.alone[l] < 0.4 else ""
+        lines.push(f"{scored.links[l].name}, alone: {share_text(outcome.alone[l])}.{remark}")
     return lines
 
 # Gets a chain and an outcome, gives one line for each weight that changes.
@@ -23,5 +23,5 @@ manual fn change_lines(scored: &ScoredChain, outcome: &Outcome) -> vector[str]:
     mut lines: vector[str] = []
     for l in range(len(outcome.after)):
         if outcome.after[l] != outcome.before[l]:
-            lines.push(f"« {scored.links[l].name} » passe de {weight_word(outcome.before[l])} à {weight_word(outcome.after[l])}.")
+            lines.push(f"“{scored.links[l].name}” goes from {weight_word(outcome.before[l])} to {weight_word(outcome.after[l])}.")
     return lines

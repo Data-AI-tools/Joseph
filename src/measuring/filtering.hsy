@@ -24,9 +24,9 @@ priv manual fn check_value(condition: &Condition) raises Problem:
     if condition.test == Test.Empty or condition.test == Test.Filled:
         return
     if condition.value is None:
-        raise Problem(message=f"La condition sur « {condition.column} » n'a pas de valeur.")
+        raise Problem(message=f"The condition on “{condition.column}” has no value.")
     if (condition.test == Test.Above or condition.test == Test.Below) and rank_of(&condition.value) is None:
-        raise Problem(message=f"La condition sur « {condition.column} » attend un nombre ou une date.")
+        raise Problem(message=f"The condition on “{condition.column}” expects a number or a date.")
 
 # Gets a cell and a condition, tells if the cell follows it.
 # Needed for each row.

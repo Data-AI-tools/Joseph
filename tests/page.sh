@@ -1,14 +1,14 @@
 #!/bin/bash
-# Joue une séance dans la page, demandes fausses comprises, et refuse la moindre fuite.
-# Usage : tests/page.sh valgrind | asan
+# Plays a session in the page, wrong requests included, and refuses any leak.
+# Usage: tests/page.sh valgrind | asan
 set -u
 cd "$(dirname "$0")/.."
 MODE=${1:-valgrind}
 PORT=$((20000 + $$ % 20000))
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-export MARIA_HOME="$WORK/maison"
-D=tests/donnees
+export MARIA_HOME="$WORK/home"
+D=tests/data
 FAILED=0
 COUNT=0
 
@@ -20,84 +20,85 @@ else
     hsy build src/main.hsy -o "$WORK/maria" || exit 1
     RUN="valgrind -q --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all --error-exitcode=99 $WORK/maria"
 fi
-$RUN ouvrir --sans-navigateur --port $PORT >"$WORK/out" 2>&1 &
+$RUN open --no-browser --port $PORT >"$WORK/out" 2>&1 &
 SERVER=$!
 
 web() { curl -s --noproxy '*' --max-time 900 -H 'X-Maria: 1' "$@"; }
 for _ in $(seq 50); do web "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.2; done
 
-# Le texte attendu dans la réponse, puis ce que la page demande.
+# The text expected in the answer, then what the page asks.
 says() {
     COUNT=$((COUNT + 1))
     ANSWER=$(printf '%s' "$2" | web --data-binary @- "http://127.0.0.1:$PORT/ask")
-    case "$ANSWER" in *"$1"*) ;; *) FAILED=$((FAILED + 1)); echo "ÉCHEC : « $1 » absent de : $ANSWER" ;; esac
+    case "$ANSWER" in *"$1"*) ;; *) FAILED=$((FAILED + 1)); echo "FAILED: “$1” missing from: $ANSWER" ;; esac
 }
 ask() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[1],chain=a[2],dataset=a[3],profile=a[4],value=a[5],files=[dict(name=p.split("/")[-1],text=open(p).read()) for p in a[6:]] or None)))' "$@"; }
 
-says "Aucun fichier" "$(ask import "" ecole "" "")"
-says "2 table" "$(ask import "" ecole "" "" $D/ecole/eleves.csv $D/ecole/notes.csv)"
-says "existe déjà" "$(ask import "" ecole "" "" $D/ecole/eleves.csv)"
-says "désigne eleves.nom" "$(ask link "" ecole notes.eleve eleves.nom)"
-says "2 table" "$(ask replace "" ecole "" "" $D/ecole/eleves.csv $D/ecole/notes.csv)"
-says "désigne eleves.nom" "$(ask data "" ecole "" "")"
-says "convient" "$(ask propose_chain "" ecole "" "$(cat $D/facile.json)")"
-says "enregistrée" "$(ask save_chain "" ecole "" "$(cat $D/facile.json)")"
-says "ne décrit pas" "$(ask propose_chain "" ecole "" "bonjour")"
-says "2 maillon" "$(ask chain Facile ecole "" "")"
-says "sur 8 classés" "$(ask rank Facile ecole "" 10)"
-says "au rang" "$(ask why Facile ecole ana "")"
-says "Aucun profil" "$(ask why Facile ecole personne "")"
-says "au moins 3" "$(ask calibrate Facile ecole "" "")"
-for P in ana bob eve luc; do says "C'est noté" "$(ask judge Facile ecole $P yes)"; done
-for P in zoe tom max; do says "C'est noté" "$(ask judge Facile ecole $P no)"; done
-says "sont-ils des cas" "$(ask hesitate Facile ecole "" "")"
-says "Je propose" "$(ask calibrate Facile ecole "" "")"
-says "enregistrés" "$(ask adopt Facile ecole "" "")"
-says "séparent vos 7" "$(ask suggest Facile ecole "" "")"
-says "au rang" "$(ask question Facile ecole "" "Pourquoi ana ?")"
-says "classés" "$(ask question Facile ecole "" "Qui ressort ?")"
-says "modèle local" "$(ask question Facile ecole "" "Bonjour")"
+says "No file" "$(ask import "" school "" "")"
+says "2 table" "$(ask import "" school "" "" $D/school/students.csv $D/school/grades.csv)"
+says "already exists" "$(ask import "" school "" "" $D/school/students.csv)"
+says "refers to students.name" "$(ask link "" school grades.student students.name)"
+says "2 table" "$(ask replace "" school "" "" $D/school/students.csv $D/school/grades.csv)"
+says "refers to students.name" "$(ask data "" school "" "")"
+says "suit you" "$(ask propose_chain "" school "" "$(cat $D/easy.json)")"
+says "is saved" "$(ask save_chain "" school "" "$(cat $D/easy.json)")"
+says "does not describe" "$(ask propose_chain "" school "" "hello")"
+says "2 link" "$(ask chain Easy school "" "")"
+says "out of 8 ranked" "$(ask rank Easy school "" 10)"
+says "is number" "$(ask why Easy school ana "")"
+says "No profile" "$(ask why Easy school nobody "")"
+says "At least 3" "$(ask calibrate Easy school "" "")"
+for P in ana bob eve luc; do says "Noted" "$(ask judge Easy school $P yes)"; done
+for P in zoe tom max; do says "Noted" "$(ask judge Easy school $P no)"; done
+says "profiles cases of" "$(ask hesitate Easy school "" "")"
+says "I suggest" "$(ask calibrate Easy school "" "")"
+says "are saved" "$(ask adopt Easy school "" "")"
+says "separate your 7" "$(ask suggest Easy school "" "")"
+says "is number" "$(ask question Easy school "" "Why ana?")"
+says "ranked" "$(ask question Easy school "" "Who stands out?")"
+says "local model" "$(ask question Easy school "" "Hello")"
 
-# Le modèle : ce petit modèle de test répond n'importe quoi, seul le chemin compte.
-MODEL=$WORK/petit-modele.gguf
-python3 -I tests/petit_modele.py "$MODEL" || FAILED=$((FAILED + 1))
-says "Aucun modèle local" "$(ask options "" "" "" "")"
-says "petit-modele.gguf" "$(ask browse "" "" "" "$WORK")"
-says "Impossible de lire" "$(ask browse "" "" "" "$PWD/nulle-part")"
-says "n'existe pas" "$(ask choose_model "" "" "" "$PWD/$D/absent.gguf")"
-says "Ce modèle ne" "$(ask choose_model "" "" "" "$PWD/$D/facile.json")"
-says "Choisissez d'abord" "$(ask draft "" ecole "" "Les retards")"
-says "est prêt" "$(ask choose_model "" "" "" "$MODEL")"
-says "est prêt" "$(ask choose_model "" "" "" "$MODEL")"
-says "Le modèle local est" "$(ask options "" "" "" "")"
-says "" "$(ask question Facile ecole "" "Quels élèves sortent du lot ?")"
-says "" "$(ask question Facile ecole "" "$(printf 'mot %.0s' $(seq 500))")"
-says "" "$(ask question "" ecole "" "Bonjour")"
-says "le reconnaissez-vous" "$(ask wish "" ecole "" "Je veux repérer les juges trop gentils")"
-says "aucun signe" "$(ask draft "" ecole "" "Je veux repérer les juges trop gentils")"
-says "" "$(ask draft "" ecole "" "$(printf 'Je veux repérer les juges trop gentils\nles notes sont hautes, surtout trop court')")"
-DRAFT=$(cat $D/brouillon.json)
-says "Quelle mesure pour « dans la classe A »" "$(ask settle "" ecole 0 "$DRAFT")"
-says "Cette chaîne vous convient-elle" "$(ask settle "" ecole 1 "$DRAFT")"
-says "Autre sens" "$(ask edited "" ecole "" "$DRAFT")"
-says "Quelle mesure pour « trop court »" "$(ask measures "" ecole 1 "$DRAFT")"
-says '"settle"' "$(ask others "" ecole 0 "$DRAFT")"
-says "n'existe plus" "$(ask measures "" ecole 7 "$DRAFT")"
+# The model: this tiny test model answers nonsense, only the path matters.
+MODEL=$WORK/tiny-model.gguf
+python3 -I tests/tiny_model.py "$MODEL" || FAILED=$((FAILED + 1))
+says "No local model" "$(ask options "" "" "" "")"
+says "tiny-model.gguf" "$(ask browse "" "" "" "$WORK")"
+says "Cannot read" "$(ask browse "" "" "" "$PWD/nowhere")"
+says "does not exist" "$(ask choose_model "" "" "" "$PWD/$D/missing.gguf")"
+says "This model" "$(ask choose_model "" "" "" "$PWD/$D/easy.json")"
+says "Choose a local model" "$(ask draft "" school "" "Late payments")"
+says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
+says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
+says "The local model is" "$(ask options "" "" "" "")"
+says "" "$(ask question Easy school "" "Which students stand apart?")"
+says "" "$(ask question Easy school "" "$(printf 'word %.0s' $(seq 500))")"
+says "" "$(ask question "" school "" "Hello")"
+says "Rank the profiles instead" "$(ask wish Easy school "" "I want to spot the judges who are too kind")"
+says "do you recognize it" "$(ask wish "" school "" "I want to spot the judges who are too kind")"
+says "no sign" "$(ask draft "" school "" "I want to spot the judges who are too kind")"
+says "" "$(ask draft "" school "" "$(printf 'I want to spot the judges who are too kind\nthe marks are high, especially too short')")"
+DRAFT=$(cat $D/draft.json)
+says "Which measure for “in class A”" "$(ask settle "" school 0 "$DRAFT")"
+says "Does this chain suit you" "$(ask settle "" school 1 "$DRAFT")"
+says "Other direction" "$(ask edited "" school "" "$DRAFT")"
+says "Which measure for “too short”" "$(ask measures "" school 1 "$DRAFT")"
+says '"settle"' "$(ask others "" school 0 "$DRAFT")"
+says "no longer exists" "$(ask measures "" school 7 "$DRAFT")"
 says "missing" '{"action":"rank"}'
-says "" "pas du JSON"
-says "Rien n'a été changé" "$(ask cancel "" "" "" "")"
+says "" "not JSON"
+says "Nothing was changed" "$(ask cancel "" "" "" "")"
 
-# Une autre page web, un autre nom de site et une connexion muette n'obtiennent rien.
-[ "$(curl -s --noproxy '*' -X POST "http://127.0.0.1:$PORT/home")" = "Refusé." ] || { echo "ÉCHEC : demande étrangère acceptée"; FAILED=$((FAILED + 1)); }
-[ "$(web -H 'Host: ailleurs.example' "http://127.0.0.1:$PORT/")" = "Refusé." ] || { echo "ÉCHEC : autre site accepté"; FAILED=$((FAILED + 1)); }
+# Another web page, another site name and a silent connection get nothing.
+[ "$(curl -s --noproxy '*' -X POST "http://127.0.0.1:$PORT/home")" = "Refused." ] || { echo "FAILED: foreign request accepted"; FAILED=$((FAILED + 1)); }
+[ "$(web -H 'Host: elsewhere.example' "http://127.0.0.1:$PORT/")" = "Refused." ] || { echo "FAILED: other site accepted"; FAILED=$((FAILED + 1)); }
 exec 3<>/dev/tcp/127.0.0.1/$PORT
-case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *Facile*) ;; *) echo "ÉCHEC : la page est bloquée"; FAILED=$((FAILED + 1)) ;; esac
-printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Maria: 1\r\nContent-Length: 50\r\n\r\ncoupé' $PORT >&3
+case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *Easy*) ;; *) echo "FAILED: the page is blocked"; FAILED=$((FAILED + 1)) ;; esac
+printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Maria: 1\r\nContent-Length: 50\r\n\r\ncut' $PORT >&3
 exec 3>&-
 
 web -X POST "http://127.0.0.1:$PORT/close" >/dev/null
 wait $SERVER
 CODE=$?
-[ $CODE -eq 0 ] || { echo "ÉCHEC : code $CODE"; tail -n 40 "$WORK/out"; FAILED=$((FAILED + 1)); }
-echo "page, $MODE : $COUNT demandes, $FAILED échec(s)"
+[ $CODE -eq 0 ] || { echo "FAILED: code $CODE"; tail -n 40 "$WORK/out"; FAILED=$((FAILED + 1)); }
+echo "page, $MODE: $COUNT requests, $FAILED failure(s)"
 [ $FAILED -eq 0 ]

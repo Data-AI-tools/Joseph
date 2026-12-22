@@ -4,7 +4,7 @@ manual fn clean_header(cells: &vector[str]) -> vector[str]:
     mut names: vector[str] = []
     for i in range(len(cells)):
         const plain: str = cells[i].strip()
-        const base: str = f"colonne {i + 1}" if plain == "" else plain.copy()
+        const base: str = f"column {i + 1}" if plain == "" else plain.copy()
         mut name: str = base.copy()
         mut number: size = 2
         while names.contains(&name):
@@ -15,9 +15,9 @@ manual fn clean_header(cells: &vector[str]) -> vector[str]:
 
 # Gets a cell, gives it without spaces around, and with a point in decimal numbers.
 # Needed to read 12,5 as a number when the comma does not separate columns.
-manual fn clean_cell(cell: &str, french: bool) -> str:
+manual fn clean_cell(cell: &str, decimal_comma: bool) -> str:
     const plain: str = cell.strip()
-    if french and has_decimal_comma(&plain):
+    if decimal_comma and has_decimal_comma(&plain):
         return plain.replace(",", ".")
     return plain
 

@@ -20,7 +20,7 @@ manual fn read_sql(owned text: str) -> SqlContent raises Problem:
 # Needed because the other statements say nothing about the data.
 priv manual fn read_statement(cursor: &mut Cursor, content: &mut SqlContent) raises Problem:
     if cursor.next_is("COPY"):
-        raise cursor.refusal("les exports « COPY » ne sont pas lus, refaites l'export avec l'option --inserts")
+        raise cursor.refusal("“COPY” exports are not read, export again with the --inserts option")
     if cursor.eat("CREATE"):
         if cursor.eat("TABLE"):
             check read_create(cursor, content)

@@ -1,43 +1,43 @@
 {
-  "name": "Brouillon",
-  "profiles": "eleves.nom",
+  "name": "Draft",
+  "profiles": "students.name",
   "links": [
     {
-      "name": "dans la classe A",
+      "name": "in class A",
       "weight": "normal",
       "direction": "up",
       "sign": {
-        "table": "eleves",
-        "link": "nom",
+        "table": "students",
+        "link": "name",
         "measure": "share",
         "matching": {
-          "column": "classe",
+          "column": "class",
           "test": "equal",
           "value": "A"
         }
       }
     },
     {
-      "name": "trop court",
+      "name": "too short",
       "weight": "normal",
       "direction": "down",
       "sign": {
-        "table": "notes",
-        "link": "eleve",
+        "table": "grades",
+        "link": "student",
         "measure": "mean",
-        "column": "debut",
-        "until": "fin"
+        "column": "start",
+        "until": "end"
       }
     },
     {
-      "name": "toujours le même",
+      "name": "always the same",
       "weight": "strong",
       "direction": "up",
       "sign": {
-        "table": "notes",
-        "link": "eleve",
+        "table": "grades",
+        "link": "student",
         "measure": "concentration",
-        "column": "juge"
+        "column": "judge"
       }
     }
   ]

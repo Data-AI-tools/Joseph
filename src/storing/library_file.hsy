@@ -9,7 +9,7 @@ from storing.places import home_file
 # Gives the chains saved so far.
 # Needed because the knowledge lives in these files, not in the model.
 manual fn load_chains() -> vector[Chain] raises Problem:
-    const path: str = check home_file("chaines.json")
+    const path: str = check home_file("chains.json")
     if not fs.exists(&path):
         return []
     return check read_json[vector[Chain]](&path)
@@ -17,13 +17,13 @@ manual fn load_chains() -> vector[Chain] raises Problem:
 # Gets the chains, saves them.
 # Needed after a chain is accepted or calibrated.
 manual fn save_chains(chains: &vector[Chain]) raises Problem:
-    const path: str = check home_file("chaines.json")
+    const path: str = check home_file("chains.json")
     check write_text(&path, &json.to_text(chains, indent=2))
 
 # Gives the cases judged so far.
 # Needed to calibrate.
 manual fn load_cases() -> vector[Case] raises Problem:
-    const path: str = check home_file("cas.json")
+    const path: str = check home_file("cases.json")
     if not fs.exists(&path):
         return []
     return check read_json[vector[Case]](&path)
@@ -31,5 +31,5 @@ manual fn load_cases() -> vector[Case] raises Problem:
 # Gets the cases, saves them.
 # Needed after each answer of the expert.
 manual fn save_cases(cases: &vector[Case]) raises Problem:
-    const path: str = check home_file("cas.json")
+    const path: str = check home_file("cases.json")
     check write_text(&path, &json.to_text(cases, indent=2))

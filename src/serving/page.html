@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -45,21 +45,21 @@ button:disabled{opacity:.5;cursor:default}
 <body>
 <nav>
   <h1>Maria</h1>
-  <h2>Mes indicateurs</h2>
+  <h2>My indicators</h2>
   <div id="chains"></div>
-  <button id="add-chain">+ Ajouter une chaîne</button>
-  <h2>Mes données</h2>
+  <button id="add-chain">+ Add a chain</button>
+  <h2>My data</h2>
   <div id="datasets"></div>
-  <button id="add-files">+ Importer des fichiers</button>
-  <button id="add-folder">+ Importer un dossier</button>
+  <button id="add-files">+ Import files</button>
+  <button id="add-folder">+ Import a folder</button>
   <button id="options" class="end">Options</button>
-  <button id="close">Fermer Maria</button>
+  <button id="close">Close Maria</button>
 </nav>
 <main>
   <div id="talk" aria-live="polite"></div>
   <form id="form">
-    <input id="question" autocomplete="off" placeholder="Posez une question" aria-label="Posez une question">
-    <button id="send">Envoyer</button>
+    <input id="question" autocomplete="off" placeholder="Ask a question" aria-label="Ask a question">
+    <button id="send">Send</button>
   </form>
 </main>
 <input id="files" type="file" accept=".csv,.sql" multiple hidden>
@@ -98,27 +98,27 @@ async function say(question, request) {
   busy = true; $('send').disabled = true;
   if (request.action === 'replace') request.files = lastFiles;
   const mine = add(make('p', 'mine', question));
-  const box = make('div', 'said'); const waiting = make('p', 'note', 'Je calcule…'); box.append(waiting); $('talk').append(box);
-  const words = request.action === 'choose_model' ? 'Le modèle lit ses consignes. Cela n’arrive qu’une fois et peut prendre quelques minutes…' : 'Je calcule…', began = Date.now();
+  const box = make('div', 'said'); const waiting = make('p', 'note', 'Working…'); box.append(waiting); $('talk').append(box);
+  const words = request.action === 'choose_model' ? 'The model is reading its instructions. This happens only once and can take a few minutes…' : 'Working…', began = Date.now();
   const clock = setInterval(() => { waiting.textContent = `${words} ${Math.round((Date.now() - began) / 1000)} s`; }, 1000);
   try {
     const answer = await send('/ask', request);
     if (!answer.ok) throw new Error(await answer.text());
     const reply = await answer.json();
     following = reply.following;
-    $('question').placeholder = following ? 'Votre réponse' : 'Posez une question';
+    $('question').placeholder = following ? 'Your answer' : 'Ask a question';
     now.chain = (reply.choices.find(c => c.ask.chain) || { ask: request }).ask.chain || now.chain;
     fill(box, reply);
     await refresh();
   } catch (e) {
-    fill(box, { title: 'Maria ne répond pas.', rows: [], note: 'Vérifiez qu’elle est toujours ouverte. ' + e.message, choices: [] });
+    fill(box, { title: 'Maria is not answering.', rows: [], note: 'Check that it is still open. ' + e.message, choices: [] });
   }
   clearInterval(clock);
   busy = false; $('send').disabled = false; mine.scrollIntoView({ block: 'start' });
 }
 function show(id, names, kind, question) {
   $(id).replaceChildren();
-  if (!names.length) $(id).append(make('p', 'none', 'Rien pour le moment'));
+  if (!names.length) $(id).append(make('p', 'none', 'Nothing yet'));
   for (const name of names) {
     const b = make('button', '', name); b.setAttribute('aria-pressed', now[kind] === name);
     b.onclick = () => { if (busy) return; now[kind] = name; say(question(name), ask(kind === 'chain' ? 'chain' : 'data')); };
@@ -130,8 +130,8 @@ async function refresh() {
   const home = await answer.json();
   if (!home.chains.includes(now.chain)) now.chain = home.chains.at(-1) || '';
   if (!home.datasets.includes(now.dataset)) now.dataset = home.datasets[0] || '';
-  show('chains', home.chains, 'chain', n => `Que contient « ${n} » ?`);
-  show('datasets', home.datasets, 'dataset', n => `Que contient « ${n} » ?`);
+  show('chains', home.chains, 'chain', n => `What does “${n}” contain?`);
+  show('datasets', home.datasets, 'dataset', n => `What does “${n}” contain?`);
   return home;
 }
 async function read(file) {
@@ -141,11 +141,11 @@ async function read(file) {
 async function bring(input) {
   const chosen = [...input.files].filter(f => /\.(csv|sql)$/i.test(f.name) && (f.webkitRelativePath.split('/').length <= 2));
   const path = input.files[0]?.webkitRelativePath; input.value = '';
-  if (!chosen.length) { fill(add(make('div', 'said')), { title: 'Aucun fichier .csv ou .sql ici.', rows: [], note: '', choices: [] }); return; }
+  if (!chosen.length) { fill(add(make('div', 'said')), { title: 'No .csv or .sql file here.', rows: [], note: '', choices: [] }); return; }
   const name = path ? path.split('/')[0] : chosen[0].name.replace(/\.[^.]+$/, '');
   lastFiles = await Promise.all(chosen.map(async f => ({ name: f.name, text: await read(f) })));
   now.dataset = name;
-  say(`Importer « ${name} »`, ask('import', { files: lastFiles }));
+  say(`Import “${name}”`, ask('import', { files: lastFiles }));
 }
 $('add-files').onclick = () => $('files').click();
 $('add-folder').onclick = () => $('folder').click();
@@ -155,18 +155,18 @@ $('folder').onchange = e => bring(e.target);
 $('chain-file').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   const value = await read(file); e.target.value = '';
-  say(`Ajouter la chaîne du fichier ${file.name}`, ask('propose_chain', { value }));
+  say(`Add the chain from the file ${file.name}`, ask('propose_chain', { value }));
 };
-$('options').onclick = () => say('Quel modèle local utiliser ?', ask('options'));
-$('close').onclick = async () => { await send('/close').catch(() => 0); document.body.replaceChildren(make('main')); document.querySelector('main').append(make('p', 'said', 'Maria est fermée. Vous pouvez fermer cet onglet.')); };
+$('options').onclick = () => say('Which local model should be used?', ask('options'));
+$('close').onclick = async () => { await send('/close').catch(() => 0); document.body.replaceChildren(make('main')); document.querySelector('main').append(make('p', 'said', 'Maria is closed. You can close this tab.')); };
 $('form').onsubmit = e => { e.preventDefault(); const value = $('question').value.trim(); if (!value || busy) return; $('question').value = ''; say(value, following ? { ...following, value: following.value + '\n' + value } : ask('question', { value })); };
 refresh().then(home => {
   const start = make('div', 'said');
   const ready = home.chains.length && home.datasets.length;
-  fill(start, { title: ready ? 'Que voulez-vous savoir ?' : home.datasets.length ? 'Ajoutez une chaîne d’indicateurs pour commencer.' : 'Commencez par importer vos données.',
-    rows: [], note: ready ? 'Choisissez une chaîne à gauche, ou donnez le nom d’un profil.' : 'Maria lit les fichiers .csv et .sql. Tout reste sur votre ordinateur.', choices: [] });
+  fill(start, { title: ready ? 'What do you want to know?' : home.datasets.length ? 'Add a chain of indicators to begin.' : 'Start by importing your data.',
+    rows: [], note: ready ? 'Choose a chain on the left, or give the name of a profile.' : 'Maria reads .csv and .sql files. Everything stays on your computer.', choices: [] });
   add(start);
-}).catch(e => fill(add(make('div', 'said')), { title: 'Maria ne peut pas lire son dossier.', rows: [], note: e.message, choices: [] }));
+}).catch(e => fill(add(make('div', 'said')), { title: 'Maria cannot read its folder.', rows: [], note: e.message, choices: [] }));
 }
 </script>
 </body>

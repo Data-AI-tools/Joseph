@@ -33,6 +33,6 @@ manual fn profile_named(question: &str, chain: &Chain, dataset: &str) -> Optiona
 # Needed to compare names whatever surrounds them.
 priv manual fn plain(text: &str) -> str:
     mut out: str = text.lower()
-    for mark in ["?", "!", ",", ";", ":", ".", "'", "’", "«", "»", "\"", "(", ")"]:
+    for mark in ["?", "!", ",", ";", ":", ".", "'", "’", "«", "»", "“", "”", "\"", "(", ")"]:
         out = out.replace(&mark, " ")
     return " ".join(&out.split())
