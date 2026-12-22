@@ -1,0 +1,5 @@
+# A column of a table, written `table.column`.
+@derive(Equal)
+manual struct Place:
+    table: str
+    column: str

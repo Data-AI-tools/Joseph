@@ -1,0 +1,38 @@
+import math
+from chaining.weight import Direction
+from scoring.reference import Reference
+
+# The farthest a single link can push, counted in usual distances to the mean.
+comptime CEILING: f64 = 3.0
+# The largest percentage a single link brings to the percentage of its chain.
+comptime PERCENT_CEILING: f64 = 300.0
+
+# Gets the numbers of the profiles, gives how far each is from the usual, in the link's direction.
+# Needed to add up signs that are not counted in the same unit.
+manual fn gaps_of(values: &vector[Optional[f64]], usual: Reference, direction: Direction) -> vector[Optional[f64]]:
+    mut out: vector[Optional[f64]] = []
+    const side: f64 = -1.0 if direction == Direction.Down else 1.0
+    for value in values:
+        if value is None:
+            out.push(None)
+        elif usual.spread == 0.0:
+            out.push(0.0)
+        else:
+            out.push(limited(side * (value - usual.mean) / usual.spread, CEILING))
+    return out
+
+# Gets the numbers of the profiles, gives how far each is from the mean, in percent.
+# Needed for explanations; none when the mean is zero, as no percentage exists then.
+manual fn percents_of(values: &vector[Optional[f64]], usual: Reference) -> vector[Optional[f64]]:
+    mut out: vector[Optional[f64]] = []
+    for value in values:
+        if value is None or usual.mean == 0.0:
+            out.push(None)
+        else:
+            out.push(100.0 * (value - usual.mean) / math.abs(usual.mean))
+    return out
+
+# Gets a number and a ceiling, gives the number kept between the two bounds.
+# Needed so that one very large gap does not crush all the others.
+manual fn limited(value: f64, ceiling: f64) -> f64:
+    return ceiling if value > ceiling else -ceiling if value < -ceiling else value

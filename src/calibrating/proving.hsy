@@ -1,0 +1,44 @@
+from calibrating.examples import Aside, Examples
+from calibrating.fitting import best_weights, score_with, total_worth
+from calibrating.verdict import Verdict
+from chaining.weight import Weight
+
+# The most pairs tried, so that a large set of cases stays quick.
+comptime MOST_PAIRS: size = 200
+# A prime number, to go through the pairs without following their order.
+comptime STRIDE: size = 7919
+
+# Gets the known cases and the instinct, gives how both sets of weights do on cases never used to adjust.
+# Needed to know whether the calibration teaches something or only repeats the cases.
+manual fn prove(examples: &Examples, instinct: &vector[Weight]) -> Verdict:
+    const all: size = len(examples.yes) * len(examples.no)
+    const pairs: size = all if all < MOST_PAIRS else MOST_PAIRS
+    mut by_instinct: f64 = 0.0
+    mut by_adjusted: f64 = 0.0
+    for i in range(pairs):
+        const pair: size = (i * STRIDE) % all
+        const aside: Aside = Aside(yes=pair // len(examples.no), no=pair % len(examples.no))
+        const adjusted: vector[Weight] = best_weights(examples, instinct, aside)
+        by_instinct += ordered(examples, instinct, aside)
+        by_adjusted += ordered(examples, &adjusted, aside)
+    return Verdict(pairs=pairs, instinct=by_instinct / f64(pairs), adjusted=by_adjusted / f64(pairs))
+
+# Gets weights and two cases, gives 1 if the true one comes first, a half if they are equal.
+# Needed to count the pairs in the right order.
+priv manual fn ordered(examples: &Examples, weights: &vector[Weight], aside: Aside) -> f64:
+    const total: f64 = total_worth(weights)
+    return in_order(score_with(&examples.yes[aside.yes], weights) / total, score_with(&examples.no[aside.no], weights) / total)
+
+# Gets the number of a true case and of a false one, gives 1 if the true one is higher, a half if equal.
+# Needed wherever pairs are counted.
+manual fn in_order(yes: f64, no: f64) -> f64:
+    return 1.0 if yes > no else 0.5 if yes == no else 0.0
+
+# Gets the known cases and the position of a link, gives how often this link alone orders a pair well.
+# Needed to show which links help and which mislead.
+manual fn link_alone(examples: &Examples, link: size) -> f64:
+    mut right: f64 = 0.0
+    for yes in &examples.yes:
+        for no in &examples.no:
+            right += in_order(yes[link], no[link])
+    return right / f64(len(examples.yes) * len(examples.no))

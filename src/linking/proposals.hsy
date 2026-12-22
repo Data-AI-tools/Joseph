@@ -1,0 +1,55 @@
+from linking.column_facts import ColumnFacts, facts_of
+from linking.known import is_linked
+from tables.dataset import Dataset, Link
+from tables.place import Place
+
+# Gets a dataset, gives the links it seems to hold and that nobody confirmed yet.
+# Needed because CSV files never say how they go together.
+manual fn propose_links(data: &Dataset) -> vector[Link]:
+    mut found: vector[Link] = []
+    const facts: vector[vector[ColumnFacts]] = all_facts(data)
+    for t in range(len(data.tables)):
+        for c in range(len(data.tables[t].columns)):
+            if facts[t][c].is_key(len(data.tables[t].rows)):
+                add_links_to(data, &facts, t, c, &mut found)
+    return found
+
+# Gets a dataset, gives what each column of each table holds.
+# Needed to look at every value only once.
+priv manual fn all_facts(data: &Dataset) -> vector[vector[ColumnFacts]]:
+    mut facts: vector[vector[ColumnFacts]] = []
+    for table in &data.tables:
+        mut columns: vector[ColumnFacts] = []
+        for c in range(len(table.columns)):
+            columns.push(facts_of(table, c))
+        facts.push(columns)
+    return facts
+
+# Gets a column that names rows, adds the links from the columns of other tables that use it.
+# Needed to try every pair of columns.
+priv manual fn add_links_to(data: &Dataset, facts: &vector[vector[ColumnFacts]], t: size, c: size, found: &mut vector[Link]):
+    const end: Place = Place(table=data.tables[t].name.copy(), column=data.tables[t].columns[c].copy())
+    for u in range(len(data.tables)):
+        for d in range(len(data.tables[u].columns)):
+            const start: Place = Place(table=data.tables[u].name.copy(), column=data.tables[u].columns[d].copy())
+            const named_alike: bool = not facts[t][c].numeric or alike(&start, &end)
+            if u != t and named_alike and holds_all(&facts[t][c], &facts[u][d]) and not is_linked(data, &start, &end) and not is_linked(data, &end, &start):
+                found.push(Link(from_table=start.table.copy(), from_column=start.column.copy(), to_table=end.table.copy(), to_column=end.column.copy()))
+
+# Gets two columns, tells if the first holds every value of the second.
+# Needed because a link points to rows that exist.
+priv manual fn holds_all(key: &ColumnFacts, other: &ColumnFacts) -> bool:
+    if other.filled == 0:
+        return False
+    for value in &other.values:
+        if value not in key.values:
+            return False
+    return True
+
+# Gets two places, tells if their names go together, such as `project_id` and `projects.id`.
+# Needed because numbers from 1 to 20 are found in many columns that have nothing in common.
+priv manual fn alike(start: &Place, end: &Place) -> bool:
+    const column: str = start.column.lower()
+    const table: str = end.table.lower()
+    const single: str = table.byte_slice(0, byte_len(table) - 1) if table.ends_with("s") else table.copy()
+    return (column == end.column.lower() and column != "id") or (single != "" and single in column)

@@ -1,0 +1,24 @@
+from measuring.profiles import Profiles
+from tables.table import Table
+
+# Gets a table, the column that names profiles and the rows kept, gives the rows of each profile.
+# Needed to measure each profile on its own rows.
+manual fn rows_by_profile(table: &Table, column: size, kept: &vector[bool], profiles: &Profiles) -> vector[vector[size]]:
+    mut groups: vector[vector[size]] = []
+    for _ in range(len(profiles.names)):
+        groups.push([])
+    for r in range(len(table.rows)):
+        const at: Optional[size] = profiles.positions.get(&table.rows[r][column])
+        if at is not None and kept[r]:
+            groups[at].push(r)
+    return groups
+
+# Gets a table and a column, tells if each value names a single row.
+# Needed because one row is then all there is to know.
+manual fn names_rows(table: &Table, column: size) -> bool:
+    mut seen: set[str] = set[str]()
+    for row in &table.rows:
+        if row[column] in seen:
+            return False
+        seen.add(row[column].copy())
+    return True

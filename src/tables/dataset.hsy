@@ -1,0 +1,15 @@
+from tables.table import Table
+
+# A column whose values name the rows of another table.
+manual struct Link:
+    from_table: str
+    from_column: str
+    to_table: str
+    to_column: str
+
+# The tables imported together, and the links confirmed between them.
+manual struct Dataset:
+    name: str
+    source: str
+    tables: vector[Table]
+    links: vector[Link]

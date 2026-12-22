@@ -1,0 +1,63 @@
+from common.problem import Problem
+from measuring.filtering import rows_kept
+from measuring.condition import Condition
+from measuring.readings import Readings
+from measuring.sign import Measure, Sign
+from tables.finding import column_at
+from tables.table import Table
+from values.dates import moment_in
+from values.numbers import number_in
+
+# Gets a table and a sign, gives the number that each row brings.
+# Needed before putting the rows of a profile together.
+manual fn read_rows(table: &Table, sign: &Sign) -> Readings raises Problem:
+    if sign.measure == Measure.Share:
+        return check read_matches(table, sign)
+    if sign.column is None:
+        raise Problem(message=f"Un signe sur « {table.name} » ne dit pas quelle colonne mesurer.")
+    const c: size = check column_at(table, &sign.column)
+    if sign.until is not None:
+        return read_durations(table, c, check column_at(table, &sign.until))
+    return check read_numbers(table, c)
+
+# Gets a table and a sign, gives 1 for the rows that follow its condition and 0 for the others.
+# Needed to measure shares, such as the share of failures.
+priv manual fn read_matches(table: &Table, sign: &Sign) -> Readings raises Problem:
+    if sign.matching is None:
+        raise Problem(message=f"Une part mesurée sur « {table.name} » ne dit pas ce qu'elle compte.")
+    const matches: vector[bool] = check rows_kept(table, &[sign.matching.copy()])
+    mut out: Readings = Readings(values=[], refused=0)
+    for match_found in matches:
+        out.values.push(1.0 if match_found else 0.0)
+    return out
+
+# Gets a table and two columns of dates, gives the minutes from the first to the second.
+# Needed to measure durations; an end before its start is refused, as it cannot be true.
+priv manual fn read_durations(table: &Table, start: size, end: size) -> Readings:
+    mut out: Readings = Readings(values=[], refused=0)
+    for row in &table.rows:
+        const first: Optional[f64] = moment_in(&row[start])
+        const last: Optional[f64] = moment_in(&row[end])
+        if first is not None and last is not None and last >= first:
+            out.values.push((last - first) / 60.0)
+        else:
+            out.values.push(None)
+            if row[start] != "" and row[end] != "":
+                out.refused += 1
+    return out
+
+# Gets a table and a column, gives the number written in each row.
+# Needed to measure amounts, marks and the like.
+priv manual fn read_numbers(table: &Table, column: size) -> Readings raises Problem:
+    mut out: Readings = Readings(values=[], refused=0)
+    mut read: size = 0
+    for row in &table.rows:
+        const value: Optional[f64] = number_in(&row[column])
+        if value is not None:
+            read += 1
+        elif row[column] != "":
+            out.refused += 1
+        out.values.push(value)
+    if read == 0:
+        raise Problem(message=f"La colonne « {table.columns[column]} » de « {table.name} » ne contient aucun nombre.")
+    return out

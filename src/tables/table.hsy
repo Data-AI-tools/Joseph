@@ -1,0 +1,5 @@
+# One table: every cell is kept as text, an empty text being a missing value.
+manual struct Table:
+    name: str
+    columns: vector[str]
+    rows: vector[vector[str]]

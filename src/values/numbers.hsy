@@ -1,0 +1,14 @@
+# Gets a cell, gives the number written in it, if any.
+# Needed because cells are kept as text.
+manual fn number_in(cell: &str) -> Optional[f64]:
+    if byte_len(cell) == 0 or not starts_number(cell.byte(0)):
+        return None
+    try:
+        return check f64(cell)
+    except ParseError as _e:
+        return None
+
+# Gets the first byte of a cell, tells if a number can start with it.
+# Needed to refuse words such as `nan` or `inf`.
+priv manual fn starts_number(first: u8) -> bool:
+    return (first >= 48 and first <= 57) or first == 45 or first == 43 or first == 46

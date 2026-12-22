@@ -1,0 +1,26 @@
+from common.problem import Problem
+from chaining.chain import Chain, ChainLink
+from chaining.doubles import doubled_signs
+from chaining.library import chain_at
+from chaining.weight import Direction
+from showing.words import sign_words, weight_word
+
+# Gets the chains and a name, gives the text that presents that chain.
+# Needed because nobody can accept a chain without reading it.
+manual fn chain_text(library: &vector[Chain], name: &str) -> str raises Problem:
+    const at: size = check chain_at(library, name)
+    mut text: str = f"« {library[at].name} » compare les profils de {library[at].profiles} et combine {len(library[at].links)} maillon(s) :\n"
+    for link in &library[at].links:
+        text += f"- {link_text(link)}\n"
+    const warnings: vector[str] = check doubled_signs(library, name)
+    for warning in &warnings:
+        text += f"Attention : {warning}, ce signe compte deux fois.\n"
+    return text
+
+# Gets a link, gives the line that describes it.
+# Needed for each part of a chain.
+manual fn link_text(link: &ChainLink) -> str:
+    const side: str = "compte quand c'est plus haut que la moyenne" if link.direction == Direction.Up else "compte quand c'est plus bas que la moyenne"
+    const inner: str = link.chain.copy() if link.chain is not None else ""
+    const what: str = sign_words(&link.sign) if link.sign is not None else f"Chaîne « {inner} »"
+    return f"{link.name} (poids {weight_word(link.weight)}), {side}. {what}"

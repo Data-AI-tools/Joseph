@@ -1,0 +1,8 @@
+from tables.dataset import Link
+from tables.table import Table
+
+# What an SQL file describes: its tables, their keys and the links it declares.
+manual struct SqlContent:
+    tables: vector[Table]
+    keys: dict[str, str]
+    links: vector[Link]

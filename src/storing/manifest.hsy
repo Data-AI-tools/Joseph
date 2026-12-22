@@ -1,0 +1,8 @@
+from tables.dataset import Link
+
+# What is written beside the copied tables: where they come from and how they go together.
+manual struct Manifest:
+    name: str
+    source: str
+    tables: vector[str]
+    links: vector[Link]

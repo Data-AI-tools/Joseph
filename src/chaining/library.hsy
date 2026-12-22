@@ -1,0 +1,27 @@
+from common.problem import Problem
+from chaining.chain import Chain
+
+# Gets the chains and a name, gives the position of the chain with that name, if any.
+# Needed to know whether a name is taken.
+manual fn chain_position(library: &vector[Chain], name: &str) -> Optional[size]:
+    for i in range(len(library)):
+        if library[i].name.lower() == name.lower():
+            return i
+    return None
+
+# Gets the chains and a name, gives the position of the chain that must exist.
+# Needed by every request about a chain.
+manual fn chain_at(library: &vector[Chain], name: &str) -> size raises Problem:
+    const at: Optional[size] = chain_position(library, name)
+    if at is None:
+        raise Problem(message=f"Aucune chaîne ne s'appelle « {name} ».")
+    return at
+
+# Gets the chains and a new one, puts it in place of the one with the same name, or at the end.
+# Needed to save a chain once it is accepted.
+manual fn put_chain(library: &mut vector[Chain], owned chain: Chain):
+    const at: Optional[size] = chain_position(library, &chain.name)
+    if at is None:
+        library.push(chain)
+    else:
+        library[at] = chain

@@ -1,0 +1,14 @@
+# How a cell is compared with a value.
+managed enum Test:
+    Equal
+    Different
+    Above
+    Below
+    Empty
+    Filled
+
+# A rule that a row follows or not, such as `flag` equal to `ok`.
+manual struct Condition:
+    column: str
+    test: Test
+    value: Optional[str] = None

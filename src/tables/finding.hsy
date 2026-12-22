@@ -1,0 +1,31 @@
+from common.problem import Problem
+from tables.dataset import Dataset
+from tables.place import Place
+from tables.table import Table
+
+# Gets a dataset and a name, gives the position of the table with that name.
+# Needed because indicators name their tables.
+manual fn table_at(data: &Dataset, name: &str) -> size raises Problem:
+    mut names: vector[str] = []
+    for i in range(len(data.tables)):
+        if data.tables[i].name == name:
+            return i
+        names.push(data.tables[i].name.copy())
+    raise Problem(message=f"Aucune table « {name} » dans « {data.name} ». Tables présentes : {", ".join(&names)}.")
+
+# Gets a table and a name, gives the position of the column with that name.
+# Needed because indicators name their columns.
+manual fn column_at(table: &Table, name: &str) -> size raises Problem:
+    const at: Optional[size] = table.columns.find(name)
+    if at is None:
+        raise Problem(message=f"Aucune colonne « {name} » dans « {table.name} ». Colonnes présentes : {", ".join(&table.columns)}.")
+    return at
+
+# Gets a text such as `users.login`, gives the table and the column it names.
+# Needed to read the places people write.
+manual fn place_in(text: &str) -> Place raises Problem:
+    const parts: vector[str] = text.split(".")
+    if len(parts) < 2 or parts[0] == "":
+        raise Problem(message=f"« {text} » doit s'écrire table.colonne, par exemple users.login.")
+    const start: size = byte_len(parts[0]) + 1
+    return Place(table=parts[0].copy(), column=text.byte_slice(start, byte_len(text)))

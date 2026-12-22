@@ -1,0 +1,32 @@
+# Une réponse d'expert sur un profil.
+managed enum Reponse:
+    Oui
+    Non
+    NeSaisPas
+
+# Maria : décrivez ce que votre expérience vous a appris, vérifiez-le, appliquez-le.
+manual enum Command:
+    # Copie un dossier de fichiers CSV, un fichier .csv ou un fichier .sql
+    Importer(chemin: str, nom: Optional[str] = None, remplacer: bool = False)
+    # Montre les données importées
+    Donnees(nom: Optional[str] = None)
+    # Propose des liens entre les fichiers
+    Liens(donnees: Optional[str] = None)
+    # Confirme un lien, par exemple : relier promo notes.eleve eleves.nom
+    Relier(donnees: str, depuis: str, vers: str)
+    # Montre les chaînes d'indicateurs, ou une seule
+    Chaines(nom: Optional[str] = None)
+    # Présente la chaîne écrite dans un fichier JSON, puis l'enregistre avec votre accord
+    Ajouter(fichier: str, oui: bool = False)
+    # Classe les profils selon une chaîne
+    Classer(chaine: str, donnees: Optional[str] = None, nombre: i64 = 10)
+    # Explique le score d'un profil
+    Pourquoi(chaine: str, profil: str, donnees: Optional[str] = None)
+    # Retient votre avis sur un profil : oui, non ou ne-sais-pas
+    Avis(chaine: str, profil: str, reponse: Reponse, donnees: Optional[str] = None)
+    # Montre une dizaine de profils sur lesquels votre avis serait utile
+    Hesiter(chaine: str, donnees: Optional[str] = None)
+    # Ajuste les poids sur vos avis, puis les enregistre avec votre accord
+    Calibrer(chaine: str, donnees: Optional[str] = None, oui: bool = False)
+    # Propose de nouveaux signes d'après vos avis ; --ajouter 1 retient le premier
+    Signes(chaine: str, donnees: Optional[str] = None, ajouter: Optional[i64] = None, oui: bool = False)

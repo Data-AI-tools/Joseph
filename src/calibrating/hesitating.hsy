@@ -1,0 +1,58 @@
+import math
+from calibrating.known_case import Answer
+from scoring.ranking import ranking, score_of
+
+# Gets the scores and the answers known, gives the profiles whose answer would teach the most.
+# Needed so that the expert answers ten questions rather than hundreds.
+manual fn questions(scores: &vector[Optional[f64]], answers: &vector[Optional[Answer]], count: size) -> vector[size]:
+    mut open: vector[size] = []
+    for p in ranking(scores):
+        if answers[p] is None:
+            open.push(p)
+    const border: Optional[f64] = border_of(scores, answers)
+    if border is None:
+        return spread_out(&open, count)
+    mut nearness: vector[Optional[f64]] = []
+    for _ in range(len(scores)):
+        nearness.push(None)
+    for p in &open:
+        nearness[p] = -math.abs(score_of(scores, p) - border)
+    const nearest: vector[size] = ranking(&nearness)
+    return nearest[0:count] if len(nearest) > count else nearest.copy()
+
+# Gets the scores and the answers, gives the score halfway between the true cases and the false ones.
+# Needed because this is where the chain hesitates; none until both kinds are known.
+priv manual fn border_of(scores: &vector[Optional[f64]], answers: &vector[Optional[Answer]]) -> Optional[f64]:
+    const yes: Optional[f64] = mean_score(scores, answers, Answer.Yes)
+    const no: Optional[f64] = mean_score(scores, answers, Answer.No)
+    if yes is None or no is None:
+        return None
+    return (yes + no) / 2.0
+
+# Gets the scores and an answer, gives the mean score of the profiles that got it.
+# Needed to place the border.
+priv manual fn mean_score(scores: &vector[Optional[f64]], answers: &vector[Optional[Answer]], wanted: Answer) -> Optional[f64]:
+    mut total: f64 = 0.0
+    mut count: f64 = 0.0
+    for p in range(len(scores)):
+        const answer: Optional[Answer] = answers[p]
+        if answer is not None and answer == wanted and scores[p] is not None:
+            total += score_of(scores, p)
+            count += 1.0
+    if count == 0.0:
+        return None
+    return total / count
+
+# Gets profiles from the highest to the lowest, gives some of them, close together at the top.
+# Needed for the first questions, to meet both true cases and false ones.
+priv manual fn spread_out(open: &vector[size], count: size) -> vector[size]:
+    mut chosen: vector[size] = []
+    if len(open) <= count or count < 2:
+        return open.copy() if len(open) <= count else open[0:count]
+    for i in range(count):
+        const along: f64 = f64(i) / f64(count - 1)
+        const rank: size = size(math.round(math.exp(math.log(f64(len(open))) * along))) - 1
+        const next: size = rank if rank >= len(chosen) else len(chosen)
+        if not chosen.contains(&open[next]):
+            chosen.push(open[next])
+    return chosen

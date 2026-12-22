@@ -1,0 +1,34 @@
+# Gets the first row of a CSV file, gives a different name for each column.
+# Needed because a column without a name, or a name used twice, could not be asked for.
+manual fn clean_header(cells: &vector[str]) -> vector[str]:
+    mut names: vector[str] = []
+    for i in range(len(cells)):
+        const plain: str = cells[i].strip()
+        const base: str = f"colonne {i + 1}" if plain == "" else plain.copy()
+        mut name: str = base.copy()
+        mut number: size = 2
+        while names.contains(&name):
+            name = f"{base} ({number})"
+            number += 1
+        names.push(name)
+    return names
+
+# Gets a cell, gives it without spaces around, and with a point in decimal numbers.
+# Needed to read 12,5 as a number when the comma does not separate columns.
+manual fn clean_cell(cell: &str, french: bool) -> str:
+    const plain: str = cell.strip()
+    if french and has_decimal_comma(&plain):
+        return plain.replace(",", ".")
+    return plain
+
+# Gets a cell, tells if it is a number whose decimals follow a comma.
+# Needed to leave texts with commas as they are.
+priv manual fn has_decimal_comma(cell: &str) -> bool:
+    mut commas: size = 0
+    for i in range(byte_len(cell)):
+        const byte: u8 = cell.byte(i)
+        if byte == 44 and i > 0 and i + 1 < byte_len(cell):
+            commas += 1
+        elif not ((byte >= 48 and byte <= 57) or (i == 0 and byte == 45)):
+            return False
+    return commas == 1

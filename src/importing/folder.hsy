@@ -1,0 +1,62 @@
+import fs
+from io import IoError
+from common.files import read_file
+from common.problem import Problem
+from importing.csv_file import read_csv
+from importing.encoding import text_of
+from importing.sql_content import SqlContent
+from importing.sql_file import read_sql
+from tables.dataset import Dataset
+from tables.table import Table
+
+# Gets a file or a folder and a name, gives all the tables found there.
+# Needed to import data in one gesture.
+manual fn import_from(path: &str, owned name: str) -> Dataset raises Problem:
+    mut data: Dataset = Dataset(name=name, source=path.copy(), tables=[], links=[])
+    const files: vector[str] = check files_in(path)
+    for file in &files:
+        const text: str = text_of(&check read_file(file))
+        if fs.extension(file, "sql"):
+            mut content: SqlContent = check read_sql(text)
+            data.links.extend(content.links.take())
+            for table in content.tables.take():
+                check add_table(&mut data, table)
+        else:
+            const table: Table = check read_csv(fs.stem(file), &text)
+            check add_table(&mut data, table)
+    if len(data.tables) == 0:
+        raise Problem(message=f"Aucune table trouvée dans « {path} ».")
+    return data
+
+# Gets a dataset and a table, adds the table unless its name is taken.
+# Needed because a name must point to one table only.
+priv manual fn add_table(data: &mut Dataset, owned table: Table) raises Problem:
+    for known in &data.tables:
+        if known.name == table.name:
+            raise Problem(message=f"Deux tables s'appellent « {table.name} ». Renommez l'un des fichiers.")
+    data.tables.push(table)
+
+# Gets a file or a folder, gives the CSV and SQL files to read, in order.
+# Needed to accept both.
+priv manual fn files_in(path: &str) -> vector[str] raises Problem:
+    if not fs.exists(path):
+        raise Problem(message=f"« {path} » n'existe pas.")
+    if not fs.kind(path, fs.Kind.Dir):
+        if not readable(path):
+            raise Problem(message=f"« {path} » n'est ni un fichier .csv, ni un fichier .sql.")
+        return [path.copy()]
+    try:
+        mut files: vector[str] = []
+        for file in check fs.list_dir(path):
+            if readable(&file):
+                files.push(file)
+        files.sort()
+        return files
+    except IoError as e:
+        raise Problem(message=f"Impossible de lire le dossier « {path} » : {e.reason}.")
+
+# Gets a path, tells if Maria reads this kind of file.
+# Needed to pass over the other files of a folder.
+priv manual fn readable(path: &str) -> bool:
+    const lower: str = path.lower()
+    return fs.extension(&lower, "csv") or fs.extension(&lower, "sql")

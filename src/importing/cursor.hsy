@@ -1,0 +1,49 @@
+from common.problem import Problem
+from importing.token import Kind, Token
+
+# The pieces of an SQL file, and how many have been read.
+manual struct Cursor:
+    tokens: vector[Token]
+    at: size
+
+    # Gets a keyword or a symbol, tells if it comes next.
+    # Needed to follow the shape of a statement.
+    method next_is(&self, word: &str) -> bool:
+        if self.at >= len(self.tokens):
+            return False
+        if self.tokens[self.at].kind == Kind.Text or self.tokens[self.at].kind == Kind.Name:
+            return False
+        return self.tokens[self.at].text.upper() == word
+
+    # Gets a keyword or a symbol, passes over it if it comes next and tells if it did.
+    # Needed for the optional parts of a statement.
+    method eat(&mut self, word: &str) -> bool:
+        if not self.next_is(word):
+            return False
+        self.at += 1
+        return True
+
+    # Gets a keyword or a symbol that must come next, passes over it.
+    # Needed to stop with a clear message on a file that is not understood.
+    method expect(&mut self, word: &str) raises Problem:
+        if not self.eat(word):
+            raise self.refusal(f"« {word} » attendu")
+
+    # Gives a name, without the schema in front of it.
+    # Needed for tables and columns.
+    method name(&mut self) -> str raises Problem:
+        if self.at >= len(self.tokens) or self.tokens[self.at].kind == Kind.Text or self.tokens[self.at].kind == Kind.Symbol:
+            raise self.refusal("un nom est attendu")
+        const text: str = self.tokens[self.at].text.copy()
+        self.at += 1
+        if self.eat("."):
+            return check self.name()
+        const parts: vector[str] = text.split(".")
+        return text if self.tokens[self.at - 1].kind == Kind.Name else parts[len(parts) - 1].copy()
+
+    # Gets what was expected, gives the problem to report, with its line.
+    # Needed so that people find the place in their file.
+    method refusal(&self, owned reason: str) -> Problem:
+        if self.at >= len(self.tokens):
+            return Problem(message=f"Le fichier SQL s'arrête trop tôt : {reason}.")
+        return Problem(message=f"Ligne {self.tokens[self.at].line} du fichier SQL : {reason}, « {self.tokens[self.at].text} » trouvé.")

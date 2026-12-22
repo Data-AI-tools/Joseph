@@ -1,0 +1,12 @@
+# What the expert says of a profile.
+managed enum Answer:
+    Yes
+    No
+    Unsure
+
+# A profile the expert has judged for a chain.
+manual struct Case:
+    chain: str
+    dataset: str
+    profile: str
+    answer: Answer

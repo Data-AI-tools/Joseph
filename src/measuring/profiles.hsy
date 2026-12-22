@@ -1,0 +1,23 @@
+from common.problem import Problem
+from tables.dataset import Dataset
+from tables.finding import column_at, table_at
+from tables.place import Place
+
+# The people or things being compared, and the position of each.
+manual struct Profiles:
+    place: Place
+    names: vector[str]
+    positions: dict[str, size]
+
+# Gets the column that names the profiles, gives each of them once.
+# Needed to know who is being compared.
+manual fn profiles_of(data: &Dataset, owned place: Place) -> Profiles raises Problem:
+    const t: size = check table_at(data, &place.table)
+    const c: size = check column_at(&data.tables[t], &place.column)
+    mut names: vector[str] = []
+    mut positions: dict[str, size] = dict[str, size]()
+    for row in &data.tables[t].rows:
+        if row[c] != "" and row[c] not in positions:
+            positions[row[c].copy()] = len(names)
+            names.push(row[c].copy())
+    return Profiles(place=place, names=names, positions=positions)

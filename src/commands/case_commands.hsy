@@ -1,0 +1,42 @@
+from io import print
+from calibrating.known_case import Answer, Case
+from calibrating.hesitating import questions
+from commands.bench import Bench
+from commands.opening import open_bench, profile_at
+from commands.ranking_commands import profile_line
+from common.problem import Problem
+from storing.library_file import load_cases, save_cases
+
+# Gets a chain, a profile and an answer, remembers the answer.
+# Needed because calibration learns from what the expert says.
+manual fn run_answer(chain: &str, profile: &str, answer: Answer, owned dataset: Optional[str]) raises Problem:
+    const bench: Bench = check open_bench(chain, dataset)
+    check profile_at(&bench, profile)
+    const fresh: Case = Case(chain=bench.scored.name.copy(), dataset=bench.data.name.copy(), profile=profile.copy(), answer=answer)
+    mut cases: vector[Case] = []
+    for known in check load_cases():
+        if known.chain != fresh.chain or known.dataset != fresh.dataset or known.profile != fresh.profile:
+            cases.push(known)
+    cases.push(fresh)
+    check save_cases(&cases)
+    print(f"C'est noté pour {profile}. {count_text(&cases, &bench)}")
+
+# Gets the cases, gives how many are known for a chain.
+# Needed to tell the expert how far they are.
+priv manual fn count_text(cases: &vector[Case], bench: &Bench) -> str:
+    mut yes: size = 0
+    mut no: size = 0
+    for known in cases:
+        if known.chain == bench.scored.name and known.dataset == bench.data.name:
+            yes += 1 if known.answer == Answer.Yes else 0
+            no += 1 if known.answer == Answer.No else 0
+    return f"Cas connus : {yes} oui, {no} non."
+
+# Gets a chain, shows the profiles it would be useful to judge.
+# Needed when the expert has no list of known cases.
+manual fn run_hesitate(chain: &str, owned dataset: Optional[str]) raises Problem:
+    const bench: Bench = check open_bench(chain, dataset)
+    print(f"Ces profils sont-ils des cas de « {bench.scored.name} » ? Répondez par oui, non ou ne-sais-pas :")
+    for p in questions(&bench.scored.scores, &bench.answers, 10):
+        print(f"- {profile_line(&bench, p)}")
+    print(f"Par exemple : maria avis {bench.scored.name.quoted()} <profil> oui")

@@ -1,0 +1,68 @@
+import fs
+from io import print
+from common.problem import Problem
+from importing.folder import import_from
+from linking.known import is_linked, link_between
+from linking.proposals import propose_links
+from storing.dataset_reading import dataset_names, open_dataset
+from storing.dataset_writing import save_dataset
+from tables.dataset import Dataset, Link
+from tables.finding import place_in
+from tables.place import Place
+
+# Gets a path and a name, copies the data found there and shows them.
+# Needed as the first step with Maria.
+manual fn run_import(path: &str, owned name: Optional[str], replace: bool) raises Problem:
+    const plain: str = path.byte_slice(0, byte_len(path) - 1) if path.ends_with("/") and byte_len(path) > 1 else path.copy()
+    const chosen: str = name if name is not None else fs.stem(&plain)
+    mut data: Dataset = check import_from(path, chosen.copy())
+    if (check dataset_names()).contains(&chosen):
+        const before: Dataset = check open_dataset(chosen.copy())
+        if before.source != path and not replace:
+            raise Problem(message=f"« {chosen} » existe déjà et vient de « {before.source} ». Donnez un autre nom avec --nom, ou ajoutez --remplacer.")
+        check keep_links(&before, &mut data)
+    check save_dataset(&data)
+    print(f"« {chosen} » est importé.")
+    check show_dataset(&data)
+
+# Gets the old copy and the new one, keeps the confirmed links that still make sense.
+# Needed so that nobody has to confirm them again.
+priv manual fn keep_links(before: &Dataset, data: &mut Dataset) raises Problem:
+    for link in &before.links:
+        const start: Place = Place(table=link.from_table.copy(), column=link.from_column.copy())
+        const end: Place = Place(table=link.to_table.copy(), column=link.to_column.copy())
+        if not is_linked(data, &start, &end):
+            try:
+                check link_between(data, &start, &end)
+                data.links.push(link.copy())
+            except Problem as e:
+                print(f"Un lien est abandonné : {e.message}")
+
+# Gets a dataset, shows its tables, its links and the links to confirm.
+# Needed to see what an import has understood.
+manual fn show_dataset(data: &Dataset) raises Problem:
+    for table in &data.tables:
+        print(f"- {table.name} : {len(table.rows)} lignes ({", ".join(&table.columns)})")
+    for link in &data.links:
+        print(f"Lien : {link.from_table}.{link.from_column} désigne {link.to_table}.{link.to_column}")
+    check show_proposals(data)
+
+# Gets a dataset, shows the links it seems to hold and how to confirm them.
+# Needed because Maria never links two files on its own.
+manual fn show_proposals(data: &Dataset) raises Problem:
+    const links: vector[Link] = propose_links(data)
+    for link in &links:
+        print(f"Lien possible : {link.from_table}.{link.from_column} semble désigner {link.to_table}.{link.to_column}. Pour le confirmer :")
+        print(f"    maria relier {data.name.quoted()} {link.from_table}.{link.from_column} {link.to_table}.{link.to_column}")
+
+# Gets a dataset and two places, saves the link between them.
+# Needed once the expert confirms it.
+manual fn run_link(name: &str, start: &str, end: &str) raises Problem:
+    mut data: Dataset = check open_dataset(name.copy())
+    const first: Place = check place_in(start)
+    const last: Place = check place_in(end)
+    const link: Link = check link_between(&data, &first, &last)
+    if not is_linked(&data, &first, &last):
+        data.links.push(link)
+        check save_dataset(&data)
+    print(f"C'est noté : {start} désigne {end}.")

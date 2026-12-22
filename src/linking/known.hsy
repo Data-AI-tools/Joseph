@@ -1,0 +1,23 @@
+from common.problem import Problem
+from tables.dataset import Dataset, Link
+from tables.finding import column_at, table_at
+from tables.place import Place
+
+# Gets two places, tells if the first is known to name rows of the second.
+# Needed so that no indicator uses a link nobody confirmed.
+manual fn is_linked(data: &Dataset, start: &Place, end: &Place) -> bool:
+    if start == end:
+        return True
+    for link in &data.links:
+        if link.from_table == start.table and link.from_column == start.column and link.to_table == end.table and link.to_column == end.column:
+            return True
+    return False
+
+# Gets two places, gives the link from the first to the second after checking they exist.
+# Needed when somebody confirms a link.
+manual fn link_between(data: &Dataset, start: &Place, end: &Place) -> Link raises Problem:
+    const first: size = check table_at(data, &start.table)
+    check column_at(&data.tables[first], &start.column)
+    const last: size = check table_at(data, &end.table)
+    check column_at(&data.tables[last], &end.column)
+    return Link(from_table=start.table.copy(), from_column=start.column.copy(), to_table=end.table.copy(), to_column=end.column.copy())

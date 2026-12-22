@@ -1,0 +1,54 @@
+from values.clock import seconds_in
+
+# Gets a cell, gives the moment written in it, in seconds since 1970.
+# Needed to measure how long things last.
+manual fn moment_in(cell: &str) -> Optional[f64]:
+    if byte_len(cell) < 10:
+        return None
+    const day: Optional[i64] = day_in(cell)
+    const seconds: Optional[i64] = seconds_in(cell, 10)
+    if day is None or seconds is None:
+        return None
+    return f64(day * 86400 + seconds)
+
+# Gets a cell, gives its day counted from 1970, written 2026-12-22 or 22/12/2026.
+# Needed to read the dates of databases and of French spreadsheets.
+priv manual fn day_in(cell: &str) -> Optional[i64]:
+    if cell.byte(4) == 45 and cell.byte(7) == 45:
+        return day_number(digits(cell, 0, 4), digits(cell, 5, 2), digits(cell, 8, 2))
+    if cell.byte(2) == 47 and cell.byte(5) == 47:
+        return day_number(digits(cell, 6, 4), digits(cell, 3, 2), digits(cell, 0, 2))
+    return None
+
+# Gets a year, a month and a day, gives the days since 1970, or nothing for a false date.
+# Needed to subtract two dates.
+priv manual fn day_number(year: Optional[i64], month: Optional[i64], day: Optional[i64]) -> Optional[i64]:
+    if year is None or month is None or day is None:
+        return None
+    if month < 1 or month > 12 or day < 1 or day > month_days(year, month):
+        return None
+    const y: i64 = year - 1 if month <= 2 else year
+    const shifted: i64 = month + 9 if month <= 2 else month - 3
+    const in_year: i64 = (153 * shifted + 2) // 5 + day - 1
+    return y * 365 + y // 4 - y // 100 + y // 400 + in_year - 719468
+
+# Gets a year and a month, gives how many days the month has.
+# Needed to refuse dates such as the 31st of February.
+priv manual fn month_days(year: i64, month: i64) -> i64:
+    if month == 2:
+        const leap: bool = (year % 4 == 0 and year % 100 != 0) or year % 400 == 0
+        return 29 if leap else 28
+    return 30 if month == 4 or month == 6 or month == 9 or month == 11 else 31
+
+# Gets a text, a position and a length, gives the whole number written there.
+# Needed to read the parts of a date.
+manual fn digits(text: &str, start: size, count: size) -> Optional[i64]:
+    if start + count > byte_len(text):
+        return None
+    mut total: i64 = 0
+    for i in range(start, start + count):
+        const digit: u8 = text.byte(i)
+        if digit < 48 or digit > 57:
+            return None
+        total = total * 10 + i64(digit) - 48
+    return total

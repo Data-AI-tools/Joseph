@@ -1,0 +1,27 @@
+from measuring.condition import Condition
+
+# How the rows of a profile become one number.
+managed enum Measure:
+    Count
+    Sum
+    Mean
+    Median
+    Min
+    Max
+    Share
+    Distinct
+    Concentration
+    Reciprocity
+
+# One thing to measure for each profile, from the rows of a table that name it in `link`.
+# `until` turns `column` into a duration in minutes, `within` compares with rows alike.
+manual struct Sign:
+    table: str
+    link: str
+    measure: Measure
+    column: Optional[str] = None
+    until: Optional[str] = None
+    within: Optional[str] = None
+    keep: Optional[vector[Condition]] = None
+    matching: Optional[Condition] = None
+    minimum: Optional[i64] = None

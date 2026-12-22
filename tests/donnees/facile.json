@@ -1,0 +1,4 @@
+{"name": "Facile", "profiles": "eleves.nom", "links": [
+  {"name": "Notes", "weight": "weak", "direction": "up", "sign": {"table": "notes", "link": "eleve", "measure": "mean", "column": "note"}},
+  {"name": "Durée", "weight": "strong", "direction": "up", "sign": {"table": "notes", "link": "eleve", "measure": "median", "column": "debut", "until": "fin", "keep": [{"column": "note", "test": "above", "value": "1"}]}}
+]}

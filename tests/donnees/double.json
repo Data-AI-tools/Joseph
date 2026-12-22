@@ -1,0 +1,4 @@
+{"name": "Double", "profiles": "eleves.nom", "links": [
+  {"name": "Facile", "weight": "strong", "direction": "up", "chain": "Facile"},
+  {"name": "Encore les notes", "weight": "weak", "direction": "up", "sign": {"table": "notes", "link": "eleve", "measure": "mean", "column": "note"}}
+]}

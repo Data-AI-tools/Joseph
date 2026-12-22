@@ -1,0 +1,52 @@
+import csv
+from csv import CsvError
+from common.problem import Problem
+from tables.table import Table
+from importing.csv_cleaning import clean_cell, clean_header
+
+# Gets a name and the text of a CSV file, gives its table.
+# Needed to import the files spreadsheets write.
+manual fn read_csv(owned name: str, text: &str) -> Table raises Problem:
+    const sep: str = separator_of(text)
+    mut rows: vector[vector[str]] = []
+    try:
+        rows = check csv.parse[vector](text, &sep)
+    except CsvError as e:
+        raise Problem(message=f"« {name} », ligne {e.line} : le fichier CSV est mal formé ({e.reason}).")
+    if len(rows) == 0:
+        raise Problem(message=f"« {name} » est vide.")
+    const columns: vector[str] = clean_header(&rows.remove(0))
+    check check_widths(&name, &rows, len(columns))
+    for row in &mut rows:
+        for cell in &mut row:
+            cell = clean_cell(cell, sep != ",")
+    return Table(name=name, columns=columns, rows=rows)
+
+# Gets the text of a CSV file, gives the character between its columns.
+# Needed because French spreadsheets write `;` where others write `,`.
+priv manual fn separator_of(text: &str) -> str:
+    mut counts: array[size, 4] = [0, 0, 0, 0]
+    const marks: vector[u8] = [44, 59, 9, 124]
+    mut inside: bool = False
+    for i in range(byte_len(text)):
+        const byte: u8 = text.byte(i)
+        if byte == 34:
+            inside = not inside
+        elif byte == 10 and not inside:
+            break
+        elif not inside:
+            for m in range(len(marks)):
+                if marks[m] == byte:
+                    counts[m] += 1
+    mut best: size = 0
+    for m in range(1, len(marks)):
+        if counts[m] > counts[best]:
+            best = m
+    return f"{char(u32(marks[best]))}"
+
+# Gets the rows and the number of columns, refuses a row that has more or fewer cells.
+# Needed because such a row would put values under the wrong names.
+priv manual fn check_widths(name: &str, rows: &vector[vector[str]], width: size) raises Problem:
+    for i in range(len(rows)):
+        if len(rows[i]) != width:
+            raise Problem(message=f"« {name} », enregistrement {i + 1} : {len(rows[i])} cellules au lieu de {width}.")

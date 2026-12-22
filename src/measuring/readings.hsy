@@ -1,0 +1,4 @@
+# The number read in each row, and how many cells held an impossible or unreadable value.
+manual struct Readings:
+    values: vector[Optional[f64]]
+    refused: size

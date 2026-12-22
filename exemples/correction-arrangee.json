@@ -1,0 +1,24 @@
+{
+  "name": "Correction arrangée",
+  "profiles": "users.login",
+  "links": [
+    {
+      "name": "Toujours le même correcteur",
+      "weight": "normal",
+      "direction": "up",
+      "sign": {"table": "evaluations", "link": "evaluated", "measure": "concentration", "column": "evaluator"}
+    },
+    {
+      "name": "Corrections rendues",
+      "weight": "strong",
+      "direction": "up",
+      "sign": {"table": "evaluations", "link": "evaluated", "measure": "reciprocity", "column": "evaluator"}
+    },
+    {
+      "name": "Correction bâclée",
+      "weight": "normal",
+      "direction": "up",
+      "chain": "Correction bâclée"
+    }
+  ]
+}

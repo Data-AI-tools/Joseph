@@ -1,0 +1,73 @@
+from chaining.weight import Weight
+from measuring.condition import Condition, Test
+from measuring.sign import Measure, Sign
+
+# Gets a weight, gives its name in French.
+# Needed wherever a chain is shown.
+manual fn weight_word(weight: Weight) -> str:
+    match weight:
+        case Weight.Ignored:
+            return "ignoré"
+        case Weight.Weak:
+            return "faible"
+        case Weight.Normal:
+            return "normal"
+        case Weight.Strong:
+            return "fort"
+
+# Gets a sign, gives what it measures in plain French.
+# Needed so that people accept a chain knowing what it does.
+manual fn sign_words(sign: &Sign) -> str:
+    mut text: str = measure_words(sign)
+    if sign.within is not None:
+        text += f", par rapport aux lignes de même {sign.within}"
+    text += f" (table {sign.table}, profil dans {sign.link}"
+    if sign.keep is not None:
+        for condition in &sign.keep:
+            text += f", seulement si {condition_words(condition)}"
+    return text + ")"
+
+# Gets a sign, gives the words for its calculation.
+# Needed by the description of a sign.
+priv manual fn measure_words(sign: &Sign) -> str:
+    const column: str = sign.column.copy() if sign.column is not None else ""
+    const what: str = f"minutes entre {column} et {sign.until}" if sign.until is not None else column.copy()
+    match sign.measure:
+        case Measure.Count:
+            return "nombre de lignes"
+        case Measure.Sum:
+            return f"total : {what}"
+        case Measure.Mean:
+            return f"moyenne : {what}"
+        case Measure.Median:
+            return f"médiane : {what}"
+        case Measure.Min:
+            return f"minimum : {what}"
+        case Measure.Max:
+            return f"maximum : {what}"
+        case Measure.Share:
+            return f"part des lignes où {condition_words(&sign.matching)}" if sign.matching is not None else "part"
+        case Measure.Distinct:
+            return f"nombre de {column} différents"
+        case Measure.Concentration:
+            return f"part du {column} le plus fréquent"
+        case Measure.Reciprocity:
+            return f"part des lignes dont le {column} apparaît aussi en sens inverse"
+
+# Gets a condition, gives it in plain French.
+# Needed by the description of a sign.
+priv manual fn condition_words(condition: &Condition) -> str:
+    const value: str = condition.value.copy() if condition.value is not None else ""
+    match condition.test:
+        case Test.Equal:
+            return f"{condition.column} vaut {value}"
+        case Test.Different:
+            return f"{condition.column} ne vaut pas {value}"
+        case Test.Above:
+            return f"{condition.column} dépasse {value}"
+        case Test.Below:
+            return f"{condition.column} est sous {value}"
+        case Test.Empty:
+            return f"{condition.column} est vide"
+        case Test.Filled:
+            return f"{condition.column} est rempli"

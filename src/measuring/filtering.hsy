@@ -1,0 +1,63 @@
+from common.problem import Problem
+from measuring.condition import Condition, Test
+from tables.finding import column_at
+from tables.table import Table
+from values.dates import moment_in
+from values.numbers import number_in
+
+# Gets a table and conditions, tells for each row if it follows all of them.
+# Needed to keep only the rows an indicator is about.
+manual fn rows_kept(table: &Table, conditions: &vector[Condition]) -> vector[bool] raises Problem:
+    mut kept: vector[bool] = []
+    for _ in range(len(table.rows)):
+        kept.push(True)
+    for condition in conditions:
+        const c: size = check column_at(table, &condition.column)
+        check check_value(condition)
+        for r in range(len(table.rows)):
+            kept[r] = kept[r] and follows(&table.rows[r][c], condition)
+    return kept
+
+# Gets a condition, refuses it if the value it needs is missing or is no number.
+# Needed to explain the mistake rather than find no row.
+priv manual fn check_value(condition: &Condition) raises Problem:
+    if condition.test == Test.Empty or condition.test == Test.Filled:
+        return
+    if condition.value is None:
+        raise Problem(message=f"La condition sur « {condition.column} » n'a pas de valeur.")
+    if (condition.test == Test.Above or condition.test == Test.Below) and rank_of(&condition.value) is None:
+        raise Problem(message=f"La condition sur « {condition.column} » attend un nombre ou une date.")
+
+# Gets a cell and a condition, tells if the cell follows it.
+# Needed for each row.
+priv manual fn follows(cell: &str, condition: &Condition) -> bool:
+    if condition.test == Test.Empty or condition.value is None:
+        return (cell == "") == (condition.test == Test.Empty)
+    if condition.test == Test.Filled:
+        return cell != ""
+    if condition.test == Test.Equal:
+        return same(cell, &condition.value)
+    if condition.test == Test.Different:
+        return cell != "" and not same(cell, &condition.value)
+    const left: Optional[f64] = rank_of(cell)
+    const right: Optional[f64] = rank_of(&condition.value)
+    if left is None or right is None:
+        return False
+    return left > right if condition.test == Test.Above else left < right
+
+# Gets two cells, tells if they say the same thing, `80` and `80.0` included.
+# Needed because the same number can be written in several ways.
+priv manual fn same(a: &str, b: &str) -> bool:
+    if a == b:
+        return True
+    const left: Optional[f64] = number_in(a)
+    const right: Optional[f64] = number_in(b)
+    return left is not None and right is not None and left == right
+
+# Gets a cell, gives where it stands among numbers or dates.
+# Needed to tell what is above or below.
+priv manual fn rank_of(cell: &str) -> Optional[f64]:
+    const number: Optional[f64] = number_in(cell)
+    if number is not None:
+        return number
+    return moment_in(cell)

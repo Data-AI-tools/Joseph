@@ -1,0 +1,77 @@
+from common.problem import Problem
+from linking.known import is_linked
+from measuring.filtering import rows_kept
+from measuring.grouping import names_rows, rows_by_profile
+from measuring.leveling import level_groups
+from measuring.measured import Measured
+from measuring.profiles import Profiles
+from measuring.reading import read_rows
+from measuring.readings import Readings
+from measuring.relations import pairs_in, partner_column, relation
+from measuring.sign import Measure, Sign
+from measuring.summary import summary
+from tables.dataset import Dataset
+from tables.finding import column_at, table_at
+from tables.place import Place
+from tables.table import Table
+
+# The fewest rows a profile needs before its mean says something.
+comptime ENOUGH: i64 = 3
+
+# Gets a dataset, a sign and the profiles, gives the number of each profile.
+# Needed as the base of every indicator.
+manual fn measure_sign(data: &Dataset, sign: &Sign, profiles: &Profiles) -> Measured raises Problem:
+    const t: size = check table_at(data, &sign.table)
+    const own: size = check column_at(&data.tables[t], &sign.link)
+    const start: Place = Place(table=sign.table.copy(), column=sign.link.copy())
+    if not is_linked(data, &start, &profiles.place):
+        raise Problem(message=f"Le lien de {sign.table}.{sign.link} vers {profiles.place.table}.{profiles.place.column} n'est pas confirmé. Confirmez-le avec : maria relier {data.name} {sign.table}.{sign.link} {profiles.place.table}.{profiles.place.column}")
+    const kept: vector[bool] = check rows_kept(&data.tables[t], &sign.keep) if sign.keep is not None else check rows_kept(&data.tables[t], &[])
+    const groups: vector[vector[size]] = rows_by_profile(&data.tables[t], own, &kept, profiles)
+    const asked: i64 = sign.minimum if sign.minimum is not None else ENOUGH
+    const minimum: size = 1 if asked < 1 or (sign.minimum is None and names_rows(&data.tables[t], own)) else size(asked)
+    if sign.measure == Measure.Count:
+        return count_rows(&groups)
+    if sign.measure == Measure.Distinct or sign.measure == Measure.Concentration or sign.measure == Measure.Reciprocity:
+        return check measure_relations(&data.tables[t], sign, &groups, own, &kept, minimum)
+    return check measure_numbers(&data.tables[t], sign, &groups, &kept, minimum)
+
+# Gets the rows of each profile, gives how many there are.
+# Needed for signs such as the number of attempts, where none is an answer.
+priv manual fn count_rows(groups: &vector[vector[size]]) -> Measured:
+    mut out: Measured = Measured(values=[], refused=0)
+    for group in groups:
+        out.values.push(f64(len(group)))
+    return out
+
+# Gets the rows of each profile and a sign on names, gives the number of each profile.
+# Needed for signs such as always dealing with the same people.
+priv manual fn measure_relations(table: &Table, sign: &Sign, groups: &vector[vector[size]], own: size, kept: &vector[bool], minimum: size) -> Measured raises Problem:
+    const partner: size = check partner_column(table, sign)
+    const pairs: set[str] = pairs_in(table, own, partner, kept)
+    mut out: Measured = Measured(values=[], refused=0)
+    for group in groups:
+        if len(group) < minimum:
+            out.values.push(None)
+        else:
+            out.values.push(relation(table, group, partner, own, &pairs, sign.measure))
+    return out
+
+# Gets the rows of each profile and a sign on numbers, gives the number of each profile.
+# Needed for signs such as a mean duration.
+priv manual fn measure_numbers(table: &Table, sign: &Sign, groups: &vector[vector[size]], kept: &vector[bool], minimum: size) -> Measured raises Problem:
+    mut readings: Readings = check read_rows(table, sign)
+    if sign.within is not None:
+        check level_groups(table, &sign.within, kept, &mut readings)
+    mut out: Measured = Measured(values=[], refused=readings.refused)
+    for group in groups:
+        mut numbers: vector[f64] = []
+        for r in group:
+            const value: Optional[f64] = readings.values[r]
+            if value is not None:
+                numbers.push(value)
+        if len(numbers) < minimum and not (sign.measure == Measure.Sum and len(numbers) == 0):
+            out.values.push(None)
+        else:
+            out.values.push(summary(&numbers, sign.measure))
+    return out

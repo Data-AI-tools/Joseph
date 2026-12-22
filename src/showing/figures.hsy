@@ -1,0 +1,35 @@
+from measuring.sign import Measure, Sign
+
+# Gets a number, gives it written the French way, with few decimals.
+# Needed because people read 12,5 and not 12.5.
+manual fn figure(value: f64) -> str:
+    const text: str = f"{value:.0f}" if value >= 1000.0 or value <= -1000.0 else f"{value:.2f}"
+    mut kept: str = text.copy()
+    while "." in kept and (kept.ends_with("0") or kept.ends_with(".")):
+        kept = kept.byte_slice(0, byte_len(kept) - 1)
+    return "0" if kept == "-0" else kept.replace(".", ",").replace("-", "−")
+
+# Gets a percentage of gap, gives it with its sign.
+# Needed in every explanation.
+manual fn gap_text(percent: f64) -> str:
+    if percent >= 1000.0:
+        return f"{1.0 + percent / 100.0:.0f} fois la moyenne"
+    const text: str = f"{percent:+.0f}"
+    if text == "+0" or text == "-0":
+        return "0 %"
+    return text.replace("-", "−") + " %"
+
+# Gets a share between 0 and 1, gives it in percent.
+# Needed for shares and for the results of a calibration.
+manual fn share_text(share: f64) -> str:
+    return f"{100.0 * share:.0f} %"
+
+# Gets a sign and its number, gives the number with its unit.
+# Needed so that minutes, shares and counts are not mistaken for one another.
+manual fn amount(sign: &Sign, value: f64) -> str:
+    if sign.within is not None:
+        return f"{figure(value)} fois l'habituel"
+    if sign.measure == Measure.Share or sign.measure == Measure.Concentration or sign.measure == Measure.Reciprocity:
+        return share_text(value)
+    const timed: bool = sign.until is not None and sign.measure != Measure.Count and sign.measure != Measure.Distinct
+    return figure(value) + (" min" if timed else "")

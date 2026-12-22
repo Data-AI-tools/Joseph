@@ -1,0 +1,40 @@
+from common.problem import Problem
+from chaining.chain import Chain, ChainLink
+from chaining.library import chain_at
+from measuring.measured import Measured
+from measuring.measuring import measure_sign
+from measuring.profiles import Profiles
+from scoring.adding import add_up
+from scoring.gaps import gaps_of, percents_of
+from scoring.reference import Reference
+from scoring.referencing import reference_of
+from scoring.scored import ScoredChain, ScoredLink
+from tables.dataset import Dataset
+
+# Gets a dataset, the chains, a name and the profiles, gives that chain calculated.
+# Needed by the ranking, the explanations and the calibration alike.
+manual fn score_chain(data: &Dataset, library: &vector[Chain], name: &str, profiles: &Profiles) -> ScoredChain raises Problem:
+    const at: size = check chain_at(library, name)
+    mut links: vector[ScoredLink] = []
+    for link in &library[at].links:
+        links.push(check score_link(data, library, link, profiles))
+    return add_up(library[at].name.copy(), links, len(profiles.names))
+
+# Gets a link, gives it calculated, whether it is a sign or another chain.
+# Needed so that chains can be stacked.
+priv manual fn score_link(data: &Dataset, library: &vector[Chain], link: &ChainLink, profiles: &Profiles) -> ScoredLink raises Problem:
+    if link.sign is not None:
+        const measured: Measured = check measure_sign(data, &link.sign, profiles)
+        const usual: Reference = reference_of(&measured.values)
+        const percents: vector[Optional[f64]] = percents_of(&measured.values, usual)
+        return finish_link(link, measured.values.copy(), usual, percents, measured.refused)
+    if link.chain is None:
+        raise Problem(message=f"Le maillon « {link.name} » est vide.")
+    const inner: ScoredChain = check score_chain(data, library, &link.chain, profiles)
+    return finish_link(link, inner.scores.copy(), reference_of(&inner.scores), inner.percents.copy(), 0)
+
+# Gets a link and its numbers, gives it with the gap of each profile.
+# Needed to treat signs and chains the same way.
+priv manual fn finish_link(link: &ChainLink, owned values: vector[Optional[f64]], usual: Reference, owned percents: vector[Optional[f64]], refused: size) -> ScoredLink:
+    const gaps: vector[Optional[f64]] = gaps_of(&values, usual, link.direction)
+    return ScoredLink(name=link.name.copy(), weight=link.weight, direction=link.direction, values=values, usual=usual, gaps=gaps, percents=percents, refused=refused)

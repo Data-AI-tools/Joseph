@@ -1,0 +1,12 @@
+# What a piece of an SQL file is.
+managed enum Kind:
+    Word
+    Name
+    Text
+    Symbol
+
+# One piece of an SQL file, and the line it is on.
+manual struct Token:
+    kind: Kind
+    text: str
+    line: size

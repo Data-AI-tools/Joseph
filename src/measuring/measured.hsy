@@ -1,0 +1,4 @@
+# The number of each profile for a sign, none when there is too little data.
+manual struct Measured:
+    values: vector[Optional[f64]]
+    refused: size

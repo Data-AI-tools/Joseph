@@ -1,0 +1,27 @@
+from tables.table import Table
+from values.numbers import number_in
+
+# What a column holds, seen from afar.
+manual struct ColumnFacts:
+    values: set[str]
+    filled: size
+    numeric: bool
+
+    # Tells if no value comes twice.
+    # Needed to find the columns that name rows.
+    method is_key(&self, rows: size) -> bool:
+        return rows > 1 and self.filled == rows and len(self.values) == rows
+
+# Gets a table and the position of a column, gives what it holds.
+# Needed to guess links and signs without asking.
+manual fn facts_of(table: &Table, column: size) -> ColumnFacts:
+    mut facts: ColumnFacts = ColumnFacts(values=set[str](), filled=0, numeric=True)
+    for row in &table.rows:
+        if row[column] != "":
+            facts.filled += 1
+            if facts.numeric and number_in(&row[column]) is None:
+                facts.numeric = False
+            if row[column] not in facts.values:
+                facts.values.add(row[column].copy())
+    facts.numeric = facts.numeric and facts.filled > 0
+    return facts

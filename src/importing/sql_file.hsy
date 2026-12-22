@@ -1,0 +1,45 @@
+from common.problem import Problem
+from importing.cursor import Cursor
+from importing.sql_content import SqlContent
+from importing.sql_create import read_create
+from importing.sql_insert import read_insert
+from importing.tokenizer import tokens_of
+
+# Gets the text of an SQL file, gives the tables and links it describes.
+# Needed to import a database export as easily as a CSV file.
+manual fn read_sql(owned text: str) -> SqlContent raises Problem:
+    mut cursor: Cursor = Cursor(tokens=check tokens_of(text), at=0)
+    mut content: SqlContent = SqlContent(tables=[], keys=dict[str, str](), links=[])
+    while cursor.at < len(cursor.tokens):
+        check read_statement(&mut cursor, &mut content)
+        skip_statement(&mut cursor)
+    name_missing_keys(&mut content)
+    return content
+
+# Gets the cursor at the start of a statement, reads it if it creates or fills a table.
+# Needed because the other statements say nothing about the data.
+priv manual fn read_statement(cursor: &mut Cursor, content: &mut SqlContent) raises Problem:
+    if cursor.next_is("COPY"):
+        raise cursor.refusal("les exports « COPY » ne sont pas lus, refaites l'export avec l'option --inserts")
+    if cursor.eat("CREATE"):
+        if cursor.eat("TABLE"):
+            check read_create(cursor, content)
+    elif cursor.eat("INSERT"):
+        check cursor.expect("INTO")
+        check read_insert(cursor, content)
+
+# Moves the cursor after the end of the statement.
+# Needed to go on with the next one.
+priv manual fn skip_statement(cursor: &mut Cursor):
+    while cursor.at < len(cursor.tokens) and not cursor.next_is(";"):
+        cursor.at += 1
+    cursor.at += 1
+
+# Gets the content, completes the links that name a table without its column.
+# Needed because SQL then means the key of that table.
+priv manual fn name_missing_keys(content: &mut SqlContent):
+    for i in range(len(content.links)):
+        if content.links[i].to_column == "":
+            const key: Optional[str] = content.keys.get(&content.links[i].to_table)
+            if key is not None:
+                content.links[i].to_column = key

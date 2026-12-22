@@ -1,0 +1,91 @@
+import args
+import os
+from io import print, stderr
+from calibrating.known_case import Answer
+from commands.calibration_commands import run_calibrate
+from commands.case_commands import run_answer, run_hesitate
+from commands.chain_commands import run_add, run_chains
+from commands.command import Command, Reponse
+from commands.data_commands import run_import, run_link, show_dataset, show_proposals
+from commands.ranking_commands import run_rank, run_why
+from commands.suggestion_commands import run_suggest
+from common.problem import Problem
+from storing.dataset_reading import dataset_names, open_dataset
+
+# Starts Maria, and ends with an error code when a request could not be answered.
+# Needed as the way in; everything is released before the program stops.
+managed fn main():
+    if not answered():
+        os.exit(1)
+
+# Gets the words typed after `maria`, answers them and tells if it went well.
+# Needed so that a problem is told in one sentence.
+managed fn answered() -> bool:
+    command = args.from_command_line[Command]()
+    try:
+        answer(command)
+    except Problem as e:
+        print(e.message, to=stderr)
+        return False
+    return True
+
+# Gets a request, passes it to the part of Maria that answers it.
+# Needed to keep each part apart.
+managed fn answer(command: Command):
+    match command:
+        case Command.Importer(path, name, replace):
+            run_import(path, name, replace)
+        case Command.Donnees(name):
+            show_data(name)
+        case Command.Liens(name):
+            show_proposals(open_dataset(name))
+        case Command.Relier(name, start, end):
+            run_link(name, start, end)
+        case Command.Chaines(name):
+            run_chains(name)
+        case Command.Ajouter(path, agreed):
+            run_add(path, agreed)
+        case _:
+            answer_about_profiles(command)
+
+# Gets a request about profiles, passes it to the part of Maria that answers it.
+# Needed because these requests calculate a chain, the others do not.
+managed fn answer_about_profiles(command: Command):
+    match command:
+        case Command.Classer(chain, name, count):
+            run_rank(chain, name, count)
+        case Command.Pourquoi(chain, profile, name):
+            run_why(chain, profile, name)
+        case Command.Avis(chain, profile, said, name):
+            run_answer(chain, profile, answer_of(said), name)
+        case Command.Hesiter(chain, name):
+            run_hesitate(chain, name)
+        case Command.Calibrer(chain, name, agreed):
+            run_calibrate(chain, name, agreed)
+        case Command.Signes(chain, name, chosen, agreed):
+            run_suggest(chain, name, chosen, agreed)
+        case _:
+            pass
+
+# Gets the name of a dataset or none, shows that dataset or the list of all.
+# Needed to see what has been imported.
+managed fn show_data(name: Optional[str]):
+    if name is not None:
+        show_dataset(open_dataset(name))
+        return
+    names = dataset_names()
+    if len(names) == 0:
+        print("Aucune donnée pour le moment.")
+    for known in names:
+        print(f"- {known}")
+
+# Gets the word typed, gives the answer it stands for.
+# Needed because people answer in French.
+managed fn answer_of(said: Reponse) -> Answer:
+    match said:
+        case Reponse.Oui:
+            return Answer.Yes
+        case Reponse.Non:
+            return Answer.No
+        case Reponse.NeSaisPas:
+            return Answer.Unsure

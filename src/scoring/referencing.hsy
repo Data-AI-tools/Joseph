@@ -1,0 +1,43 @@
+import math
+from measuring.summary import total_of
+from scoring.reference import Reference
+
+# The share of the profiles brought back to a bound at each end.
+comptime EDGE: f64 = 0.05
+
+# Gets the number of each profile, gives what is usual among them.
+# Needed as the point of comparison; a few extreme profiles must not move it.
+manual fn reference_of(values: &vector[Optional[f64]]) -> Reference:
+    mut known: vector[f64] = []
+    for value in values:
+        if value is not None:
+            known.push(value)
+    if len(known) == 0:
+        return Reference(mean=0.0, spread=0.0)
+    known.sort()
+    const gentle: Reference = plain_reference(&bounded(&known))
+    if gentle.spread > 0.0:
+        return gentle
+    return plain_reference(&known)
+
+# Gets sorted numbers, gives them with the most extreme ones brought back to a bound.
+# Needed so that one enormous value does not become the norm.
+priv manual fn bounded(sorted: &vector[f64]) -> vector[f64]:
+    const last: f64 = f64(len(sorted) - 1)
+    const low: f64 = sorted[size(math.floor(last * EDGE))]
+    const high: f64 = sorted[size(math.ceil(last * (1.0 - EDGE)))]
+    mut out: vector[f64] = []
+    for value in sorted:
+        out.push(low if value < low else high if value > high else value)
+    return out
+
+# Gets numbers, gives their mean and their typical distance to it.
+# Needed to say whether a gap is large or ordinary.
+priv manual fn plain_reference(values: &vector[f64]) -> Reference:
+    const count: f64 = f64(len(values))
+    const mean: f64 = total_of(values) / count
+    mut squares: f64 = 0.0
+    for value in values:
+        squares += (value - mean) * (value - mean)
+    const spread: f64 = math.sqrt(squares / count)
+    return Reference(mean=mean, spread=0.0 if spread < 0.000000001 * (1.0 + math.abs(mean)) else spread)

@@ -1,0 +1,22 @@
+from chaining.weight import Direction, Weight
+from scoring.reference import Reference
+
+# A link once calculated: for each profile its number, its gap to the usual and its percentage.
+manual struct ScoredLink:
+    name: str
+    weight: Weight
+    direction: Direction
+    values: vector[Optional[f64]]
+    usual: Reference
+    gaps: vector[Optional[f64]]
+    percents: vector[Optional[f64]]
+    refused: size
+
+# A chain once calculated: its links, and for each profile its score, its percentage and the
+# share of the weights that rests on real data.
+manual struct ScoredChain:
+    name: str
+    links: vector[ScoredLink]
+    scores: vector[Optional[f64]]
+    percents: vector[Optional[f64]]
+    covered: vector[f64]

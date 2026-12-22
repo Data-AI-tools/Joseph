@@ -1,0 +1,29 @@
+import fs
+import os
+from common.files import need_folder
+from common.problem import Problem
+
+# Gives the folder where Maria keeps everything.
+# Needed because data, chains and cases must be found again next time.
+manual fn home() -> str raises Problem:
+    const chosen: Optional[str] = os.env("MARIA_HOME")
+    if chosen is not None and chosen != "":
+        return chosen
+    const user: Optional[str] = os.env("HOME")
+    if user is None:
+        raise Problem(message="Le dossier personnel est introuvable. Indiquez où ranger les données avec MARIA_HOME.")
+    return fs.join(&user, ".maria")
+
+# Gives the folder where the copied datasets are, after creating it.
+# Needed before reading or writing one.
+manual fn datasets_folder() -> str raises Problem:
+    const path: str = fs.join(&check home(), "donnees")
+    check need_folder(&path)
+    return path
+
+# Gets the name of a file, gives its path in Maria's folder.
+# Needed for the chains and the cases.
+manual fn home_file(name: &str) -> str raises Problem:
+    const folder: str = check home()
+    check need_folder(&folder)
+    return fs.join(&folder, name)

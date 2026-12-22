@@ -1,0 +1,16 @@
+from chaining.weight import Direction, Weight
+from measuring.sign import Sign
+
+# One part of a chain: a sign to measure, or the name of another chain.
+manual struct ChainLink:
+    name: str
+    weight: Weight
+    direction: Direction
+    sign: Optional[Sign] = None
+    chain: Optional[str] = None
+
+# An indicator: what it compares, and the weighted parts it adds up.
+manual struct Chain:
+    name: str
+    profiles: str
+    links: vector[ChainLink]

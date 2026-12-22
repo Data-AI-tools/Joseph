@@ -1,0 +1,9 @@
+# The gaps of the known cases, link by link: those that are what the chain looks for, and the others.
+manual struct Examples:
+    yes: vector[vector[f64]]
+    no: vector[vector[f64]]
+
+# Two known cases set aside, by their position; past the end, none is.
+manual struct Aside:
+    yes: size
+    no: size

@@ -1,0 +1,65 @@
+from common.problem import Problem
+from importing.bytes import in_exponent, in_word
+
+# An SQL text, and how far it has been read.
+manual struct Reader:
+    text: str
+    at: size
+    line: size
+
+    # Gets how far to look, gives the byte there, 0 past the end.
+    # Needed to decide what comes next without reading it.
+    method peek(&self, ahead: size = 0) -> u8:
+        if self.at + ahead >= byte_len(self.text):
+            return 0
+        return self.text.byte(self.at + ahead)
+
+    # Moves one byte further, counting the lines.
+    # Needed so that errors can say where they are.
+    method step(&mut self):
+        if self.peek() == 10:
+            self.line += 1
+        self.at += 1
+
+    # Passes over spaces and comments, up to the next useful piece.
+    # Needed because they say nothing about the data.
+    method skip_blank(&mut self):
+        while self.at < byte_len(self.text):
+            const next: u8 = self.peek()
+            if next == 45 and self.peek(1) == 45:
+                while self.at < byte_len(self.text) and self.peek() != 10:
+                    self.step()
+            elif next == 47 and self.peek(1) == 42:
+                while self.at < byte_len(self.text) and not (self.peek() == 42 and self.peek(1) == 47):
+                    self.step()
+                self.at += 2
+            elif next <= 32:
+                self.step()
+            else:
+                return
+
+    # Gives what is between two quotes, a doubled quote standing for one.
+    # Needed for texts, and for names written between quotes.
+    method quoted(&mut self) -> str raises Problem:
+        const quote: u8 = self.peek()
+        const opened: size = self.line
+        mut out: vector[u8] = []
+        self.step()
+        while self.peek() != quote or self.peek(1) == quote:
+            if self.at >= byte_len(self.text):
+                raise Problem(message=f"Ligne {opened} : un texte entre guillemets n'est jamais fermé.")
+            if self.peek() == quote:
+                self.step()
+            out.push(self.peek())
+            self.step()
+        self.step()
+        return str.from_any_bytes(&out)
+
+    # Gives a word or a number.
+    # Needed for keywords, plain names and values.
+    method word(&mut self) -> str:
+        const start: size = self.at
+        self.at += 1
+        while in_word(self.peek()) or (in_exponent(self.peek()) and self.text.byte(start) <= 57 and (self.text.byte(self.at - 1) | 32) == 101):
+            self.at += 1
+        return self.text.byte_slice(start, self.at)

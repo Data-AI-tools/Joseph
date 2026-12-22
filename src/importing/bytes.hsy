@@ -1,0 +1,10 @@
+# Gets a byte, tells if it belongs to a word or a number.
+# Needed to know where a word ends.
+manual fn in_word(byte: u8) -> bool:
+    const letter: u8 = byte | 32
+    return (letter >= 97 and letter <= 122) or (byte >= 48 and byte <= 57) or byte == 95 or byte == 46 or byte >= 128
+
+# Gets a byte, tells if it is the sign of an exponent.
+# Needed to read numbers such as 1e-5 whole.
+manual fn in_exponent(byte: u8) -> bool:
+    return byte == 43 or byte == 45

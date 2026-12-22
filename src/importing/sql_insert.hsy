@@ -1,0 +1,63 @@
+from common.problem import Problem
+from importing.cursor import Cursor
+from importing.sql_content import SqlContent
+from importing.token import Kind
+from tables.table import Table
+
+# Gets the cursor after `INSERT INTO`, adds the rows to their table.
+# Needed to read the data itself.
+manual fn read_insert(cursor: &mut Cursor, content: &mut SqlContent) raises Problem:
+    const name: str = check cursor.name()
+    mut at: size = 0
+    while at < len(content.tables) and content.tables[at].name != name:
+        at += 1
+    if at == len(content.tables):
+        raise cursor.refusal(f"la table « {name} » est remplie avant d'être créée")
+    const places: vector[size] = check read_places(cursor, &content.tables[at])
+    check cursor.expect("VALUES")
+    mut more: bool = True
+    while more:
+        content.tables[at].rows.push(check read_row(cursor, &places, len(content.tables[at].columns)))
+        more = cursor.eat(",")
+
+# Gets the cursor and the table, gives the column that each value goes to.
+# Needed because a statement may name only some columns, in any order.
+priv manual fn read_places(cursor: &mut Cursor, table: &Table) -> vector[size] raises Problem:
+    mut places: vector[size] = []
+    if not cursor.eat("("):
+        for i in range(len(table.columns)):
+            places.push(i)
+        return places
+    mut more: bool = True
+    while more:
+        const at: Optional[size] = table.columns.find(&check cursor.name())
+        if at is None:
+            raise cursor.refusal(f"une colonne n'existe pas dans « {table.name} »")
+        places.push(at)
+        more = cursor.eat(",")
+    check cursor.expect(")")
+    return places
+
+# Gets the cursor at a parenthesis, gives the cells of one row.
+# Needed for each row of a statement.
+priv manual fn read_row(cursor: &mut Cursor, places: &vector[size], width: size) -> vector[str] raises Problem:
+    mut row: vector[str] = []
+    for _ in range(width):
+        row.push("")
+    check cursor.expect("(")
+    for i in range(len(places)):
+        if i > 0:
+            check cursor.expect(",")
+        row[places[i]] = check read_value(cursor)
+    check cursor.expect(")")
+    return row
+
+# Gives the value that comes next, an empty text for NULL.
+# Needed because Maria keeps every cell as text.
+priv manual fn read_value(cursor: &mut Cursor) -> str raises Problem:
+    if cursor.at >= len(cursor.tokens) or cursor.tokens[cursor.at].kind == Kind.Symbol:
+        raise cursor.refusal("une valeur est attendue")
+    const missing: bool = cursor.tokens[cursor.at].kind == Kind.Word and cursor.next_is("NULL")
+    const value: str = "" if missing else cursor.tokens[cursor.at].text.copy()
+    cursor.at += 1
+    return value

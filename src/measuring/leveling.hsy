@@ -1,0 +1,22 @@
+from common.problem import Problem
+from measuring.readings import Readings
+from tables.finding import column_at
+from tables.table import Table
+
+# Gets the readings and a column that sorts rows into groups, divides each by its group's mean.
+# Needed to compare what is alike: a long project with long projects.
+manual fn level_groups(table: &Table, column: &str, kept: &vector[bool], readings: &mut Readings) raises Problem:
+    const c: size = check column_at(table, column)
+    mut totals: dict[str, f64] = dict[str, f64]()
+    mut counts: dict[str, f64] = dict[str, f64]()
+    for r in range(len(table.rows)):
+        const value: Optional[f64] = readings.values[r]
+        if value is not None and kept[r]:
+            const group: str = table.rows[r][c].copy()
+            totals[group.copy()] = value + (totals[group] if group in totals else 0.0)
+            counts[group.copy()] = 1.0 + (counts[group] if group in counts else 0.0)
+    for r in range(len(table.rows)):
+        const value: Optional[f64] = readings.values[r]
+        if value is not None and kept[r]:
+            const mean: f64 = totals[table.rows[r][c]] / counts[table.rows[r][c]]
+            readings.values[r] = None if mean == 0.0 else value / mean

@@ -1,0 +1,43 @@
+from common.problem import Problem
+from chaining.chain import Chain, ChainLink
+from chaining.library import chain_at
+from chaining.weight import Weight
+
+# Gets the chains with the new one among them, refuses it if it cannot be calculated.
+# Needed before saving a chain or using one.
+manual fn check_chain(library: &vector[Chain], name: &str) raises Problem:
+    const at: size = check chain_at(library, name)
+    mut path: vector[str] = []
+    check check_from(library, at, &library[at].profiles, &mut path)
+
+# Gets a chain and the chains that led to it, checks it and all it contains.
+# Needed so that no chain depends on itself, even through others.
+priv manual fn check_from(library: &vector[Chain], at: size, profiles: &str, path: &mut vector[str]) raises Problem:
+    if path.contains(&library[at].name):
+        raise Problem(message=f"La chaîne « {library[at].name} » dépendrait d'elle-même ({" → ".join(path)}).")
+    if library[at].profiles != profiles:
+        raise Problem(message=f"« {library[at].name} » compare {library[at].profiles}, pas {profiles} : elle ne peut pas entrer dans cette chaîne.")
+    path.push(library[at].name.copy())
+    check check_links(&library[at])
+    for link in &library[at].links:
+        if link.chain is not None:
+            const inner: size = check chain_at(library, &link.chain)
+            check check_from(library, inner, profiles, path)
+    path.pop()
+
+# Gets a chain, refuses it if a part is missing, doubled or says two things at once.
+# Needed to explain the mistake with the name of the part.
+priv manual fn check_links(chain: &Chain) raises Problem:
+    mut names: vector[str] = []
+    mut counted: size = 0
+    if chain.name.strip() == "":
+        raise Problem(message="Une chaîne doit porter un nom.")
+    for link in &chain.links:
+        if names.contains(&link.name):
+            raise Problem(message=f"« {chain.name} » contient deux maillons nommés « {link.name} ».")
+        if (link.sign is None) == (link.chain is None):
+            raise Problem(message=f"Le maillon « {link.name} » doit contenir soit un signe, soit une chaîne.")
+        names.push(link.name.copy())
+        counted += 0 if link.weight == Weight.Ignored else 1
+    if counted == 0:
+        raise Problem(message=f"« {chain.name} » n'a aucun maillon qui compte.")
