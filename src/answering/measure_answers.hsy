@@ -1,0 +1,70 @@
+from json import to_text
+from answering.ask import Ask
+from answering.chain_answers import chain_in
+from answering.draft_editing import edited
+from answering.reply import Reply, Row
+from answering.writing import choice, plain_row, reply_with
+from chaining.chain import Chain
+from common.problem import Problem
+from measuring.sign import Sign
+from showing.words import sign_words
+from storing.dataset_reading import open_dataset
+from suggesting.candidates import candidates
+from tables.dataset import Dataset
+from tables.finding import place_in
+from tables.place import Place
+from thinking.fitting import best_first
+from thinking.kind import kind_of, of_kind
+
+# Gets a draft and, as the profile, the first link not settled, asks which measure it
+# uses, or presents the whole chain once no link leaves a choice.
+# Needed because only the expert knows what the columns mean.
+manual fn settle(ask: &Ask) -> Reply raises Problem:
+    const chain: Chain = check chain_in(&ask.value)
+    const signs: vector[Sign] = check signs_for(ask, &chain)
+    for i in range(first_in(&ask.profile, len(chain.links)), len(chain.links)):
+        const now: Optional[Sign] = chain.links[i].sign.copy()
+        if now is not None:
+            const fitting: vector[Sign] = of_kind(&signs, kind_of(&now))
+            if len(fitting) > 1:
+                mut reply: Reply = measures_reply(ask, &chain, i, &fitting, "settle")
+                reply.choices.push(choice("others", "Aucune de celles-ci", "Montrez-moi toutes les mesures.", ask, &f"{i}", &ask.value))
+                return reply
+    return check edited(ask)
+
+# Gets a draft and, as the profile, the position of a link, shows every measure it could use.
+# Needed when none of the measures proposed is of the right kind; the other links wait their turn.
+manual fn answer_measures(ask: &Ask) -> Reply raises Problem:
+    const chain: Chain = check chain_in(&ask.value)
+    const at: size = first_in(&ask.profile, len(chain.links))
+    if at >= len(chain.links):
+        raise Problem(message="Ce signe n'existe plus.")
+    const next: str = "settle" if ask.action == "others" else "edited"
+    return measures_reply(ask, &chain, at, &check signs_for(ask, &chain), &next)
+
+# Gets a draft, gives all the signs the data allow for it.
+# Needed to show what can be chosen.
+priv manual fn signs_for(ask: &Ask, chain: &Chain) -> vector[Sign] raises Problem:
+    const data: Dataset = check open_dataset(ask.dataset.copy())
+    const place: Place = check place_in(&chain.profiles)
+    return candidates(&data, &place)
+
+# Gets a link and signs, gives the answer that lets the person choose one of them.
+# Needed to settle one link at a time.
+priv manual fn measures_reply(ask: &Ask, chain: &Chain, at: size, signs: &vector[Sign], action: &str) -> Reply:
+    mut reply: Reply = reply_with(f"Quelle mesure pour « {chain.links[at].name} » ?")
+    for sign in best_first(signs, &chain.links[at].name):
+        mut changed: Chain = chain.copy()
+        changed.links[at].sign = sign.copy()
+        mut row: Row = plain_row(sign_words(&sign))
+        row.choices.push(choice(action, "Choisir", f"{sign_words(&sign)}", ask, &f"{at + 1}", &to_text(&changed)))
+        reply.rows.push(row)
+    return reply
+
+# Gets a text and a length, gives the position the text writes, or that length if it writes none.
+# Needed because what comes from a page is never trusted.
+priv manual fn first_in(text: &str, count: size) -> size:
+    for i in range(count):
+        if f"{i}" == text:
+            return i
+    return count

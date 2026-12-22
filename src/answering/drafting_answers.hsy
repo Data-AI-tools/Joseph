@@ -1,0 +1,44 @@
+from json import to_text
+from answering.ask import Ask
+from answering.measure_answers import settle
+from answering.reply import Reply
+from answering.writing import reply_with
+from chaining.chain import Chain
+from common.problem import Problem
+from measuring.sign import Sign
+from storing.dataset_reading import open_dataset
+from suggesting.candidates import candidates
+from suggesting.subject import main_subject
+from tables.dataset import Dataset
+from tables.place import Place
+from thinking.drafting import draft
+from thinking.mind import Mind
+from thinking.waking import wake
+
+# Gets a wish, asks how the expert recognizes it.
+# Needed once; the next words typed come back with the wish on the line before.
+manual fn ask_for_signs(ask: &Ask) -> Reply:
+    mut reply: Reply = reply_with("À quoi le reconnaissez-vous ?")
+    reply.note = "Dites-le avec vos mots, un signe après l'autre : trop court, trop fréquent, toujours le même..."
+    mut following: Ask = ask.copy()
+    following.action = "draft"
+    following.value = " ".join(&ask.value.split())
+    reply.following = following
+    return reply
+
+# Gets a wish and a description, starts the chain they make.
+# Needed so that an indicator is born from a conversation; nothing is saved without an agreement.
+manual fn answer_draft(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const data: Dataset = check open_dataset(ask.dataset.copy())
+    const subject: Place = check main_subject(&data)
+    const signs: vector[Sign] = candidates(&data, &subject)
+    const awake: bool = check wake(mind)
+    if not awake or mind.model is None:
+        raise Problem(message="Choisissez d'abord un modèle local dans les Options.")
+    const wish: str = ask.value.split("\n")[0].copy()
+    const described: str = ask.value.byte_slice(byte_len(wish), byte_len(ask.value))
+    const chain: Chain = check draft(&mind.model, &wish, &described, &signs, &subject)
+    mut about: Ask = ask.copy()
+    about.value = to_text(&chain)
+    about.profile = "0"
+    return check settle(&about)

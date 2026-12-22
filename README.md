@@ -4,7 +4,7 @@ Décrivez ce que votre expérience vous a appris, vérifiez-le sur vos cas, appl
 
 Maria importe vos données, combine des indicateurs pondérés, classe les profils, explique chaque score et ajuste les poids sur les cas que vous connaissez. Tout se passe sur votre machine. Elle est écrite en [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
 
-**État :** le moteur, la ligne de commande et la page web locale fonctionnent. Le modèle local n'est pas encore branché : la page répond aux clics, au nom d'un profil et à « qui ressort ? », pas encore à une question libre.
+**État :** le moteur, la ligne de commande, la page web locale et le modèle local fonctionnent. Tout a été essayé sous Linux, pas encore sur un Mac.
 
 ## Construire
 
@@ -19,6 +19,26 @@ maria ouvrir             # http://127.0.0.1:4747/, --port pour en changer
 ```
 
 Importez vos fichiers, ajoutez les deux chaînes d'`exemples/` (la plus petite, `qualite-correction.json`, d'abord), puis suivez les boutons. La page n'est visible que depuis votre ordinateur, ne charge rien d'internet et refuse les demandes venues d'autres sites.
+
+## Choisir un modèle local
+
+Sans modèle, la page répond aux clics, à « Pourquoi » suivi d'un profil et à « Qui ressort ? ». Avec un modèle, elle comprend les questions libres et crée une chaîne à partir de vos phrases.
+
+1. Téléchargez [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2,5 Go, licence Apache 2.0). Il convient à un ordinateur de 8 Go.
+2. Dans la page : Options, « Choisir un modèle », puis ouvrez le dossier où il se trouve.
+3. Le modèle lit ses consignes. C'est long, mais cela n'arrive qu'une fois : le résultat est gardé dans `~/.maria/modele`.
+
+Maria lit aussi d'autres modèles Mistral, Llama et Qwen au format GGUF. Résultats sur 48 phrases en français qui n'ont pas servi à écrire les consignes, avec la même méthode dans llama.cpp :
+
+| Modèle | Taille | Demandes bien triées | Signes bien triés |
+| --- | --- | --- | --- |
+| Qwen3 4B, Q4_K_M | 2,5 Go | 21 sur 27 | 19 sur 21 |
+| Mistral 7B Instruct v0.3, Q4_K_M | 4,4 Go | 21 sur 27 | 17 sur 21 |
+| Qwen2.5 1.5B, Q4_K_M | 1,1 Go | 14 sur 27 | 14 sur 21 |
+
+Quand Maria se trompe de demande, reformulez ou servez-vous des boutons.
+
+Le modèle ne calcule rien et n'écrit rien. Il trie : ce que demande une question, le genre de mesure d'un signe (durée, nombre, note...), et si le signe veut dire « haut » ou « bas ». Le code trouve les noms, propose les mesures que vos données permettent et fait tous les calculs. Vous choisissez la mesure et rien n'est enregistré sans votre accord.
 
 ## En ligne de commande
 
@@ -74,7 +94,7 @@ Une condition a un champ `column`, un `test` (`equal`, `different`, `above`, `be
 hsy test                    # les tests du moteur
 tests/memoire.sh valgrind   # 45 commandes, erreurs comprises, sans aucune fuite
 tests/memoire.sh asan       # la même séance avec AddressSanitizer et UBSan
-tests/page.sh valgrind      # une séance dans la page, demandes fausses comprises (ou asan)
+tests/page.sh valgrind      # une séance dans la page, demandes fausses comprises (ou asan) ; demande python3
 ```
 
 Ajoutez un fichier `.sql` à `tests/memoire.sh` pour rejouer les exemples sur de vraies tailles.

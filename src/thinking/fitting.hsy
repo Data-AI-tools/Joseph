@@ -1,0 +1,30 @@
+from measuring.sign import Sign
+from showing.words import sign_words
+
+# How many letters two words must share at their start to be seen as the same.
+comptime ROOT: size = 4
+
+# Gets signs and a phrase, gives the signs that share the most words with it first.
+# Needed so that « examen » brings up what comes from `exam_attempts`.
+manual fn best_first(signs: &vector[Sign], phrase: &str) -> vector[Sign]:
+    mut ordered: vector[Sign] = []
+    mut most: size = 0
+    for sign in signs:
+        const count: size = shared(sign, phrase)
+        if count > most:
+            most = count
+    for back in range(most + 1):
+        for sign in signs:
+            if shared(sign, phrase) == most - back:
+                ordered.push(sign.copy())
+    return ordered
+
+# Gets a sign and a phrase, gives how many words of the phrase start like a word of the sign.
+# Needed to order the signs.
+priv manual fn shared(sign: &Sign, phrase: &str) -> size:
+    const words: str = " " + sign_words(sign).lower().replace("(", " ").replace("_", " ")
+    mut count: size = 0
+    for word in phrase.lower().replace("'", " ").split():
+        if len(word) >= ROOT and f" {word[:ROOT]}" in words:
+            count += 1
+    return count

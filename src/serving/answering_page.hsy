@@ -34,9 +34,8 @@ priv manual fn send_reply(conn: &File, request: &Request, office: &Office) raise
     mut text: str = ""
     try:
         const ask: Ask = check json.parse[Ask](&request.body)
-        with office.turn as turn:
-            turn += 1
-            text = json.to_text(&reply_to(&ask))
+        with office.turn as mind:
+            text = json.to_text(&reply_to(&ask, mind))
     except JsonError as e:
         check send(conn, "400 Bad Request", "text/plain", &e.reason)
         return
@@ -47,8 +46,7 @@ priv manual fn send_reply(conn: &File, request: &Request, office: &Office) raise
 priv manual fn send_home(conn: &File, office: &Office) raises IoError:
     mut text: str = ""
     try:
-        with office.turn as turn:
-            turn += 1
+        with office.turn as _mind:
             text = json.to_text(&check home_content())
     except Problem as e:
         check send(conn, "500 Internal Server Error", "text/plain", &e.message)

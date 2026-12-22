@@ -1,0 +1,65 @@
+import fs
+import os
+from io import IoError
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import choice, plain_row, reply_with
+from common.problem import Problem
+from storing.options_file import Options, load_options
+from thinking.mind import Mind
+from thinking.waking import choose_model
+
+# Gets the subject, tells which model is chosen and offers to choose another.
+# Needed for the options.
+manual fn answer_options(ask: &Ask) -> Reply raises Problem:
+    const options: Options = check load_options()
+    const chosen: str = f"Le modèle local est {options.model}." if options.model is not None else "Aucun modèle local n'est choisi."
+    mut reply: Reply = reply_with(chosen)
+    reply.note = "Maria lit les modèles Mistral, Llama et Qwen au format GGUF. Le modèle reste sur votre ordinateur, et vos conversations aussi."
+    const user: Optional[str] = os.env("HOME")
+    const start: str = user if user is not None else "/"
+    reply.choices.push(choice("browse", "Choisir un modèle", "Je choisis un modèle.", ask, "", &start))
+    return reply
+
+# Gets a folder, shows the folders and the models it holds.
+# Needed because a web page cannot say where a chosen file is.
+manual fn answer_browse(ask: &Ask) -> Reply raises Problem:
+    mut reply: Reply = reply_with(f"Dossier {ask.value}")
+    if fs.parent(&ask.value) != ask.value:
+        reply.choices.push(choice("browse", "Dossier parent", "Je remonte d'un dossier.", ask, "", &fs.parent(&ask.value)))
+    try:
+        mut paths: vector[str] = check fs.list_dir(&ask.value)
+        paths.sort()
+        for path in &paths:
+            const row: Optional[Row] = entry_row(ask, path)
+            if row is not None:
+                reply.rows.push(row)
+    except IoError as e:
+        raise Problem(message=f"Impossible de lire « {ask.value} » : {e.reason}.")
+    if len(reply.rows) == 0:
+        reply.note = "Aucun modèle .gguf ni dossier ici."
+    return reply
+
+# Gets a path, gives its line if it is a folder or a model.
+# Needed to show only what helps to find a model.
+priv manual fn entry_row(ask: &Ask, path: &str) -> Optional[Row]:
+    const name: str = fs.name(path)
+    if name.starts_with("."):
+        return None
+    if fs.kind(path, fs.Kind.Dir):
+        mut folder: Row = plain_row(f"{name}/")
+        folder.choices.push(choice("browse", "Ouvrir", f"J'ouvre {name}.", ask, "", path))
+        return folder
+    if not fs.extension(&name.lower(), "gguf"):
+        return None
+    mut file: Row = plain_row(name.copy())
+    file.choices.push(choice("choose_model", "Utiliser ce modèle", f"J'utilise {name}.", ask, "", path))
+    return file
+
+# Gets the path of a model, checks it and remembers it.
+# Needed once somebody has found their model.
+manual fn answer_choose(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    check choose_model(mind, &ask.value)
+    mut reply: Reply = reply_with(f"Le modèle {fs.name(&ask.value)} est prêt.")
+    reply.note = "Posez une question, ou décrivez ce que vous voulez repérer."
+    return reply

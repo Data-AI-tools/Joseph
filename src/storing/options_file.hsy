@@ -1,0 +1,23 @@
+import fs
+import json
+from common.files import read_json, write_text
+from common.problem import Problem
+from storing.places import home_file
+
+# What the person chose once and for all: the file of the local model.
+manual struct Options:
+    model: Optional[str] = None
+
+# Gives the options saved, or empty ones.
+# Needed to find the model again next time.
+manual fn load_options() -> Options raises Problem:
+    const path: str = check home_file("options.json")
+    if not fs.exists(&path):
+        return Options()
+    return check read_json[Options](&path)
+
+# Gets the options, saves them.
+# Needed after each choice.
+manual fn save_options(options: &Options) raises Problem:
+    const path: str = check home_file("options.json")
+    check write_text(&path, &json.to_text(options, indent=2))

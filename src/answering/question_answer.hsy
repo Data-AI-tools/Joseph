@@ -1,26 +1,77 @@
 from answering.ask import Ask
-from answering.profile_answers import answer_rank, answer_why
+from answering.chain_answers import describe_chain
+from answering.drafting_answers import ask_for_signs
+from answering.helping import not_understood, without_model
+from answering.learning_answers import answer_calibrate, answer_suggest
+from answering.naming import chain_named, profile_named
+from answering.profile_answers import answer_hesitate, answer_rank, answer_why
 from answering.reply import Reply
-from answering.writing import chain_choices, reply_with
-from commands.bench import Bench
-from commands.opening import open_bench
+from answering.writing import choice, judging_choices, reply_with
+from chaining.chain import Chain
+from chaining.library import chain_position
 from common.problem import Problem
+from storing.library_file import load_chains
+from thinking.aim import Aim
+from thinking.mind import Mind
+from thinking.understanding import understand
+from thinking.waking import wake
 
-# Gets a question typed by hand, answers it when it names a profile or asks for the ranking.
-# Needed until the local model can read any question.
-manual fn answer_question(ask: &Ask) -> Reply raises Problem:
-    if ask.chain == "":
-        return reply_with("Choisissez d'abord une chaîne à gauche, ou importez-en une.")
-    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
-    mut about: Ask = ask.copy()
-    for word in ask.value.replace("?", " ").replace(",", " ").split():
-        if word in bench.profiles.positions:
-            about.profile = word.copy()
-            return check answer_why(&about)
-    const plain: str = ask.value.lower()
-    if "qui" in plain or "class" in plain:
+# Gets a question typed by hand, answers it, with the help of the model if it is not obvious.
+# Needed because people do not speak in commands.
+manual fn answer_question(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    const about: Ask = check subject_of(ask)
+    const low: str = ask.value.lower()
+    if about.chain != "" and about.profile != "" and ("pourquoi" in low or "expli" in low or "score" in low):
+        return check answer_why(&about)
+    if about.chain != "" and low.replace("?", "").strip() == "qui ressort":
         return check answer_rank(&about)
-    mut reply: Reply = reply_with("Je ne sais pas encore lire cette question : le modèle local n'est pas branché.")
-    reply.note = f"Je comprends le nom d'un profil, ou « qui ressort ? », pour la chaîne « {bench.scored.name} »."
-    reply.choices = chain_choices(ask)
+    const awake: bool = check wake(mind)
+    if not awake or mind.model is None:
+        return without_model(ask)
+    const aim: Aim = check understand(&mind.model, &ask.value)
+    if about.profile != "":
+        return which_opinion(&about) if aim == Aim.Judge else check answer_why(&about)
+    if aim == Aim.NewIndicator or (about.chain == "" and aim == Aim.Rank):
+        return ask_for_signs(ask)
+    if about.chain == "" or aim == Aim.Other or aim == Aim.Why:
+        return not_understood(&about)
+    return check follow(&about, aim)
+
+# Gets a question, gives what it is about: the chain and the profile it names.
+# Needed because names are found by the code, never by the model.
+priv manual fn subject_of(ask: &Ask) -> Ask raises Problem:
+    const chains: vector[Chain] = check load_chains()
+    mut about: Ask = ask.copy()
+    const named: Optional[str] = chain_named(&ask.value, &chains)
+    if named is not None:
+        about.chain = named
+    const at: Optional[size] = chain_position(&chains, &about.chain)
+    if at is None:
+        about.chain = ""
+    elif about.dataset != "":
+        const profile: Optional[str] = check profile_named(&ask.value, &chains[at], &about.dataset)
+        if profile is not None:
+            about.profile = profile
+    return about
+
+# Gets a request and what it aims at, gives the answer the code calculates.
+# Needed because the model never answers by itself.
+priv manual fn follow(about: &Ask, aim: Aim) -> Reply raises Problem:
+    if aim == Aim.Describe:
+        return check describe_chain(about)
+    if aim == Aim.Judge:
+        return check answer_hesitate(about)
+    if aim == Aim.Calibrate:
+        return check answer_calibrate(about)
+    if aim == Aim.NewSigns:
+        return check answer_suggest(about)
+    mut reply: Reply = check answer_rank(about)
+    reply.choices.push(choice("wish", "Je cherche autre chose", "Je veux créer un nouvel indicateur.", about, "", &about.value))
+    return reply
+
+# Gets a profile, asks for an opinion about it.
+# Needed because an opinion is never guessed from a sentence.
+priv manual fn which_opinion(about: &Ask) -> Reply:
+    mut reply: Reply = reply_with(f"Selon vous, {about.profile} est-il un cas de « {about.chain} » ?")
+    reply.choices = judging_choices(about, &about.profile)
     return reply

@@ -1,0 +1,6 @@
+from ai.llm import Model
+
+# The local model once loaded, and the file it comes from; none until one is chosen.
+manual struct Mind:
+    path: str
+    model: Optional[Model]

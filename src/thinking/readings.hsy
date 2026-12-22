@@ -1,0 +1,62 @@
+import fs
+from ai import llm
+from ai.llm import LlmError, Model, State
+from io import IoError
+from common.files import need_folder
+from common.problem import Problem
+from storing.places import home_file
+
+# Gets a name and a text, gives the model having read this text.
+# Needed because reading is slow: it is done once and kept on the disk.
+manual fn state_after(model: &Model, name: &str, text: &str) -> State raises Problem | LlmError:
+    const folder: str = check readings_folder()
+    const path: str = fs.join(&folder, f"{name}-{mark_of(text)}.etat")
+    const kept: Optional[State] = kept_state(model, &path)
+    if kept is not None:
+        return kept
+    mut state: State = llm.state(model)
+    check llm.step(model, &mut state, &llm.encode(model, text), temperature=0.0)
+    try:
+        check llm.save_state(model, &state, &path)
+    except IoError as _:
+        pass
+    return state
+
+# Removes all that a model has read.
+# Needed when the model changes, since these files are big and of no use to another.
+manual fn forget_readings() raises Problem:
+    const folder: str = check readings_folder()
+    try:
+        for path in check fs.list_dir(&folder):
+            if path.ends_with(".etat"):
+                check fs.remove(&path)
+    except IoError as e:
+        raise Problem(message=f"Impossible de vider « {folder} » : {e.reason}.")
+
+# Gives the folder where what a model has read is kept, after creating it.
+# Needed before reading or writing there.
+priv manual fn readings_folder() -> str raises Problem:
+    const folder: str = check home_file("modele")
+    check need_folder(&folder)
+    return folder
+
+# Gets a path, gives what the model had read, unless there is nothing or it is for another model.
+# Needed to start again where the model was.
+priv manual fn kept_state(model: &Model, path: &str) -> Optional[State]:
+    if not fs.exists(path):
+        return None
+    try:
+        const state: State = check llm.load_state(model, path)
+        return state
+    except LlmError as _:
+        return None
+    except IoError as _:
+        return None
+
+# Gets a text, gives a number that changes with it.
+# Needed so that new rules never use what was read for the old ones.
+priv manual fn mark_of(text: &str) -> u64:
+    mut mark: u64 = 7
+    for b in text.bytes():
+        mark = (mark * 31 + u64(b)) % 1000000007
+    return mark

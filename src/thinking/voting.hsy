@@ -1,0 +1,43 @@
+from ai import llm
+from ai.llm import LlmError, Message, Model, Role, State
+
+# Gets a text for the model, gives what comes before and after `@@@` once it is
+# written the way the model expects a conversation.
+# Needed to read what never changes only once; a model that thinks first is told it has done so.
+manual fn halves_of(model: &Model, text: &str) -> (str, str) raises LlmError:
+    mut messages: vector[Message] = []
+    messages.push(Message(role=Role.User, text=text.copy()))
+    const whole: str = check llm.chat_text(model, &messages)
+    const at: size = byte_len(whole.split("@@@")[0])
+    mut after: str = whole.byte_slice(at + 3, byte_len(whole))
+    if len(tokens_after(model, "<think>")) == 1:
+        after += "<think>\n\n</think>\n\n"
+    return (whole.byte_slice(0, at), after)
+
+# Gets a text, gives its tokens without the one that starts a conversation.
+# Needed for what follows a text already read.
+manual fn tokens_after(model: &Model, text: &str) -> vector[u32]:
+    const start: size = llm.count_tokens(model, "")
+    return llm.encode(model, text)[start:]
+
+# Gets what the model has read, gives the position of the word it would most likely answer.
+# Needed so that the model can only choose, never invent.
+manual fn likeliest(model: &Model, state: &State, words: &vector[str]) -> size:
+    const scores: vector[f32] = llm.logits(state)
+    mut best: size = 0
+    mut most: Optional[f32] = None
+    for i in range(len(words)):
+        const score: f32 = scores[size(first_token(model, &words[i]))]
+        if most is None or score > most:
+            most = score
+            best = i
+    return best
+
+# Gets a word, gives the first of its tokens that is not a space.
+# Needed because one token is enough to recognize an answer.
+priv manual fn first_token(model: &Model, word: &str) -> u32:
+    const tokens: vector[u32] = tokens_after(model, word)
+    for token in &tokens:
+        if str.from_any_bytes(&llm.piece(model, token)).strip() != "":
+            return token
+    return tokens[0]

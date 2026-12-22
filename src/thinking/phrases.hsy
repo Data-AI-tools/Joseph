@@ -1,0 +1,43 @@
+from chaining.weight import Weight
+
+# Gets a description, gives the signs it lists, one by one.
+# Needed because a small model reads one idea at a time.
+manual fn phrases_of(text: &str) -> vector[str]:
+    mut plain: str = text.replace("\n", ",").replace(";", ",").replace(". ", ",").replace(" et ", ",").replace(" mais ", ",").replace(" ou ", ",")
+    if plain.ends_with("."):
+        plain = plain.byte_slice(0, byte_len(plain) - 1)
+    mut phrases: vector[str] = []
+    for part in plain.split(","):
+        const phrase: str = part.strip()
+        if len(phrase) > 2:
+            phrases.push(phrase)
+    return phrases
+
+# Gets a described sign, gives how much it counts according to the words used.
+# Needed because an expert insists on what matters the most.
+manual fn weight_in(phrase: &str) -> Weight:
+    const low: str = phrase.lower()
+    for word in ["surtout", "avant tout", "principalement", "très important", "essentiel"]:
+        if word in low:
+            return Weight.Strong
+    for word in ["un peu", "parfois", "éventuellement", "secondaire", "peut-être"]:
+        if word in low:
+            return Weight.Weak
+    return Weight.Normal
+
+# Gets a wish such as « Je veux repérer les retards », gives the name of what is looked for.
+# Needed to name a chain with the words of the expert.
+manual fn name_in(wish: &str) -> str:
+    mut name: str = wish.replace("?", " ").replace("\n", " ").strip()
+    const low: str = name.lower()
+    if byte_len(low) != byte_len(name):
+        name = low.copy()
+    for verb in ["repérer ", "détecter ", "mesurer ", "trouver ", "identifier ", "trouve-moi ", "un indicateur pour ", "un indicateur sur ", "je cherche ", "nouvel indicateur : "]:
+        if verb in low:
+            name = name.byte_slice(byte_len(low.split(&verb)[0]) + byte_len(verb), byte_len(name))
+            break
+    name = " ".join(&name.split())
+    if name.ends_with("."):
+        name = name[:len(name) - 1]
+    name = name[:60].strip() if len(name) > 60 else name
+    return name[:1].upper() + name[1:]

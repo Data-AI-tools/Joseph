@@ -1,0 +1,53 @@
+from measuring.sign import Measure, Sign
+
+# What a sign is about, in the order of the words of `kind_prompt`.
+managed enum Kind:
+    Duration
+    Count
+    Same
+    Exchange
+    Variety
+    Amount
+    State
+
+# Gets a sign, gives its kind.
+# Needed to only show the model the signs that suit a description.
+manual fn kind_of(sign: &Sign) -> Kind:
+    if sign.until is not None:
+        return Kind.Duration
+    match sign.measure:
+        case Measure.Count:
+            return Kind.Count
+        case Measure.Concentration:
+            return Kind.Same
+        case Measure.Reciprocity:
+            return Kind.Exchange
+        case Measure.Distinct:
+            return Kind.Variety
+        case Measure.Share:
+            return Kind.State
+        case _:
+            return Kind.Amount
+
+# Gets signs and a kind, gives the signs of that kind; how many times and how many
+# different ones go together, since people say « beaucoup » for both.
+# Needed because a short list is read faster and better than a long one.
+manual fn of_kind(signs: &vector[Sign], kind: Kind) -> vector[Sign]:
+    const amount: bool = kind == Kind.Count or kind == Kind.Variety
+    mut kept: vector[Sign] = []
+    for sign in signs:
+        const own: Kind = kind_of(sign)
+        if own == kind or (amount and (own == Kind.Count or own == Kind.Variety)):
+            kept.push(sign.copy())
+    return kept
+
+# Gets a kind, tells how to name what it measures.
+# Needed to ask the model whether it should be high or low.
+manual fn kind_words(kind: Kind) -> str:
+    if kind == Kind.Duration:
+        return "durée"
+    if kind == Kind.Count:
+        return "nombre de fois"
+    if kind == Kind.Variety:
+        return "nombre de personnes différentes"
+    return "valeur moyenne"

@@ -1,0 +1,33 @@
+from answering.ask import Ask
+from answering.drafting_answers import answer_draft, ask_for_signs
+from answering.draft_editing import edited
+from answering.measure_answers import answer_measures, settle
+from answering.option_answers import answer_browse, answer_choose, answer_options
+from answering.question_answer import answer_question
+from answering.reply import Reply
+from answering.writing import reply_with
+from common.problem import Problem
+from thinking.mind import Mind
+
+# Gets a request about the model, or one that needs it, gives the answer.
+# Needed to keep each subject apart.
+manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+    if ask.action == "cancel":
+        return reply_with("Rien n'a été changé.")
+    if ask.action == "options":
+        return check answer_options(ask)
+    if ask.action == "browse":
+        return check answer_browse(ask)
+    if ask.action == "choose_model":
+        return check answer_choose(ask, mind)
+    if ask.action == "draft":
+        return check answer_draft(ask, mind)
+    if ask.action == "wish":
+        return ask_for_signs(ask)
+    if ask.action == "edited":
+        return check edited(ask)
+    if ask.action == "settle":
+        return check settle(ask)
+    if ask.action == "measures" or ask.action == "others":
+        return check answer_measures(ask)
+    return check answer_question(ask, mind)

@@ -59,7 +59,7 @@ manual fn save_chain(ask: &Ask) -> Reply raises Problem:
 
 # Gets a text, gives the chain written in it.
 # Needed to say in French what is wrong with a file.
-priv manual fn chain_in(text: &str) -> Chain raises Problem:
+manual fn chain_in(text: &str) -> Chain raises Problem:
     try:
         return check json.parse[Chain](text)
     except JsonError as e:

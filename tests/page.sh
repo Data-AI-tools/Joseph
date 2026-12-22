@@ -23,7 +23,7 @@ fi
 $RUN ouvrir --sans-navigateur --port $PORT >"$WORK/out" 2>&1 &
 SERVER=$!
 
-web() { curl -s --noproxy '*' --max-time 40 -H 'X-Maria: 1' "$@"; }
+web() { curl -s --noproxy '*' --max-time 900 -H 'X-Maria: 1' "$@"; }
 for _ in $(seq 50); do web "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.2; done
 
 # Le texte attendu dans la réponse, puis ce que la page demande.
@@ -57,6 +57,32 @@ says "séparent vos 7" "$(ask suggest Facile ecole "" "")"
 says "au rang" "$(ask question Facile ecole "" "Pourquoi ana ?")"
 says "classés" "$(ask question Facile ecole "" "Qui ressort ?")"
 says "modèle local" "$(ask question Facile ecole "" "Bonjour")"
+
+# Le modèle : ce petit modèle de test répond n'importe quoi, seul le chemin compte.
+MODEL=$WORK/petit-modele.gguf
+python3 -I tests/petit_modele.py "$MODEL" || FAILED=$((FAILED + 1))
+says "Aucun modèle local" "$(ask options "" "" "" "")"
+says "petit-modele.gguf" "$(ask browse "" "" "" "$WORK")"
+says "Impossible de lire" "$(ask browse "" "" "" "$PWD/nulle-part")"
+says "n'existe pas" "$(ask choose_model "" "" "" "$PWD/$D/absent.gguf")"
+says "Ce modèle ne" "$(ask choose_model "" "" "" "$PWD/$D/facile.json")"
+says "Choisissez d'abord" "$(ask draft "" ecole "" "Les retards")"
+says "est prêt" "$(ask choose_model "" "" "" "$MODEL")"
+says "est prêt" "$(ask choose_model "" "" "" "$MODEL")"
+says "Le modèle local est" "$(ask options "" "" "" "")"
+says "" "$(ask question Facile ecole "" "Quels élèves sortent du lot ?")"
+says "" "$(ask question Facile ecole "" "$(printf 'mot %.0s' $(seq 500))")"
+says "" "$(ask question "" ecole "" "Bonjour")"
+says "le reconnaissez-vous" "$(ask wish "" ecole "" "Je veux repérer les juges trop gentils")"
+says "aucun signe" "$(ask draft "" ecole "" "Je veux repérer les juges trop gentils")"
+says "" "$(ask draft "" ecole "" "$(printf 'Je veux repérer les juges trop gentils\nles notes sont hautes, surtout trop court')")"
+DRAFT=$(cat $D/brouillon.json)
+says "Quelle mesure pour « dans la classe A »" "$(ask settle "" ecole 0 "$DRAFT")"
+says "Cette chaîne vous convient-elle" "$(ask settle "" ecole 1 "$DRAFT")"
+says "Autre sens" "$(ask edited "" ecole "" "$DRAFT")"
+says "Quelle mesure pour « trop court »" "$(ask measures "" ecole 1 "$DRAFT")"
+says '"settle"' "$(ask others "" ecole 0 "$DRAFT")"
+says "n'existe plus" "$(ask measures "" ecole 7 "$DRAFT")"
 says "missing" '{"action":"rank"}'
 says "" "pas du JSON"
 says "Rien n'a été changé" "$(ask cancel "" "" "" "")"

@@ -1,0 +1,24 @@
+# One way of sorting texts: what the model is told, once, and the words it may answer with.
+manual struct Prompt:
+    name: str
+    rules: str
+    words: vector[str]
+
+comptime AIM_RULES: str = "Tu tries les demandes faites à un outil qui classe des personnes grâce à des indicateurs. Réponds par un seul mot de cette liste.\nclassement : montrer le classement, qui ressort, une liste de personnes\nscore : expliquer le score ou le rang d'une personne nommée\ndescription : décrire un indicateur qui existe déjà : ce qu'il contient, regarde ou mesure\navis : donner un avis, trancher des cas douteux, dire vrai ou faux\npoids : régler, ajuster, calibrer, améliorer les poids\nsignes : ajouter ou chercher d'autres signes pour un indicateur\nnouveau : créer un nouvel indicateur, repérer ou mesurer un comportement nouveau\nautre : bavardage, politesse, sujet sans rapport avec l'outil\n\nExemples :\nQui faut-il surveiller ? = classement\nMontre-moi les dix premiers = classement\nPourquoi Paul est-il si haut ? = score\nQu'est-ce qui fait baisser client12 ? = score\nComment est calculé cet indicateur ? = description\nQue regarde la chaîne Départ probable ? = description\nQu'est-ce que tu vérifies pour les retards ? = description\nMarie est une fraudeuse, c'est certain = avis\nFais-moi trancher les cas limites = avis\nLes poids sont mal réglés = poids\nTiens compte de mes avis pour corriger = poids\nQue pourrait-on regarder d'autre ? = signes\nAs-tu des idées de signes en plus ? = signes\nJe voudrais trouver les clients qui vont partir = nouveau\nJ'ai envie de mesurer la fidélité des clients = nouveau\nFais un indicateur sur les retards = nouveau\nBonjour, ça va ? = autre\nQuelle heure est-il à Tokyo ? = autre\nQui a gagné le match ? = autre\n\nDemande : "
+comptime KIND_RULES: str = "Un expert décrit un signe qu'il a remarqué. Quel genre de mesure est-ce ? Réponds par un seul mot de cette liste.\ndurée : durée : rapide, court, vite fait, lent, long\nnombre : nombre de fois : souvent, beaucoup, rarement, nombreux, peu\nmême : toujours la même personne, un partenaire habituel\néchange : dans les deux sens : l'un l'autre, entre eux, mutuellement, je te rends ce que tu m'as donné\nvariété : beaucoup ou peu de personnes différentes\nvaleur : note, montant, prix, résultat : haut ou bas\nétat : mention, état, étiquette, catégorie : marqué, signalé, annulé, absent\n\nExemples :\nles appels durent trop longtemps = durée\nle dossier est vite traité = durée\nils viennent très souvent = nombre\nil passe beaucoup de commandes = nombre\nle nombre de retards est élevé = nombre\nil appelle rarement = nombre\nil achète toujours chez le même vendeur = même\nil passe par son vendeur habituel = même\nils se font des cadeaux mutuellement = échange\ntu m'invites, je t'invite = échange\nil connaît énormément de monde = variété\ntrès peu de vendeurs différents s'occupent de lui = variété\nle prix est anormalement élevé = valeur\nses résultats sont mauvais = valeur\nla commande est marquée annulée = état\nil y a une étiquette fragile = état\nle dossier est signalé en erreur = état\n\nSigne : "
+comptime WAY_RULES: str = "Un expert cherche des personnes à surveiller. Il décrit un signe. Une personne concernée a-t-elle une valeur plus haute ou plus basse que les autres pour la mesure ? Réponds par un seul mot : haute ou basse.\n\nSigne : il paie toujours en retard. Mesure : durée. = haute\nSigne : le dossier est traité trop vite. Mesure : durée. = basse\nSigne : il appelle rarement. Mesure : nombre de fois. = basse\nSigne : il voit énormément de monde. Mesure : nombre de personnes différentes. = haute\n\nSigne : "
+
+# Gives the way to find what a question asks for.
+# Needed because people do not speak in commands.
+manual fn aim_prompt() -> Prompt:
+    return Prompt(name="demandes", rules=AIM_RULES.copy(), words=["classement", "score", "description", "avis", "poids", "signes", "nouveau", "autre"])
+
+# Gives the way to find what kind of measure a described sign needs.
+# Needed to turn a description into signs.
+manual fn kind_prompt() -> Prompt:
+    return Prompt(name="mesures", rules=KIND_RULES.copy(), words=["durée", "nombre", "même", "échange", "variété", "valeur", "état"])
+
+# Gives the way to find if a described sign means a high or a low value.
+# Needed to know which way a link pushes.
+manual fn way_prompt() -> Prompt:
+    return Prompt(name="sens", rules=WAY_RULES.copy(), words=["haute", "basse"])

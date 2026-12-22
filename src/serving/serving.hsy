@@ -6,6 +6,7 @@ from serving.answering_page import answer_page
 from serving.office import Office
 from serving.receiving import receive
 from serving.request import Request
+from thinking.waking import asleep
 from thread import atomic, mutex, scope
 
 # How many requests can be waited for at once; browsers open connections in advance.
@@ -24,7 +25,7 @@ manual fn listen_on(port: i32) -> Listener raises Problem:
 # Gets what listens, answers the page until somebody closes Maria.
 # Needed as long as the page is open.
 manual fn serve(listener: &Listener, port: i32):
-    const office: Office = Office(door=mutex(0), turn=mutex(0), open=atomic(True), port=port)
+    const office: Office = Office(door=mutex(0), turn=mutex(asleep()), open=atomic(True), port=port)
     with scope() as s:
         for _ in range(READERS):
             s.spawn(wait_and_answer, listener, &office)

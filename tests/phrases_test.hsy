@@ -1,0 +1,52 @@
+from testing import equal, expect
+from chaining.chain import Chain
+from chaining.weight import Weight
+from answering.naming import chain_named
+from measuring.sign import Measure, Sign
+from thinking.fitting import best_first
+from thinking.kind import Kind, kind_of, of_kind
+from thinking.phrases import name_in, phrases_of, weight_in
+
+# Gives three signs of two kinds.
+# Needed by several checks.
+managed fn some_signs() -> vector[Sign]:
+    start = "debut"
+    end = "fin"
+    return [Sign(table="visites", link="qui", measure=Measure.Mean, column=start, until=end), Sign(table="exam_essais", link="qui", measure=Measure.Mean, column=start, until=end), Sign(table="visites", link="qui", measure=Measure.Count)]
+
+# Checks that a description is cut into signs, and that the words tell the weights.
+# Needed because a small model reads one idea at a time.
+@test
+managed fn phrases():
+    equal(phrases_of("trop court, surtout toujours le même et un peu cher."), ["trop court", "surtout toujours le même", "un peu cher"])
+    equal(len(phrases_of(" , ; \n")), 0)
+    equal(weight_in("Surtout toujours le même"), Weight.Strong)
+    equal(weight_in("un peu cher"), Weight.Weak)
+    equal(weight_in("trop court"), Weight.Normal)
+
+# Checks that a wish gives a name with the words of the expert.
+# Needed because nobody types a name.
+@test
+managed fn names():
+    equal(name_in("Je veux repérer les élèves de Zoé qui trichent ?"), "Les élèves de Zoé qui trichent")
+    equal(name_in("les retards."), "Les retards")
+    expect(len(name_in("mesurer " + " ".join(["très" for _ in range(40)]))) <= 60)
+
+# Checks that signs are kept by kind, the closest to the phrase first.
+# Needed to show few measures, in a useful order.
+@test
+managed fn measures():
+    signs = some_signs()
+    equal(kind_of(signs[2]), Kind.Count)
+    times = of_kind(signs, Kind.Duration)
+    equal(len(times), 2)
+    equal(best_first(times, "l'examen est trop court")[0].table, "exam_essais")
+    equal(best_first(times, "trop court")[0].table, "visites")
+
+# Checks that a question finds the chain it names, the longest name first.
+# Needed because a question can be about another chain than the one shown.
+@test
+managed fn chains():
+    known = [Chain(name="Retard", profiles="a.b", links=[]), Chain(name="Retard grave", profiles="a.b", links=[])]
+    equal(f"{chain_named("Que contient « retard grave » ?", known)}", "'Retard grave'")
+    expect(chain_named("Bonjour", known) is None)

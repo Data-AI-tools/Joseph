@@ -1,0 +1,10 @@
+# What a question asks for, in the order of the words of `aim_prompt`.
+managed enum Aim:
+    Rank
+    Why
+    Describe
+    Judge
+    Calibrate
+    NewSigns
+    NewIndicator
+    Other

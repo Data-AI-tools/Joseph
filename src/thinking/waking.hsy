@@ -1,0 +1,54 @@
+import fs
+from ai import llm
+from ai.llm import LlmError, Model
+from io import IoError
+from common.problem import Problem
+from storing.options_file import Options, load_options, save_options
+from thinking.mind import Mind
+from thinking.prompt import aim_prompt, kind_prompt, way_prompt
+from thinking.readings import forget_readings
+from thinking.sorting import learn
+
+# How much text the model can keep in view, in pieces of words.
+comptime VIEW: size = 1536
+
+# Gives a mind without a model.
+# Needed when Maria starts; the model is only loaded when a question needs it.
+manual fn asleep() -> Mind:
+    return Mind(path="", model=None)
+
+# Gets the mind, loads the chosen model unless it is there already, tells if there is one.
+# Needed before asking anything to the model.
+manual fn wake(mind: &mut Mind) -> bool raises Problem:
+    const options: Options = check load_options()
+    if options.model is None:
+        return False
+    if mind.model is None or mind.path != options.model:
+        mind.model = None
+        mind.model = check model_in(&options.model)
+        mind.path = options.model.copy()
+    return True
+
+# Gets the path of a model, makes it read its instructions and remembers it.
+# Needed when somebody chooses their model, so that the long wait comes only once.
+manual fn choose_model(mind: &mut Mind, path: &str) raises Problem:
+    const model: Model = check model_in(path)
+    check forget_readings()
+    for prompt in [aim_prompt(), kind_prompt(), way_prompt()]:
+        check learn(&model, &prompt)
+    mind.model = model
+    mind.path = path.copy()
+    check save_options(&Options(model=path.copy()))
+
+# Gets the path of a file or a folder, gives the model it holds.
+# Needed to say in French why a model does not suit.
+priv manual fn model_in(path: &str) -> Model raises Problem:
+    if not fs.exists(path):
+        raise Problem(message=f"Le modèle « {path} » n'existe pas ou plus.")
+    try:
+        const model: Model = check llm.load(path, context=VIEW)
+        return model
+    except LlmError as e:
+        raise Problem(message=f"Ce modèle ne convient pas : {e.reason}. Maria lit les modèles Mistral, Llama et Qwen au format GGUF.")
+    except IoError as e:
+        raise Problem(message=f"Ce modèle ne peut pas être lu : {e.reason}.")
