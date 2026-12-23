@@ -37,14 +37,13 @@ manual fn suggest(data: &Dataset, profiles: &Profiles, answers: &vector[Optional
 # Gets a sign and the known cases, gives how often the sign puts a true case above a false one.
 # Needed to compare signs with one another.
 priv manual fn separation(data: &Dataset, profiles: &Profiles, answers: &vector[Optional[Answer]], sign: &Sign) -> f64 raises Problem:
-    const link: ChainLink = ChainLink(name="trial", weight=Weight.Normal, direction=Direction.Up, sign=sign.copy(), chain=None)
+    const link: ChainLink = ChainLink(name="trial", weight=Weight.Normal, direction=Direction.Up, sign=sign.copy())
     const alone: Chain = Chain(name="trial", profiles="", links=[link])
-    const name: str = "trial"
-    const scored: ScoredChain = check score_chain(data, &[alone], &name, profiles)
+    const scored: ScoredChain = check score_chain(data, &[alone], "trial", profiles)
     const examples: Examples = examples_of(&scored, answers)
     return link_alone(&examples, 0)
 
 # Gets a suggestion and the place of the profiles, gives the link that would bring it into a chain.
 # Needed once the expert keeps it; its weight starts at normal.
 manual fn suggested_link(found: &Suggestion, profiles: &str) -> ChainLink:
-    return ChainLink(name=measured_words(&found.sign, profiles), weight=Weight.Normal, direction=found.direction, sign=found.sign.copy(), chain=None)
+    return ChainLink(name=measured_words(&found.sign, profiles), weight=Weight.Normal, direction=found.direction, sign=found.sign.copy())

@@ -48,8 +48,7 @@ priv manual fn model_in(path: &str) -> Model raises Problem:
     if not fs.exists(path):
         raise Problem(message=f"The model “{path}” does not exist, or no longer does.")
     try:
-        const model: Model = check llm.load(path, context=VIEW)
-        return model
+        return check llm.load(path, context=VIEW)
     except LlmError as e:
         raise Problem(message=f"This model is not suitable: {e.reason}. Maria reads Mistral, Llama and Qwen models in GGUF format.")
     except IoError as e:

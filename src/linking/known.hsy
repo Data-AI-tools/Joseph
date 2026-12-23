@@ -16,8 +16,6 @@ manual fn is_linked(data: &Dataset, start: &Place, end: &Place) -> bool:
 # Gets two places, gives the link from the first to the second after checking they exist.
 # Needed when somebody confirms a link.
 manual fn link_between(data: &Dataset, start: &Place, end: &Place) -> Link raises Problem:
-    const first: size = check table_at(data, &start.table)
-    check column_at(&data.tables[first], &start.column)
-    const last: size = check table_at(data, &end.table)
-    check column_at(&data.tables[last], &end.column)
+    check column_at(&data.tables[check table_at(data, &start.table)], &start.column)
+    check column_at(&data.tables[check table_at(data, &end.table)], &end.column)
     return Link(from_table=start.table.copy(), from_column=start.column.copy(), to_table=end.table.copy(), to_column=end.column.copy())

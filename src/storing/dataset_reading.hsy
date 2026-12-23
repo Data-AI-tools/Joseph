@@ -44,9 +44,8 @@ manual fn open_dataset(name: &str) -> Dataset raises Problem:
 # Gets a name and a path, gives the table written there.
 # Needed to read back exactly what was copied.
 priv manual fn load_table(owned name: str, path: &str) -> Table raises Problem:
-    const text: str = check read_text(path)
     try:
-        mut rows: vector[vector[str]] = check csv.parse[vector](&text)
+        mut rows: vector[vector[str]] = check csv.parse[vector](&check read_text(path))
         const columns: vector[str] = rows.remove(0)
         return Table(name=name.copy(), columns=columns, rows=rows)
     except CsvError as e:

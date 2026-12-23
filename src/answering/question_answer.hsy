@@ -25,8 +25,7 @@ manual fn answer_question(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
         return check answer_why(&about)
     if about.chain != "" and low.replace("?", "").strip() == "who stands out":
         return check answer_rank(&about)
-    const awake: bool = check wake(mind)
-    if not awake or mind.model is None:
+    if not check wake(mind) or mind.model is None:
         return without_model(ask)
     const aim: Aim = check understand(&mind.model, &ask.value)
     if about.profile != "":

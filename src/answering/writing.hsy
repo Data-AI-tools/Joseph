@@ -4,12 +4,12 @@ from answering.reply import Reply, Row
 # Gets a title, gives an answer with nothing else yet.
 # Needed as the start of every answer.
 manual fn reply_with(owned title: str) -> Reply:
-    return Reply(title=title, rows=[], note="", choices=[])
+    return Reply(title=title)
 
 # Gets a text, gives a plain line.
 # Needed for the lines there is nothing to click on.
 manual fn plain_row(owned text: str) -> Row:
-    return Row(text=text, level=0, choices=[])
+    return Row(text=text)
 
 # Gets the action, the words and the subject of a button, gives the button.
 # Needed because each answer leads to the next question.

@@ -4,7 +4,6 @@ from measuring.profiles import Profiles, profiles_of
 from storing.dataset_reading import open_dataset
 from tables.dataset import Dataset
 from tables.finding import place_in
-from tables.place import Place
 
 # Gets a question and the chains, gives the longest name of a chain the question holds.
 # Needed because a question can be about another chain than the one shown.
@@ -20,8 +19,7 @@ manual fn chain_named(question: &str, chains: &vector[Chain]) -> Optional[str]:
 # Needed because the code knows the profiles and the model does not.
 manual fn profile_named(question: &str, chain: &Chain, dataset: &str) -> Optional[str] raises Problem:
     const data: Dataset = check open_dataset(dataset)
-    const place: Place = check place_in(&chain.profiles)
-    const profiles: Profiles = check profiles_of(&data, place)
+    const profiles: Profiles = check profiles_of(&data, check place_in(&chain.profiles))
     const words: str = f" {plain(question)} "
     mut best: Optional[str] = None
     for name in &profiles.names:

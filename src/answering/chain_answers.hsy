@@ -13,8 +13,7 @@ from storing.library_file import load_chains, save_chains
 # Gets a chain, tells what it contains.
 # Needed when somebody clicks on a chain.
 manual fn describe_chain(ask: &Ask) -> Reply raises Problem:
-    const chains: vector[Chain] = check load_chains()
-    mut reply: Reply = check present(&chains, &ask.chain)
+    mut reply: Reply = check present(&check load_chains(), &ask.chain)
     reply.choices = chain_choices(ask)
     return reply
 

@@ -35,8 +35,7 @@ priv manual fn write_table(path: &str, table: &Table) raises Problem:
     mut rows: vector[vector[str]] = [table.columns.copy()]
     rows.extend(table.rows.copy())
     try:
-        const text: str = check csv.to_text(&rows)
-        check write_text(path, &text)
+        check write_text(path, &check csv.to_text(&rows))
     except CsvError as e:
         raise Problem(message=f"Cannot copy “{table.name}”: {e.reason}.")
 

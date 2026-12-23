@@ -21,8 +21,7 @@ manual fn answer_build(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
     const data: Dataset = check open_dataset(&ask.dataset)
     const subject: Place = check main_subject(&data)
     const signs: vector[Sign] = candidates(&data, &subject)
-    const awake: bool = check wake(mind)
-    if not awake or mind.model is None:
+    if not check wake(mind) or mind.model is None:
         raise Problem(message="Choose a local model in the Options first.")
     const wish: str = ask.value.split("\n")[0].copy()
     const described: str = ask.value.byte_slice(byte_len(wish), byte_len(ask.value))
@@ -42,9 +41,6 @@ manual fn answer_build(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
 priv manual fn unsure_names(chain: &Chain, signs: &vector[Sign]) -> vector[str]:
     mut names: vector[str] = []
     for link in &chain.links:
-        const sign: Optional[Sign] = link.sign.copy()
-        if sign is not None:
-            const fitting: vector[Sign] = of_kind(signs, kind_of(&sign))
-            if len(fitting) > 1:
-                names.push(f"“{link.name}”")
+        if link.sign is not None and len(of_kind(signs, kind_of(&link.sign))) > 1:
+            names.push(f"“{link.name}”")
     return names

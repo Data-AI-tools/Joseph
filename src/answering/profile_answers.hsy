@@ -51,7 +51,7 @@ manual fn answer_why(ask: &Ask) -> Reply raises Problem:
     for line in text.strip().split("\n"):
         const plain: str = line.strip()
         const depth: size = (byte_len(line) - byte_len(plain)) // 4
-        reply.rows.push(Row(text=plain[2:], level=i64(depth), choices=[]))
+        reply.rows.push(Row(text=plain[2:], level=i64(depth)))
     reply.note = f"In your opinion, is {ask.profile} a case of “{bench.scored.name}”?"
     reply.choices = judging_choices(ask, &ask.profile)
     return reply

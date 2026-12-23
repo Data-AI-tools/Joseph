@@ -26,9 +26,8 @@ manual fn write_text(path: &str, text: &str) raises Problem:
 # Gets the path of a JSON file, gives what it describes.
 # Needed to read back what Maria saved.
 manual fn read_json[T](path: &str) -> T raises Problem:
-    const text: str = check read_text(path)
     try:
-        return check json.parse[T](&text)
+        return check json.parse[T](&check read_text(path))
     except JsonError as e:
         raise Problem(message=f"“{path}” cannot be read (line {e.line}): {e.reason}.")
 
