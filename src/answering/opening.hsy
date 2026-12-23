@@ -12,7 +12,6 @@ from storing.dataset_reading import open_dataset
 from storing.library_file import load_cases, load_chains
 from tables.dataset import Dataset
 from tables.finding import place_in
-from tables.place import Place
 
 # Gets the name of a chain and of a dataset, gives everything calculated.
 # Needed at the start of every request about a chain.
@@ -21,8 +20,7 @@ manual fn open_bench(chain: &str, dataset: &str) -> Bench raises Problem:
     const at: size = check chain_at(&chains, chain)
     check check_chain(&chains, chain)
     const data: Dataset = check open_dataset(dataset)
-    const place: Place = check place_in(&chains[at].profiles)
-    const profiles: Profiles = check profiles_of(&data, place)
+    const profiles: Profiles = check profiles_of(&data, check place_in(&chains[at].profiles))
     const scored: ScoredChain = check score_chain(&data, &chains, chain, &profiles)
     const cases: vector[Case] = check load_cases()
     const answers: vector[Optional[Answer]] = answers_for(&cases, &chains[at].name, &data.name, &profiles)

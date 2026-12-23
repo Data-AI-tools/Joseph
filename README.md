@@ -18,7 +18,7 @@ With a local model, prefer the release build: on our test machine it answers que
 hsy run --release
 ```
 
-Maria needs a version of Hesychia newer than v0.2.4, with the `sql` module. Until a release has it, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
+Maria needs a version of Hesychia newer than v0.2.4, with the fixes of 23 December 2026. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
 
 Words after `--` go to Maria: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build`, with or without `--release`, gives the program in `target/`.
 

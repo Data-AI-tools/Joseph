@@ -36,8 +36,7 @@ priv manual fn choice(model: &Model, prompt: &Prompt, text: &str) -> size raises
     mut words: vector[str] = []
     for word in &prompt.words:
         words.push(space + word)
-    const kept: str = check readings_of(prompt)
     try:
-        return check llm.choose(model, &(text + rest), &words, start=&before, cache=&kept)
+        return check llm.choose(model, &(text + rest), &words, start=&before, cache=&check readings_of(prompt))
     except IoError as e:
         raise Problem(message=f"What the model has read cannot be kept: {e.reason}.")

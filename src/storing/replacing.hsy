@@ -10,8 +10,7 @@ from tables.place import Place
 manual fn store_import(data: &mut Dataset) -> vector[str] raises Problem:
     mut notes: vector[str] = []
     if (check dataset_names()).contains(&data.name):
-        const before: Dataset = check open_dataset(&data.name)
-        check keep_links(&before, data, &mut notes)
+        check keep_links(&check open_dataset(&data.name), data, &mut notes)
     check save_dataset(data)
     return notes
 

@@ -21,7 +21,7 @@ manual fn draft(model: &Model, wish: &str, described: &str, signs: &vector[Sign]
         const fitting: vector[Sign] = best_first(&of_kind(signs, kind), &phrase, wish, &place)
         if len(fitting) > 0:
             const way: Direction = check way_in(model, &phrase, kind)
-            chain.links.push(ChainLink(name=phrase.copy(), weight=weight_in(&phrase), direction=way, sign=fitting[0].copy(), chain=None))
+            chain.links.push(ChainLink(name=phrase.copy(), weight=weight_in(&phrase), direction=way, sign=fitting[0].copy()))
     if len(chain.links) == 0:
         raise Problem(message="I found no sign in your data that matches. Describe what caught your attention in another way.")
     return chain

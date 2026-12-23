@@ -17,8 +17,7 @@ manual fn load_chains() -> vector[Chain] raises Problem:
 # Gets the chains, saves them.
 # Needed after a chain is accepted or calibrated.
 manual fn save_chains(chains: &vector[Chain]) raises Problem:
-    const path: str = check home_file("chains.json")
-    check write_text(&path, &json.to_text(chains, indent=2))
+    check write_text(&check home_file("chains.json"), &json.to_text(chains, indent=2))
 
 # Gives the cases judged so far.
 # Needed to calibrate.
@@ -31,5 +30,4 @@ manual fn load_cases() -> vector[Case] raises Problem:
 # Gets the cases, saves them.
 # Needed after each answer of the expert.
 manual fn save_cases(cases: &vector[Case]) raises Problem:
-    const path: str = check home_file("cases.json")
-    check write_text(&path, &json.to_text(cases, indent=2))
+    check write_text(&check home_file("cases.json"), &json.to_text(cases, indent=2))

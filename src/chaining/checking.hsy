@@ -21,8 +21,7 @@ priv manual fn check_from(library: &vector[Chain], at: size, profiles: &str, pat
     check check_links(&library[at])
     for link in &library[at].links:
         if link.chain is not None:
-            const inner: size = check chain_at(library, &link.chain)
-            check check_from(library, inner, profiles, path)
+            check check_from(library, check chain_at(library, &link.chain), profiles, path)
     path.pop()
 
 # Gets a chain, refuses it if a part is missing, doubled or says two things at once.

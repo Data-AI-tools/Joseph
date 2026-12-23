@@ -21,5 +21,4 @@ manual fn load_options() -> Options raises Problem:
 # Gets the options, saves them.
 # Needed after each choice.
 manual fn save_options(options: &Options) raises Problem:
-    const path: str = check home_file("options.json")
-    check write_text(&path, &json.to_text(options, indent=2))
+    check write_text(&check home_file("options.json"), &json.to_text(options, indent=2))
