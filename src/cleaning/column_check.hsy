@@ -1,0 +1,30 @@
+from cleaning.checked import Checked
+from cleaning.date_column import check_dates
+from cleaning.far_values import mark_far
+from cleaning.nature import Nature, nature_of
+from cleaning.number_column import check_numbers
+from cleaning.text_column import check_texts
+from tables.table import Table
+
+# Gets a table, the position of a column and the way to read what can be read two ways, if somebody
+# gave it, gives every cell once looked at. Needed to clean the column and to tell what is wrong.
+manual fn check_column(table: &Table, column: size, reading: &str) -> vector[Checked]:
+    const cells: vector[str] = cells_of(table, column)
+    match nature_of(&cells):
+        case Nature.Dates:
+            return check_dates(&cells, reading)
+        case Nature.Texts:
+            return check_texts(&cells)
+        case Nature.Numbers:
+            mut checked: vector[Checked] = check_numbers(&cells, reading)
+            if not table.columns[column].lower().ends_with("id"):
+                mark_far(&mut checked)
+            return checked
+
+# Gets a table and the position of a column, gives its cells.
+# Needed because a column is spread over all the rows.
+manual fn cells_of(table: &Table, column: size) -> vector[str]:
+    mut cells: vector[str] = []
+    for row in &table.rows:
+        cells.push(row[column].copy())
+    return cells

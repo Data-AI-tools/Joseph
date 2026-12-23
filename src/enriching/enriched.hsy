@@ -1,0 +1,9 @@
+from cleaning.found import Found
+from tables.dataset import Dataset
+
+# A dataset once cleaned and with its additions worked out, what was found while cleaning it,
+# and what could not be added.
+manual struct Enriched:
+    data: Dataset
+    found: vector[Found]
+    notes: vector[str] = []

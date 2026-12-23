@@ -1,0 +1,76 @@
+from answering.adding_answers import adding_ask, answer_take_out
+from answering.ask import Ask
+from answering.cleaning_answers import answer_check
+from answering.deciding_answers import answer_doubt
+from answering.export_answers import answer_export
+from answering.idea_answers import add_ideas, give_ideas
+from answering.looking import shown_in
+from answering.reply import Reply
+from answering.wish_answers import answer_wish
+from answering.writing import choice, reply_with
+from common.problem import Problem
+from enriching.addition import Addition
+from storing.dataset_reading import open_dataset
+from thinking.ending import is_agreement, is_ending
+from thinking.ideas import wants_ideas
+from thinking.orders import Order, order_in
+from thinking.picking import Picks, picks_in
+from thinking.pointing import pointed
+
+# Gets a conversation about the data and new words, answers what the code understands by itself, and gives nothing otherwise.
+# Needed so that most requests are answered at once, even without a model.
+manual fn answer_data_turn(ask: &Ask, last: &str) -> Optional[Reply] raises Problem:
+    if ask.action == "cleaning":
+        const settled: Optional[Reply] = check answer_doubt(ask, last)
+        if settled is not None:
+            return settled
+    if wants_ideas(last):
+        return check give_ideas(ask, "Here are a few ideas. Give me the numbers of the ones you like.")
+    const picks: Optional[Picks] = picks_in(last, shown_in(ask))
+    if picks is not None:
+        return check add_ideas(ask, &picks.numbers)
+    if is_ending(last) or is_agreement(last):
+        return finished(ask)
+    const ordered: Optional[Reply] = check follow_order(ask, order_in(last), last)
+    if ordered is not None:
+        return ordered
+    return check answer_wish(ask, last)
+
+# Gets a conversation and a plain order, follows it.
+# Needed for what is always said with the same few words.
+manual fn follow_order(ask: &Ask, order: Order, last: &str) -> Optional[Reply] raises Problem:
+    mut about: Ask = adding_ask(ask, "")
+    match order:
+        case Order.Check:
+            return check answer_check(&about)
+        case Order.Export:
+            about.value = "sql" if "sql" in last.lower() else "csv"
+            return check answer_export(&about)
+        case Order.TakeOut:
+            return check take_back(&about, last)
+        case Order.Nothing:
+            return None
+
+# Gets words that take something back, takes out the addition they name, or the last one.
+# Needed because people correct themselves when they talk.
+priv manual fn take_back(ask: &Ask, last: &str) -> Reply raises Problem:
+    const additions: vector[Addition] = (check open_dataset(&ask.dataset)).additions.copy()
+    if len(additions) == 0:
+        mut reply: Reply = reply_with("Nothing was added yet, so there is nothing to take out.")
+        reply.following = ask.copy()
+        return reply
+    mut words: vector[str] = []
+    for addition in &additions:
+        words.push(addition.words.copy())
+    const at: Optional[size] = pointed(last, &words)
+    const gone: size = at if at is not None else len(additions) - 1
+    mut about: Ask = ask.copy()
+    about.value = f"{additions[gone].table}\n{additions[gone].name}"
+    return check answer_take_out(&about)
+
+# Gets a conversation, ends it with a way to take the data elsewhere.
+# Needed once somebody has nothing to add.
+priv manual fn finished(ask: &Ask) -> Reply:
+    mut reply: Reply = reply_with("All set. Your data is ready whenever you need it.")
+    reply.choices.push(choice("export", "Export", "Export my data.", ask, "", "csv"))
+    return reply

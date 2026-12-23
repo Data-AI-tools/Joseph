@@ -1,0 +1,84 @@
+from answering.ask import Ask
+from answering.reply import Reply
+from answering.writing import choice, plain_row, reply_with
+from common.problem import Problem
+from enriching.addition import Addition
+from enriching.enriched import Enriched
+from enriching.enriching import enrich
+from enriching.removing import take_out
+from offering.offer import Offer
+from offering.titles import is_there
+from storing.dataset_reading import open_dataset
+from storing.dataset_writing import save_changes
+from tables.dataset import Dataset
+from tables.finding import column_at, table_at
+from tables.table import Table
+
+# How many rows are shown as examples.
+comptime SHOWN: size = 4
+
+# Gets offers, adds them to the data and shows a few of the new values.
+# Needed as soon as somebody asks: taking it out again is one click away.
+manual fn add_offers(ask: &Ask, offers: &vector[Offer], phrase: &str) -> Reply raises Problem:
+    mut data: Dataset = check open_dataset(&ask.dataset)
+    mut names: vector[str] = []
+    for offer in offers:
+        names.push(offer.words.copy())
+        for step in &offer.steps:
+            if not is_there(&data.additions, &step):
+                data.additions.push(step.copy())
+    const out: Enriched = enrich(&data)
+    mut reply: Reply = reply_with(f"Done, I added {"; ".join(&names)}.")
+    const steps: vector[Addition] = offers[len(offers) - 1].steps.copy()
+    const last: Addition = steps[len(steps) - 1].copy()
+    check show_values(&out.data, &last, &mut reply)
+    check save_changes(&data)
+    reply.choices.push(choice("take_out", "Take it out", f"Take out {last.words}.", ask, "", &f"{last.table}\n{last.name}"))
+    reply.choices.push(choice("ideas", "Give me ideas", "What else could we add?", ask, "", phrase))
+    reply.choices.push(choice("export", "Export", "Export my data.", ask, "", "csv"))
+    reply.following = adding_ask(ask, phrase)
+    return reply
+
+# Gets the data and something added to it, shows its first values and says where they are.
+# Needed so that a mistake is seen at once.
+priv manual fn show_values(data: &Dataset, addition: &Addition, reply: &mut Reply) raises Problem:
+    const t: size = check table_at(data, &addition.table)
+    const c: size = check column_at(&data.tables[t], &addition.name)
+    mut empty: size = 0
+    for row in &data.tables[t].rows:
+        if row[c] == "":
+            empty += 1
+        elif len(reply.rows) < SHOWN:
+            reply.rows.push(plain_row(f"{label_of(&data.tables[t], row, &addition.key)}: {row[c]}"))
+    reply.note = f"It is in the column “{addition.name}” of “{addition.table}”."
+    if empty > 0:
+        reply.note += f" {empty} of {len(data.tables[t].rows)} have none, for lack of values."
+
+# Gets a row and the column that names it, gives words to recognize it by.
+# Needed because the number of a client says less than their name.
+priv manual fn label_of(table: &Table, row: &vector[str], key: &str) -> str:
+    const named: Optional[size] = table.columns.find("name")
+    if named is not None and row[named] != "":
+        return row[named].copy()
+    const at: Optional[size] = table.columns.find(key)
+    if at is not None:
+        return row[at].copy()
+    return ", ".join(&row[:min(&size(2), len(row))])
+
+# Gets the table and the name of something added, takes it out with what rests on it.
+# Needed because nothing Joseph adds is final.
+manual fn answer_take_out(ask: &Ask) -> Reply raises Problem:
+    mut data: Dataset = check open_dataset(&ask.dataset)
+    for i in range(len(data.additions)):
+        if f"{data.additions[i].table}\n{data.additions[i].name}" == ask.value:
+            mut reply: Reply = reply_with(f"Done, {data.additions[i].words} is out.")
+            take_out(&mut data.additions, i)
+            check save_changes(&data)
+            reply.following = adding_ask(ask, "")
+            return reply
+    return reply_with("It is already out.")
+
+# Gets the subject and what was last asked, gives the request that the next words typed complete.
+# Needed because nothing is kept between two answers.
+manual fn adding_ask(ask: &Ask, phrase: &str) -> Ask:
+    return Ask(action="adding", chain=ask.chain.copy(), dataset=ask.dataset.copy(), profile="", value=phrase.copy())

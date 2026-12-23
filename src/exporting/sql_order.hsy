@@ -1,0 +1,63 @@
+from exporting.sql_types import is_numeric
+from linking.column_facts import ColumnFacts, facts_of
+from tables.dataset import Dataset, Link
+from tables.table import Table
+
+# Gets a dataset, gives the positions of its tables, those the others refer to first.
+# Needed because a database refuses a link to a table it does not know yet; tables that refer to each other come last.
+manual fn order_of(data: &Dataset) -> vector[size]:
+    mut order: vector[size] = []
+    mut going: bool = True
+    while going:
+        going = False
+        for t in range(len(data.tables)):
+            if t not in order and is_free(data, t, &order):
+                order.push(t)
+                going = True
+    for t in range(len(data.tables)):
+        if t not in order:
+            order.push(t)
+    return order
+
+# Gets a table and those already placed, tells if all it refers to is placed.
+# Needed to put the tables in order.
+priv manual fn is_free(data: &Dataset, t: size, order: &vector[size]) -> bool:
+    for link in &data.links:
+        if link.from_table == data.tables[t].name and link.to_table != link.from_table:
+            for u in range(len(data.tables)):
+                if data.tables[u].name == link.to_table and u not in order:
+                    return False
+    return True
+
+# Gets a dataset, a table and a column, tells if others refer to it and if it names each row once.
+# Needed because a database only accepts links to such a column.
+manual fn is_key(data: &Dataset, table: &Table, column: &str) -> bool:
+    const at: Optional[size] = table.columns.find(column)
+    for link in &data.links:
+        if link.to_table == table.name and link.to_column == column and at is not None:
+            const facts: ColumnFacts = facts_of(table, at)
+            return facts.filled == len(facts.values)
+    return False
+
+# Gets a link and the tables already created, tells if every value it refers to is in one of them.
+# Needed because one missing value would make the database refuse the whole file.
+manual fn holds_all(data: &Dataset, link: &Link, before: &vector[size]) -> bool:
+    for t in before:
+        const to: Optional[size] = data.tables[t].columns.find(&link.to_column)
+        if data.tables[t].name == link.to_table and to is not None and is_key(data, &data.tables[t], &link.to_column):
+            const known: ColumnFacts = facts_of(&data.tables[t], to)
+            return uses_only(data, link, &known.values, is_numeric(&data.tables[t], to))
+    return False
+
+# Gets a link, the values it may refer to and whether they are numbers, tells if it refers to nothing else.
+# Needed to compare the two columns.
+priv manual fn uses_only(data: &Dataset, link: &Link, known: &set[str], numeric: bool) -> bool:
+    for table in &data.tables:
+        const from_here: Optional[size] = table.columns.find(&link.from_column)
+        if table.name == link.from_table and from_here is not None:
+            if is_numeric(table, from_here) != numeric:
+                return False
+            for row in &table.rows:
+                if row[from_here] != "" and row[from_here] not in known:
+                    return False
+    return True

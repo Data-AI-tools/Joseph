@@ -6,11 +6,14 @@ from tables.dataset import Dataset
 from tables.place import Place
 
 # Gets freshly imported data, saves them and gives what is worth telling.
-# Needed because new data keep the links confirmed on the old ones.
+# Needed because new data keep the links confirmed on the old ones with what was decided and added.
 manual fn store_import(data: &mut Dataset) -> vector[str] raises Problem:
     mut notes: vector[str] = []
     if (check dataset_names()).contains(&data.name):
-        check keep_links(&check open_dataset(&data.name), data, &mut notes)
+        const before: Dataset = check open_dataset(&data.name)
+        check keep_links(&before, data, &mut notes)
+        data.decisions = before.decisions.copy()
+        data.additions = before.additions.copy()
     check save_dataset(data)
     return notes
 

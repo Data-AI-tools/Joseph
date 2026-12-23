@@ -1,0 +1,23 @@
+from common.problem import Problem
+from tables.table import Table
+
+# Gets a table, a name and a value for each row, adds them as a new last column.
+# Needed as the only way to change a table: nothing already there can be replaced.
+manual fn add_column(table: &mut Table, name: &str, values: &vector[str]) raises Problem:
+    if name in table.columns:
+        raise Problem(message=f"“{table.name}” already has a column called “{name}”.")
+    table.columns.push(name.copy())
+    for r in range(len(table.rows)):
+        table.rows[r].push(values[r].copy())
+
+# Gets a number, gives the text to write in a cell.
+# Needed because long decimals help nobody, and very small numbers still matter.
+manual fn cell_of(value: f64) -> str:
+    const small: bool = value != 0.0 and value < 0.01 and value > -0.01
+    if small:
+        return f"{value}"
+    mut text: str = f"{value:.4f}"
+    while text.ends_with("0"):
+        text = text.byte_slice(0, byte_len(text) - 1)
+    text = text.byte_slice(0, byte_len(text) - 1) if text.ends_with(".") else text
+    return "0" if text == "-0" else text

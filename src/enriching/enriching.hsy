@@ -1,0 +1,34 @@
+from cleaning.cleaned import Cleaned
+from cleaning.cleaning import clean
+from common.problem import Problem
+from enriching.addition import Addition, Way
+from enriching.enriched import Enriched
+from enriching.fetching import add_fetched
+from enriching.measuring_rows import add_measured
+from enriching.working import add_period, add_worked
+from tables.dataset import Dataset
+
+# Gets a dataset as it was imported, gives it clean and with everything added to it.
+# Needed each time, so that additions always follow the data and the decisions taken on them.
+manual fn enrich(data: &Dataset) -> Enriched:
+    const cleaned: Cleaned = clean(data)
+    mut out: Enriched = Enriched(data=cleaned.data.copy(), found=cleaned.found.copy())
+    for addition in &data.additions:
+        try:
+            check add_one(&mut out.data, addition)
+        except Problem as e:
+            out.notes.push(f"I could not add {addition.words}. {e.message}")
+    return out
+
+# Gets a dataset and an addition, works it out.
+# Needed because each kind is worked out its own way.
+manual fn add_one(data: &mut Dataset, addition: &Addition) raises Problem:
+    match addition.way:
+        case Way.Worked:
+            check add_worked(data, addition)
+        case Way.Fetched:
+            check add_fetched(data, addition)
+        case Way.Period:
+            check add_period(data, addition)
+        case Way.Measured:
+            check add_measured(data, addition)

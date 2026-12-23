@@ -1,0 +1,34 @@
+from cleaning.checked import Checked
+from cleaning.decision import Decision
+from cleaning.problems import NO_VALUE, REWRITTEN, SPACES, SPELLING
+
+# Gets decisions, a table, a column and a problem, gives what was decided about it.
+# Needed so that a question is asked only once.
+manual fn decision_on(decisions: &vector[Decision], table: &str, column: &str, problem: &str) -> Optional[Decision]:
+    for decision in decisions:
+        if decision.table == table and decision.column == column and decision.problem == problem:
+            return decision.copy()
+    return None
+
+# Gets a new decision, keeps it in place of the one on the same values.
+# Needed because people change their minds.
+manual fn decide(decisions: &mut vector[Decision], owned fresh: Decision):
+    for i in range(len(decisions)):
+        if decisions[i].table == fresh.table and decisions[i].column == fresh.column and decisions[i].problem == fresh.problem:
+            decisions[i] = fresh
+            return
+    decisions.push(fresh)
+
+# Gets a problem, tells if its correction leaves no doubt.
+# Needed because the way a value is written can be corrected at once, and its meaning cannot.
+manual fn is_sure(problem: &str) -> bool:
+    return problem == REWRITTEN or problem == SPACES or problem == SPELLING or problem == NO_VALUE
+
+# Gets a cell as it was written, the same once looked at and what was decided, if anything, gives the value to use.
+# Needed because a doubtful value stays as it is until somebody decides.
+manual fn settled(cell: &str, checked: &Checked, how: &str, value: &str) -> str:
+    if checked.problem == "" or (how == "" and is_sure(&checked.problem)):
+        return checked.value.copy()
+    if how == "empty":
+        return ""
+    return value.copy() if how == "replace" else cell.copy()

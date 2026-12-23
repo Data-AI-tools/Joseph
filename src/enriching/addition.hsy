@@ -1,0 +1,25 @@
+from measuring.sign import Sign
+
+# The ways to add something to a dataset without touching what it holds:
+# a calculation on each row, a value fetched from the table a row refers to, the period of
+# a date, and a number worked out from several rows.
+managed enum Way:
+    Worked
+    Fetched
+    Period
+    Measured
+
+# One thing added to a table, as the way to work it out: the table that receives it, the name of
+# the new column, and what it comes from. `key` names the rows of the table for a number worked
+# out from several rows, or the rows of the table `other` a value is fetched from; `how` is then the column
+# to fetch. `words` tells it to the person.
+manual struct Addition:
+    way: Way
+    table: str
+    name: str
+    words: str
+    column: str = ""
+    other: str = ""
+    how: str = ""
+    key: str = ""
+    sign: Optional[Sign] = None

@@ -1,0 +1,61 @@
+from cleaning.checked import Checked
+from cleaning.number_forms import Marks, learn_marks, plain_number
+from cleaning.problems import NOT_NUMBER, NO_VALUE, OTHER_UNIT, REWRITTEN, TWO_WAYS, says_nothing
+from cleaning.unit_forms import Written, apart
+from values.numbers import number_in
+
+# What the cells of a column of numbers have in common: their unit, and what their marks mean.
+manual struct Habits:
+    unit: str
+    marks: Marks
+
+# Gets the cells of a column of numbers, and how to read its commas if somebody said it, gives each one ready to calculate with.
+# Needed because one cell written another way is enough to spoil an average.
+manual fn check_numbers(cells: &vector[str], reading: &str) -> vector[Checked]:
+    mut habits: Habits = habits_of(cells)
+    if reading == "thousands" or reading == "decimals":
+        habits.marks = Marks(decimal_comma=reading == "decimals", grouping_comma=reading == "thousands")
+    mut out: vector[Checked] = []
+    for cell in cells:
+        out.push(check_number(cell, &habits))
+    return out
+
+# Gets a cell and the habits of its column, gives the number to use and what was wrong.
+# Needed for each row; nothing is guessed when a cell can be read two ways.
+priv manual fn check_number(cell: &str, habits: &Habits) -> Checked:
+    const grouped: bool = habits.marks.grouping_point and habits.marks.decimal_comma and "." in cell
+    if cell == "" or (number_in(cell) is not None and not grouped):
+        return Checked(value=cell.copy())
+    if says_nothing(cell):
+        return Checked(value="", problem=NO_VALUE.copy())
+    const written: Optional[Written] = apart(cell)
+    if written is None:
+        return Checked(value=cell.copy(), problem=NOT_NUMBER.copy())
+    if written.unit != "" and written.unit != habits.unit:
+        return Checked(value=cell.copy(), problem=OTHER_UNIT.copy())
+    const plain: Optional[str] = plain_number(&written.number, &habits.marks)
+    if plain is not None:
+        const same: bool = plain == cell
+        return Checked(value=plain, problem="" if same else REWRITTEN.copy())
+    return Checked(value=cell.copy(), problem=TWO_WAYS.copy() if "," in written.number else NOT_NUMBER.copy())
+
+# Gets the cells of a column, gives the unit used the most and the meaning of its marks.
+# Needed before reading any of them; a percentage among plain numbers is another unit.
+priv manual fn habits_of(cells: &vector[str]) -> Habits:
+    mut habits: Habits = Habits(unit="", marks=Marks())
+    mut counts: dict[str, size] = dict[str, size]()
+    mut plain: size = 0
+    for cell in cells:
+        const written: Optional[Written] = apart(cell)
+        if written is not None:
+            learn_marks(&written.number, &mut habits.marks)
+            if written.unit == "":
+                plain += 1
+            else:
+                counts[written.unit.copy()] = 1 + (counts[written.unit] if written.unit in counts else 0)
+    mut most: size = 0
+    for unit, count in counts.items():
+        if count > most and not (unit == "%" and plain > 0):
+            most = count
+            habits.unit = unit.copy()
+    return habits

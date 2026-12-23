@@ -1,10 +1,11 @@
 from answering.ask import Ask
 from answering.chain_answers import describe_chain, propose_chain, save_chain
-from answering.data_answers import confirm_link, describe_data, receive_files
+from answering.data_answers import confirm_link, describe_data
+from answering.importing_answers import receive_files
 from answering.learning_answers import answer_adopt, answer_calibrate, answer_suggest
 from answering.profile_answers import answer_hesitate, answer_judge, answer_rank, answer_why
 from answering.reply import Reply
-from answering.steady_routing import reply_without_mind
+from answering.steady_routing import reply_on_work, reply_without_mind
 from answering.writing import reply_with
 from common.problem import Problem
 
@@ -20,6 +21,8 @@ manual fn reply_to(ask: &Ask) -> Reply:
             return check reply_on_chains(ask)
         if ask.action == "rank" or ask.action == "why" or ask.action == "judge" or ask.action == "hesitate":
             return check reply_on_profiles(ask)
+        if f" {ask.action} " in " check decide ideas add_idea take_out export ":
+            return check reply_on_work(ask)
         return check reply_without_mind(ask)
     except Problem as e:
         return reply_with(e.message.copy())

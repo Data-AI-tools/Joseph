@@ -1,0 +1,17 @@
+from tables.table import Table
+from values.dates import moment_in
+
+# Gets a table and two columns of dates, gives the unit that suits the time between them.
+# Needed because a case lasts days and a call lasts minutes.
+manual fn span_unit(table: &Table, start: size, end: size) -> str:
+    mut total: f64 = 0.0
+    mut count: f64 = 0.0
+    for row in &table.rows:
+        const first: Optional[f64] = moment_in(&row[start])
+        const last: Optional[f64] = moment_in(&row[end])
+        if first is not None and last is not None and last >= first:
+            total += last - first
+            count += 1.0
+    if count == 0.0 or total / count < 10800.0:
+        return "minutes"
+    return "hours" if total / count < 172800.0 else "days"

@@ -1,0 +1,32 @@
+from common.problem import Problem
+from enriching.addition import Addition
+from enriching.columns import add_column
+from tables.dataset import Dataset, Link
+from tables.finding import column_at, table_at
+
+# Gets a dataset and a value to fetch, adds it on each row, from the row of the other table it refers to.
+# Needed for the hours of a client when hours only name a case, and the case its client.
+manual fn add_fetched(data: &mut Dataset, addition: &Addition) raises Problem:
+    const t: size = check table_at(data, &addition.table)
+    const own: size = check column_at(&data.tables[t], &addition.column)
+    const o: size = check table_at(data, &addition.other)
+    const key: size = check column_at(&data.tables[o], &addition.key)
+    const wanted: size = check column_at(&data.tables[o], &addition.how)
+    mut known: dict[str, str] = dict[str, str]()
+    for row in &data.tables[o].rows:
+        if row[key] != "" and row[key] not in known:
+            known[row[key].copy()] = row[wanted].copy()
+    mut values: vector[str] = []
+    for row in &data.tables[t].rows:
+        values.push(known[row[own]].copy() if row[own] in known else "")
+    check add_column(&mut data.tables[t], &addition.name, &values)
+    follow_links(data, addition)
+
+# Gets a dataset and a value just fetched, adds the links the fetched column had.
+# Needed because it still names the rows of the same table.
+priv manual fn follow_links(data: &mut Dataset, addition: &Addition):
+    mut fresh: vector[Link] = []
+    for link in &data.links:
+        if link.from_table == addition.other and link.from_column == addition.how:
+            fresh.push(Link(from_table=addition.table.copy(), from_column=addition.name.copy(), to_table=link.to_table.copy(), to_column=link.to_column.copy()))
+    data.links.extend(fresh)

@@ -1,0 +1,22 @@
+# What can be wrong with a cell or a row.
+comptime NO_VALUE: str = "no value"
+comptime REWRITTEN: str = "written differently"
+comptime TWO_WAYS: str = "can be read two ways"
+comptime OTHER_UNIT: str = "in another unit"
+comptime NOT_NUMBER: str = "not a number"
+comptime NOT_DATE: str = "not a date"
+comptime FAR: str = "far from the others"
+comptime REPEATED: str = "come twice"
+comptime BACKWARDS: str = "end before they start"
+comptime SPACES: str = "extra spaces"
+comptime SPELLING: str = "spelled another way"
+
+# Gets a cell, tells if it only says that a number or a date is missing.
+# Needed because people write “N/A” or “-” rather than leave a cell empty.
+manual fn says_nothing(cell: &str) -> bool:
+    return f"|{cell.strip().lower()}|" in "|n/a|#n/a|na|n.a.|null|none|nan|nil|-|--|?|unknown|missing|nothing|"
+
+# Gets a cell of plain text, tells if it only says that the value is missing.
+# Needed because “none” or “unknown” may be a real answer in a text.
+manual fn is_blank_mark(cell: &str) -> bool:
+    return f"|{cell.strip().lower()}|" in "|n/a|#n/a|null|nan|"

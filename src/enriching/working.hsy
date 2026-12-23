@@ -1,0 +1,59 @@
+import time
+from time import Date
+from cleaning.date_forms import date_text
+from common.problem import Problem
+from enriching.addition import Addition
+from enriching.columns import add_column, cell_of
+from tables.dataset import Dataset
+from tables.finding import column_at, table_at
+from values.dates import moment_in
+from values.numbers import number_in
+
+# Gets a dataset and a calculation between two columns, adds its result on each row.
+# Needed for a price times a quantity, or the time between two dates.
+manual fn add_worked(data: &mut Dataset, addition: &Addition) raises Problem:
+    const t: size = check table_at(data, &addition.table)
+    const a: size = check column_at(&data.tables[t], &addition.column)
+    const b: size = check column_at(&data.tables[t], &addition.other)
+    mut values: vector[str] = []
+    for row in &data.tables[t].rows:
+        const result: Optional[f64] = worked(&row[a], &row[b], &addition.how)
+        values.push(cell_of(result) if result is not None else "")
+    check add_column(&mut data.tables[t], &addition.name, &values)
+
+# Gets two cells and how to put them together, gives the result.
+# Needed for each row; a missing value, a division by zero or an end before its start gives nothing.
+priv manual fn worked(first: &str, second: &str, how: &str) -> Optional[f64]:
+    const timed: bool = how in "days hours minutes"
+    const a: Optional[f64] = moment_in(first) if timed else number_in(first)
+    const b: Optional[f64] = moment_in(second) if timed else number_in(second)
+    if a is None or b is None:
+        return None
+    if timed:
+        const long: f64 = 86400.0 if how == "days" else 3600.0 if how == "hours" else 60.0
+        return (b - a) / long if b >= a else None
+    if how == "over":
+        return a / b if b != 0.0 else None
+    return a * b if how == "times" else a + b if how == "plus" else a - b
+
+# Gets a dataset and a column of dates, adds the day, week, month or year of each one.
+# Needed to follow something over time.
+manual fn add_period(data: &mut Dataset, addition: &Addition) raises Problem:
+    const t: size = check table_at(data, &addition.table)
+    const c: size = check column_at(&data.tables[t], &addition.column)
+    mut values: vector[str] = []
+    for row in &data.tables[t].rows:
+        const moment: Optional[f64] = moment_in(&row[c])
+        values.push(period_of(moment, &addition.how) if moment is not None else "")
+    check add_column(&mut data.tables[t], &addition.name, &values)
+
+# Gets a moment and a length of time, gives the name of the period it falls in; a week bears the date of its Monday.
+# Needed so that periods sort in the right order.
+priv manual fn period_of(moment: f64, how: &str) -> str:
+    if how == "week":
+        const start: Date = time.date(moment)
+        const days: i64 = time.days_to(start.year, start.month, start.day)
+        const past: i64 = ((days + 3) % 7 + 7) % 7
+        return date_text(f64((days - past) * 86400), False)
+    const day: str = date_text(moment, False)
+    return day if how == "day" else day.byte_slice(0, 7 if how == "month" else 4)

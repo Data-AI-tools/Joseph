@@ -1,0 +1,82 @@
+from testing import equal, expect
+from cleaning.column_check import check_column
+from cleaning.cleaning import clean
+from cleaning.decision import Decision
+from cleaning.repeats import repeated_rows
+from tables.dataset import Dataset
+from tables.table import Table
+
+# Gets the cells of a column, gives what each one becomes, with its problem after a bar.
+# Needed to check a whole column at once.
+managed fn checked(cells: vector[str], reading: str = "") -> str:
+    table = Table(name="t", columns=["amount"], rows=[[cell] for cell in cells])
+    return " ".join([cell.value + ("|" + cell.problem if cell.problem != "" else "") for cell in check_column(table, 0, reading)])
+
+# Checks that numbers are read however they are written, and never guessed.
+# Needed because averages rest on them.
+@test
+managed fn number_columns():
+    equal(checked(["12", "9.5", "", "-3"]), "12 9.5  -3")
+    equal(checked(["1", "2", "3", "4", "abs"]), "1 2 3 4 abs|not a number")
+    equal(checked(["1", "2", "N/A"]), "1 2 |no value")
+    equal(checked(["1,200", "3", "4", "5"]), "1,200|can be read two ways 3 4 5")
+    equal(checked(["1,200", "3", "4", "5"], "thousands"), "1200|written differently 3 4 5")
+    equal(checked(["1,200", "3", "4", "5"], "decimals"), "1.200|written differently 3 4 5")
+    equal(checked(["1,200", "3,5", "4"]), "1.200|written differently 3.5|written differently 4")
+    equal(checked(["1,200", "1,200,500", "4"]), "1200|written differently 1200500|written differently 4")
+    equal(checked(["1.200", "1.200,50", "4"]), "1200|written differently 1200.50|written differently 4")
+    equal(checked(["12 500 €", "€ 3", "-4 €", "5 $", "6"]), "12500|written differently 3|written differently -4|written differently 5 $|in another unit 6")
+    equal(checked(["45%", "50%"]), "45|written differently 50|written differently")
+    equal(checked(["0.4", "0.5", "50%"]), "0.4 0.5 50%|in another unit")
+
+# Checks that dates get one form, and that a date that can be read two ways is left out.
+# Needed because 03/04/2026 is not the same day everywhere.
+@test
+managed fn date_columns():
+    equal(checked(["01/03/2026 10:00", "23/03/2026 11:00"]), "2026-03-01 10:00:00|written differently 2026-03-23 11:00:00|written differently")
+    equal(checked(["2026-03-01", "23/03/2026"]), "2026-03-01 2026-03-23|written differently")
+    equal(checked(["03/04/2026", "03/23/2026"]), "2026-03-04|written differently 2026-03-23|written differently")
+    equal(checked(["03/04/2026", "03/23/2026", "23/03/2026"]), "03/04/2026|can be read two ways 2026-03-23|written differently 2026-03-23|written differently")
+    equal(checked(["2026-03-01", "2026-03-02", "2026-03-03", "2026-03-04", "2026-02-30"]), "2026-03-01 2026-03-02 2026-03-03 2026-03-04 2026-02-30|not a date")
+    equal(checked(["25.3.26", "2026-03-02 08:00"]), "2026-03-25|written differently 2026-03-02 08:00")
+    equal(checked(["03/04/2026", "05/05/2026"]), "03/04/2026|can be read two ways 2026-05-05|written differently")
+    equal(checked(["03/04/2026"], "month"), "2026-03-04|written differently")
+
+# Checks that names get one spelling, and that codes are left alone.
+# Needed because the same place written twice would count as two.
+@test
+managed fn text_columns():
+    equal(checked(["Paris", "paris", "Paris", "Lyon", "Lyon", " Lyon"]), "Paris Paris|spelled another way Paris Lyon Lyon Lyon|extra spaces")
+    equal(checked(["aB", "Ab", "cd"]), "aB Ab cd")
+    equal(checked(["aB3", "Ab3", "aB3", "aB3"]), "aB3 Ab3 aB3 aB3")
+    equal(checked(["75", "2A", "2B", "13"]), "75 2A 2B 13")
+    equal(checked(["none", "yes", "null"]), "none yes |no value")
+    equal(checked(["12 Main Street", "14 Main Street"]), "12 Main Street 14 Main Street")
+
+# Checks that a value far from the others is marked and kept, and that repeated rows are found.
+# Needed because only a person can tell if they are mistakes.
+@test
+managed fn odd_values():
+    expect(checked(["10", "11", "12", "13", "14", "15", "16", "900"]).ends_with("900|far from the others"))
+    expect("|" not in checked(["1", "1", "1", "1", "1", "1", "1", "900"]))
+    table = Table(name="t", columns=["a", "b"], rows=[["1", "2"], ["1", "3"], ["1", "2"]])
+    equal(repeated_rows(table), [False, False, True])
+
+# Gives a small agenda with one meeting that ends before it starts, and one entered twice.
+# Needed by the check below.
+managed fn agenda() -> Dataset:
+    meetings = Table(name="meetings", columns=["who", "start", "end", "cost"], rows=[["ana", "2026-03-02", "2026-03-01", "12,5"], ["bob", "2026-03-02", "2026-03-03", "8"], ["bob", "2026-03-02", "2026-03-03", "8"], ["eve", "", "", "9"], ["lea", "", "", "free"]])
+    return Dataset(name="agenda", tables=[meetings], links=[])
+
+# Checks that sure corrections are made at once, and that the rest waits for a decision and follows it.
+# Needed because only a person knows what a doubtful value should be.
+@test
+managed fn decisions():
+    data = agenda()
+    before = clean(data)
+    equal([f"{f.count} {f.problem} {f.example}" for f in before.found], ["1 written differently “12,5” is now “12.5”", "1 not a number “free”", "1 end before they start from 2026-03-02 to 2026-03-01", "1 come twice bob, 2026-03-02, 2026-03-03, 8"])
+    equal(before.data.tables[0].rows[0], ["ana", "2026-03-02", "2026-03-01", "12.5"])
+    equal(before.data.tables[0].rows[4][3], "free")
+    data.decisions = [Decision(table="meetings", column="cost", problem="not a number", how="replace", value="0"), Decision(table="meetings", column="end", problem="end before they start", how="swap"), Decision(table="meetings", column="", problem="come twice", how="once"), Decision(table="meetings", column="cost", problem="written differently", how="keep")]
+    after = clean(data).data.tables[0]
+    equal(after.rows, [["ana", "2026-03-01", "2026-03-02", "12,5"], ["bob", "2026-03-02", "2026-03-03", "8"], ["eve", "", "", "9"], ["lea", "", "", "0"]])

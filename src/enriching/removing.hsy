@@ -1,0 +1,24 @@
+from enriching.addition import Addition
+
+# Gets the additions and the position of one, takes it out, with those that were worked out from it.
+# Needed because they would no longer mean anything.
+manual fn take_out(additions: &mut vector[Addition], at: size):
+    mut gone: vector[Addition] = [additions.remove(at)]
+    while len(gone) > 0:
+        const last: Addition = gone.remove(len(gone) - 1)
+        mut i: size = 0
+        while i < len(additions):
+            if rests_on(&additions[i], &last):
+                gone.push(additions.remove(i))
+            else:
+                i += 1
+
+# Gets two additions, tells if the first is worked out from the second.
+# Needed to find what goes with it.
+priv manual fn rests_on(addition: &Addition, base: &Addition) -> bool:
+    if base.name == "":
+        return False
+    if addition.sign is not None:
+        const named: bool = addition.sign.link == base.name or (addition.sign.column is not None and addition.sign.column == base.name)
+        return addition.sign.table == base.table and named
+    return addition.table == base.table and (addition.column == base.name or addition.other == base.name)

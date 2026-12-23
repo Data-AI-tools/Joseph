@@ -1,0 +1,58 @@
+from enriching.addition import Addition
+from measuring.sign import Measure, Sign
+from offering.basis import Group
+from showing.nouns import human
+from tables.dataset import Dataset
+
+# Gets how values are summed up and whether they are durations, gives the word for it.
+# Needed to say what is offered.
+manual fn measured_title(measure: Measure, lasting: bool) -> str:
+    match measure:
+        case Measure.Sum:
+            return "total"
+        case Measure.Median:
+            return "median"
+        case Measure.Min:
+            return "smallest" if lasting else "lowest"
+        case Measure.Max:
+            return "largest" if lasting else "highest"
+        case _:
+            return "average"
+
+# Gets how values are summed up and the name of what is measured, gives the name of the new column.
+# Needed so that it says what it holds, in any tool.
+manual fn column_title(measure: Measure, name: &str) -> str:
+    const plain: str = name.lower().replace(" ", "_")
+    if measure == Measure.Count:
+        return f"number_of_{plain}"
+    return f"different_{plain}" if measure == Measure.Distinct else f"{measured_title(measure, False)}_{plain}"
+
+# Gets a way to group rows, gives the words for it.
+# Needed at the end of what is offered.
+manual fn group_words(group: &Group) -> str:
+    const role: str = f", as {group.role}" if group.role != "" and group.role not in group.who else ""
+    return f" for each {group.who}{role}, from {human(&group.table)}"
+
+# Gets the group, the name wanted and what is measured, gives a name no other column of the table has.
+# Needed because two files can both hold grades; the same measure keeps its name, to be recognized.
+manual fn free_name(data: &Dataset, group: &Group, owned title: str, sign: &Sign) -> str:
+    mut name: str = f"{title}_as_{group.link}" if group.role != "" else title.copy()
+    for addition in &data.additions:
+        if addition.table == group.target and addition.sign is not None and addition.sign == sign:
+            return addition.name.copy()
+    for table in &data.tables:
+        if table.name == group.target and name in table.columns:
+            name += f"_in_{group.table}"
+            mut count: size = 2
+            while name in table.columns:
+                name = f"{title}_{count}"
+                count += 1
+    return name
+
+# Gets additions and a new one, tells if it is already there.
+# Needed so that nothing is added twice.
+manual fn is_there(additions: &vector[Addition], fresh: &Addition) -> bool:
+    for addition in additions:
+        if addition.table == fresh.table and addition.name == fresh.name:
+            return True
+    return False

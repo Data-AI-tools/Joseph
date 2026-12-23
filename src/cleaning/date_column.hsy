@@ -1,0 +1,53 @@
+from cleaning.checked import Checked
+from cleaning.date_forms import date_text, is_year_first, short_date
+from cleaning.problems import NOT_DATE, NO_VALUE, REWRITTEN, TWO_WAYS, says_nothing
+
+# How the short dates of a column are written: some cells show that the day or the month comes first.
+manual struct Order:
+    day_first: bool = False
+    month_first: bool = False
+
+# Gets the cells of a column of dates, and what comes first in them if somebody said it, gives each one with its year first.
+# Needed because dates written in two ways cannot be compared.
+manual fn check_dates(cells: &vector[str], reading: &str) -> vector[Checked]:
+    const order: Order = Order(day_first=reading == "day", month_first=reading == "month") if reading == "day" or reading == "month" else order_of(cells)
+    mut out: vector[Checked] = []
+    for cell in cells:
+        out.push(check_date(cell, &order))
+    return out
+
+# Gets a cell and the habits of its column, gives the date to use and what was wrong.
+# Needed for each row; nothing is guessed when no cell tells what comes first.
+priv manual fn check_date(cell: &str, order: &Order) -> Checked:
+    if cell == "" or is_year_first(cell):
+        return Checked(value=cell.copy())
+    if says_nothing(cell):
+        return Checked(value="", problem=NO_VALUE.copy())
+    const day: Optional[f64] = short_date(cell, True)
+    const month: Optional[f64] = short_date(cell, False)
+    if day is None and month is None:
+        return Checked(value=cell.copy(), problem=NOT_DATE.copy())
+    if day is not None and month is not None and day != month and order.day_first == order.month_first:
+        return Checked(value=cell.copy(), problem=TWO_WAYS.copy())
+    const moment: Optional[f64] = month if (order.month_first and month is not None) or day is None else day
+    if moment is None:
+        return Checked(value=cell.copy(), problem=NOT_DATE.copy())
+    return Checked(value=date_text(moment, ":" in cell), problem=REWRITTEN.copy())
+
+# Gets the cells of a column, gives what they show of the way dates are written.
+# Needed because 03/04/2026 says nothing, but 23/04/2026 next to it does.
+priv manual fn order_of(cells: &vector[str]) -> Order:
+    mut order: Order = Order()
+    for cell in cells:
+        if cell == "" or is_year_first(cell):
+            continue
+        const day: bool = short_date(cell, True) is not None
+        const month: bool = short_date(cell, False) is not None
+        order.day_first = order.day_first or (day and not month)
+        order.month_first = order.month_first or (month and not day)
+    return order
+
+# Gets a cell, tells if it can be read as a date, in any order.
+# Needed to know which columns hold dates.
+manual fn looks_dated(cell: &str) -> bool:
+    return is_year_first(cell) or short_date(cell, True) is not None or short_date(cell, False) is not None

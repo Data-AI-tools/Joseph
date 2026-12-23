@@ -1,3 +1,4 @@
+from enriching.ready import open_ready
 from json import to_text
 from answering.ask import Ask
 from answering.chain_answers import chain_in
@@ -9,7 +10,6 @@ from chaining.chain import Chain, ChainLink
 from common.problem import Problem
 from measuring.sign import Sign
 from showing.sentences import measured_words
-from storing.dataset_reading import open_dataset
 from suggesting.candidates import candidates
 from suggesting.subject import main_subject
 from tables.dataset import Dataset
@@ -25,7 +25,7 @@ comptime NOT_MEASURED: str = "Your data does not measure that, but here is what 
 # Gets a wish and the signs described after it, presents the chain they make.
 # Needed so that an indicator is born from a conversation; nothing is saved without an agreement.
 manual fn answer_build(ask: &Ask, said: &vector[str], mind: &mut Mind) -> Reply raises Problem:
-    const data: Dataset = check open_dataset(&ask.dataset)
+    const data: Dataset = check open_ready(&ask.dataset)
     const subject: Place = check main_subject(&data)
     const signs: vector[Sign] = candidates(&data, &subject)
     if not check wake(mind) or mind.model is None:

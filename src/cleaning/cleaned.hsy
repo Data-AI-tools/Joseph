@@ -1,0 +1,7 @@
+from cleaning.found import Found
+from tables.dataset import Dataset
+
+# A dataset once cleaned, and what was found in it.
+manual struct Cleaned:
+    data: Dataset
+    found: vector[Found]

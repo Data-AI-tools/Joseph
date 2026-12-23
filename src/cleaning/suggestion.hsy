@@ -1,0 +1,36 @@
+from cleaning.found import Found
+from cleaning.problems import BACKWARDS, FAR, NOT_DATE, OTHER_UNIT, REPEATED, TWO_WAYS
+
+# What Joseph would do about a problem: the decision, the words of its button, and why, with its drawback.
+manual struct Suggestion:
+    how: str
+    label: str
+    reason: str
+
+# Gets something found, gives what Joseph would do about it.
+# Needed so that one “yes” is enough; the person can still say anything else.
+manual fn suggestion_for(found: &Found) -> Suggestion:
+    mut idea: Suggestion = suggested(&found.problem, &found.example)
+    if found.count == 1:
+        idea.label = idea.label.replace("them", "it")
+        idea.reason = idea.reason.replace("leave them", "leave it").replace("skip them", "skip it").replace("for them", "for it").replace("these rows lose their", "this row loses its").replace("these rows no longer count", "this row no longer counts")
+    return idea
+
+# Gets a problem and an example, gives what to do about several values.
+# Needed because the best answer depends on the problem.
+priv manual fn suggested(problem: &str, example: &str) -> Suggestion:
+    if problem == REPEATED:
+        return Suggestion(how="once", label="Keep one of each", reason="I would keep one of each, so that nothing counts twice, unless they really happened twice.")
+    if problem == BACKWARDS:
+        return Suggestion(how="empty", label="Leave both dates empty", reason="I would leave both dates empty, unless you have something else in mind. No false duration then, but these rows lose their dates; I can swap them if they were only entered in the wrong order.")
+    if problem == FAR:
+        return Suggestion(how="keep", label="Keep it", reason="I would keep it, unless you know it is a slip. Nothing true is lost, but it weighs on the averages; you can also give me the right value.")
+    if problem == TWO_WAYS and "," in example:
+        return Suggestion(how="thousands", label="Read it as thousands", reason="I would read the comma as the mark of thousands, unless it stands for decimals: tell me if so.")
+    if problem == TWO_WAYS:
+        return Suggestion(how="day", label="Read the day first", reason="I would read the day first, as most countries do, unless your file writes the month first: tell me if so.")
+    if problem == OTHER_UNIT:
+        return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you have something else in mind. Totals stay right, but these rows no longer count in them.")
+    if problem == NOT_DATE:
+        return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you can give me the right date. No duration will be worked out for them.")
+    return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you have something else in mind. Averages then skip them, where a 0 would pull them down.")

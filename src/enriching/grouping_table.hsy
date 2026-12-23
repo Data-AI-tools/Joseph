@@ -1,0 +1,33 @@
+from common.problem import Problem
+from measuring.sign import Sign
+from tables.dataset import Dataset, Link
+from tables.finding import column_at, table_at
+from tables.table import Table
+
+# Gets a dataset, the name of a table and what it is about, adds the table with one row for each value unless it is there.
+# Needed to say something of each subject or each month, when no table lists them.
+manual fn need_table(data: &mut Dataset, name: &str, sign: &Sign) raises Problem:
+    for table in &data.tables:
+        if table.name == name:
+            return
+    const t: size = check table_at(data, &sign.table)
+    const c: size = check column_at(&data.tables[t], &sign.link)
+    const fresh: Table = Table(name=name.copy(), columns=[sign.link.copy()], rows=values_once(&data.tables[t], c))
+    data.tables.push(fresh)
+    const link: Link = Link(from_table=sign.table.copy(), from_column=sign.link.copy(), to_table=name.copy(), to_column=sign.link.copy())
+    data.links.push(link)
+
+# Gets a table and a column, gives each of its values once, in order, as rows.
+# Needed as the start of the new table.
+priv manual fn values_once(table: &Table, column: size) -> vector[vector[str]]:
+    mut seen: set[str] = set[str]()
+    mut values: vector[str] = []
+    for row in &table.rows:
+        if row[column] != "" and row[column] not in seen:
+            seen.add(row[column].copy())
+            values.push(row[column].copy())
+    values.sort()
+    mut rows: vector[vector[str]] = []
+    for value in values:
+        rows.push([value])
+    return rows

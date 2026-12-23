@@ -1,0 +1,11 @@
+from offering.basis import Group
+from tables.dataset import Dataset
+
+# Gets a way to group rows, gives a few points if other tables refer to the same thing.
+# Needed when nobody says for whom: it is then about what the data talk about the most.
+manual fn reach(data: &Dataset, group: &Group) -> i64:
+    mut count: i64 = 0
+    for link in &data.links:
+        if group.linked and link.to_table == group.target:
+            count += 1
+    return count

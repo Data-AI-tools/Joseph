@@ -1,0 +1,44 @@
+from answering.adding_answers import adding_ask
+from answering.adding_turns import answer_data_turn, follow_order
+from answering.ask import Ask
+from answering.idea_answers import give_ideas
+from answering.question_answer import answer_question
+from answering.reply import Reply
+from answering.wish_answers import answer_wish
+from common.problem import Problem
+from thinking.mind import Mind
+from thinking.orders import asks_to_add, order_in
+from thinking.waking import wake
+
+# What is said when the data does not hold what was asked.
+comptime NOT_HELD: str = "I cannot find that in your data, but here is what I could add. Give me the numbers of the ones you like."
+
+# Gets a conversation about the data and new words, answers them, with the help of the model for what is not a request to add.
+# Needed because people change the subject when they talk.
+manual fn answer_data_talk(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises Problem:
+    const plain: Optional[Reply] = check answer_data_turn(ask, last)
+    if plain is not None:
+        return plain
+    if asks_to_add(last) or not check wake(mind):
+        return check give_ideas(&adding_ask(ask, ""), &NOT_HELD)
+    mut about: Ask = adding_ask(ask, last)
+    about.action = "question"
+    mut reply: Reply = check answer_question(&about, mind)
+    if reply.following is None:
+        reply.following = ask.copy()
+    return reply
+
+# Gets a question typed out of any conversation, answers it if it is about the data themselves, and gives nothing otherwise.
+# Needed before anything else, as Joseph is there for the data.
+manual fn answer_data_question(ask: &Ask) -> Optional[Reply] raises Problem:
+    if ask.dataset == "":
+        return None
+    const ordered: Optional[Reply] = check follow_order(ask, order_in(&ask.value), &ask.value)
+    if ordered is not None:
+        return ordered
+    if not asks_to_add(&ask.value):
+        return None
+    const wished: Optional[Reply] = check answer_wish(&adding_ask(ask, ""), &ask.value)
+    if wished is not None:
+        return wished
+    return check give_ideas(&adding_ask(ask, ""), &NOT_HELD) if ask.value.lower().starts_with("add") else None

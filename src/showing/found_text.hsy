@@ -1,0 +1,22 @@
+from cleaning.found import Found
+from cleaning.problems import BACKWARDS, REPEATED
+from showing.nouns import human
+
+# Gets something found while cleaning, tells it in one sentence with an example.
+# Needed because a number alone says little.
+manual fn found_text(found: &Found) -> str:
+    const many: bool = found.count > 1
+    const place: str = human(&found.table) if found.column == "" else f"{human(&found.column)} in {human(&found.table)}"
+    const such: str = ", such as" if many else ":"
+    if found.problem == REPEATED:
+        return f"In {place}, {found.count} {"rows are exact copies" if many else "row is an exact copy"} of another one{such} {found.example}."
+    if found.problem == BACKWARDS:
+        return f"In {human(&found.table)}, {found.count} {"rows end before they start" if many else "row ends before it starts"}{such} {found.example}."
+    const verb: str = "values were" if many and found.corrected else "value was" if found.corrected else "values are" if many else "value is"
+    return f"{place[:1].upper()}{place[1:]}: {found.count} {verb} {found.problem}{such} {found.example}."
+
+# Gets something found and what was decided about it, tells the decision in a few words.
+# Needed so that it can be seen again and changed.
+manual fn decided_text(found: &Found) -> str:
+    const words: dict[str, str] = {"keep": "kept as written", "empty": "left empty", "replace": "replaced", "once": "kept once", "swap": "dates swapped", "day": "read with the day first", "month": "read with the month first", "thousands": "read as thousands", "decimals": "read as decimals"}
+    return words[found.decided].copy() if found.decided in words else ""

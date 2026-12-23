@@ -21,13 +21,26 @@ manual fn save_dataset(data: &Dataset) raises Problem:
     for i in range(len(data.tables)):
         names.push(data.tables[i].name.copy())
         check write_table(&fs.join(&fresh, f"{i}.csv"), &data.tables[i])
-    const manifest: Manifest = Manifest(name=data.name.copy(), tables=names, links=data.links.copy())
-    check write_text(&fs.join(&fresh, "dataset.json"), &json.to_text(&manifest, indent=2))
+    check write_manifest(&fresh, data, names)
     check remove_folder(&folder)
     try:
         check fs.rename(&fresh, &folder)
     except IoError as e:
         raise Problem(message=f"Cannot store “{data.name}”: {e.reason}.")
+
+# Gets a dataset already stored, saves what was decided about it and what is added to it.
+# Needed because the imported tables themselves are never written again.
+manual fn save_changes(data: &Dataset) raises Problem:
+    mut names: vector[str] = []
+    for table in &data.tables:
+        names.push(table.name.copy())
+    check write_manifest(&fs.join(&check datasets_folder(), &fs.sanitize_name(&data.name)), data, names)
+
+# Gets a folder, a dataset and the names of its tables, writes all that is not in the tables.
+# Needed to read them back together.
+priv manual fn write_manifest(folder: &str, data: &Dataset, owned names: vector[str]) raises Problem:
+    const manifest: Manifest = Manifest(name=data.name.copy(), tables=names, links=data.links.copy(), decisions=data.decisions.copy(), additions=data.additions.copy())
+    check write_text(&fs.join(folder, "dataset.json"), &json.to_text(&manifest, indent=2))
 
 # Gets a table and a path, writes the table there.
 # Needed because Joseph keeps tables in a format any tool can open.

@@ -1,0 +1,47 @@
+# A number as it is written, and the unit around it.
+manual struct Written:
+    number: str
+    unit: str
+
+# Gets a cell, gives its number and its unit apart, or nothing if it is something else.
+# Needed because spreadsheets often keep “12 €” or “45%” as text.
+manual fn apart(cell: &str) -> Optional[Written]:
+    const bytes: vector[u8] = cell.bytes()
+    mut start: size = 0
+    while start < len(bytes) and not is_digit(bytes[start]):
+        start += 1
+    mut end: size = len(bytes)
+    while end > start and not is_digit(bytes[end - 1]):
+        end -= 1
+    if start == end:
+        return None
+    mut before: str = cell.byte_slice(0, start).strip()
+    mut sign: str = ""
+    for mark in ["-", "+", "−"]:
+        if before.ends_with(&mark) or before.starts_with(&mark):
+            sign = "" if mark == "+" else "-"
+            before = before.replace(&mark, "").strip()
+    const unit: str = (before + cell.byte_slice(end, len(bytes))).strip()
+    if not is_unit(&unit) or (start > 0 and is_letter(bytes[start - 1])):
+        return None
+    return Written(number=sign + cell.byte_slice(start, end), unit=unit)
+
+# Gets what surrounds a number, tells if it can be a unit.
+# Needed because “12 Main Street” is not twelve of something, nor is the code “2A”.
+priv manual fn is_unit(text: &str) -> bool:
+    if len(text) == 1 and is_letter(text.byte(0)):
+        return text in "hgmsl"
+    for b in text.bytes():
+        if not is_letter(b) and b < 128 and b != 36 and b != 37:
+            return False
+    return len(text) <= 4
+
+# Gets a byte, tells if it is a plain letter.
+# Needed to tell codes such as “A4” from amounts.
+priv manual fn is_letter(byte: u8) -> bool:
+    return (byte | 32) >= 97 and (byte | 32) <= 122
+
+# Gets a byte, tells if it is a digit.
+# Needed to find where a number starts and ends.
+manual fn is_digit(byte: u8) -> bool:
+    return byte >= 48 and byte <= 57

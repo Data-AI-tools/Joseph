@@ -1,0 +1,59 @@
+from testing import equal, expect
+from offering.ideas_list import ideas_for
+from offering.offers import offers_for
+from offering.reading_wish import read_wish
+from offering.wish import Wish
+from tables.dataset import Dataset, Link
+from tables.table import Table
+
+# Gives the data of a small law firm: clients, cases with two dates, and hours.
+# Needed because Joseph must suit any field.
+managed fn firm() -> Dataset:
+    clients = Table(name="clients", columns=["id", "name", "city"], rows=[["1", "Ada", "Paris"], ["2", "Bo", "Lyon"], ["3", "Cy", "Lyon"], ["4", "Di", "Paris"]])
+    cases = Table(name="cases", columns=["id", "client_id", "opened_on", "closed_on", "lawyer"], rows=[["1", "1", "2026-01-05", "2026-02-04", "Eve"], ["2", "1", "2026-01-10", "2026-01-20", "Eve"], ["3", "2", "2026-02-01", "2026-03-01", "Max"], ["4", "3", "2026-02-02", "2026-03-04", "Max"]])
+    hours = Table(name="time_entries", columns=["case_id", "hours", "hourly_rate"], rows=[["1", "3", "100"], ["1", "2.5", "120"], ["2", "4", "100"], ["3", "1", "90"]])
+    links = [Link(from_table="cases", from_column="client_id", to_table="clients", to_column="id"), Link(from_table="time_entries", from_column="case_id", to_table="cases", to_column="id")]
+    return Dataset(name="firm", tables=[clients, cases, hours], links=links)
+
+# Gets a sentence, gives the first thing it leads to, with the name of its column.
+# Needed to check many sentences.
+managed fn best(text: str) -> str:
+    offers = offers_for(firm(), 3, read_wish(text))
+    if len(offers) == 0:
+        return "nothing"
+    steps = offers[0].steps
+    return f"{steps[len(steps) - 1].table}.{steps[len(steps) - 1].name}"
+
+# Checks that plain sentences lead to the right numbers.
+# Needed because this is how people ask.
+@test
+managed fn sentences():
+    equal(best("the number of cases per client"), "clients.number_of_cases")
+    equal(best("How many cases does each client have?"), "clients.number_of_cases")
+    equal(best("add the average hourly rate for each case"), "cases.average_hourly_rate")
+    equal(best("total hours per case"), "cases.total_hours")
+    equal(best("hours times hourly rate"), "time_entries.hours_times_hourly_rate")
+    equal(best("hours x rate per case"), "cases.total_hours_times_hourly_rate")
+    equal(best("number of days between opened and closed"), "cases.days_from_opened_on_to_closed_on")
+    equal(best("the duration of each case"), "cases.days_from_opened_on_to_closed_on")
+    equal(best("average duration of the cases per lawyer"), "cases_by_lawyer.average_days_from_opened_on_to_closed_on")
+    equal(best("how many cases per month"), "cases_by_opened_on_month.number_of_cases")
+    equal(best("monthly number of cases closed"), "cases_by_closed_on_month.number_of_cases")
+    equal(best("number of clients by city"), "clients_by_city.number_of_clients")
+    equal(best("number of different lawyers per client"), "clients.different_lawyer")
+    equal(best("highest rate"), "cases.highest_hourly_rate")
+    equal(best("hours times rate per client"), "clients.total_hours_times_hourly_rate")
+    equal(best("total hours per lawyer"), "time_entries_by_lawyer.total_hours")
+    equal(best("hours"), "nothing")
+    equal(best("the average shoe size per client"), "nothing")
+    equal(best("the average rate per planet"), "nothing")
+
+# Checks that ideas are varied, and never about identifiers.
+# Needed because people look at the first few.
+@test
+managed fn varied_ideas():
+    ideas = ideas_for(firm(), 3, Wish())
+    expect(len(ideas) > 6)
+    for idea in ideas:
+        expect(" id" not in idea.words)
+    equal([idea.words for idea in ideas[:3]], ["the average hours for each case, from time entries", "the number of cases for each client, from cases", "the number of days from opened on to closed on, for each row of cases"])

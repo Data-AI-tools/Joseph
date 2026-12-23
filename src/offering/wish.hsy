@@ -1,0 +1,12 @@
+from measuring.sign import Measure
+
+# What somebody asks to add: how to sum values up, the calculation between two columns if any, the unit of
+# a duration, what it is about, for whom or what, and the words on each side of the calculation.
+manual struct Wish:
+    measure: Optional[Measure] = None
+    how: str = ""
+    unit: str = ""
+    what: str = ""
+    whom: str = ""
+    first: str = ""
+    second: str = ""

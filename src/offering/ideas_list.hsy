@@ -1,0 +1,42 @@
+from measuring.sign import Measure
+from offering.offer import Offer
+from offering.offers import offers_for
+from offering.titles import is_there
+from offering.wish import Wish
+from tables.dataset import Dataset
+
+# How many ideas close to the last request come before the others.
+comptime CLOSE: size = 5
+
+# Gets a clean dataset with its additions, how many tables were imported and the last thing asked, gives what
+# can be added and is not there yet: what is close to it, then one of each kind in turn.
+# Needed to give ideas; always in the same order, as people answer with numbers.
+manual fn ideas_for(data: &Dataset, imported: size, wish: &Wish) -> vector[Offer]:
+    mut ideas: vector[Offer] = []
+    if wish.what != "":
+        const close: vector[Offer] = offers_for(data, imported, wish)
+        add_new(data, &close[:min(&CLOSE, len(close))], &mut ideas)
+    const kinds: vector[vector[Offer]] = [open_offers(data, imported, Measure.Mean), open_offers(data, imported, Measure.Count), offers_for(data, imported, &Wish(how="span", what=" time ")), open_offers(data, imported, Measure.Sum)]
+    mut longest: size = 0
+    for kind in &kinds:
+        longest = len(kind) if len(kind) > longest else longest
+    for i in range(longest):
+        for kind in &kinds:
+            if i < len(kind):
+                add_new(data, &[kind[i].copy()], &mut ideas)
+    return ideas
+
+# Gets a way to sum values up, gives all it allows, for anything and anybody.
+# Needed when nobody asks for something precise.
+priv manual fn open_offers(data: &Dataset, imported: size, measure: Measure) -> vector[Offer]:
+    return offers_for(data, imported, &Wish(measure=measure, what=" the "))
+
+# Gets offers, adds those that are neither in the data nor in the ideas yet.
+# Needed so that each idea is new.
+priv manual fn add_new(data: &Dataset, offers: &vector[Offer], ideas: &mut vector[Offer]):
+    for offer in offers:
+        mut known: bool = is_there(&data.additions, &offer.steps[len(offer.steps) - 1])
+        for idea in &ideas:
+            known = known or idea.words == offer.words
+        if not known:
+            ideas.push(offer.copy())

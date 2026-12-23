@@ -1,0 +1,70 @@
+from measuring.sign import Measure
+from offering.bases import bases_in
+from offering.basis import Basis, Group
+from offering.composing import counted_offer, different_offer, measured_offer, row_offer
+from offering.groups import groups_in
+from offering.offer import Offer
+from offering.shapes_of import Shape, shapes_of
+from offering.wish import Wish
+from tables.dataset import Dataset
+from tables.table import Table
+
+# Gets a clean dataset with its additions, the names of the tables imported and a wish, gives what
+# answers it, the closest first. Needed to add what was asked, and to offer what is close to it.
+manual fn offers_for(whole: &Dataset, imported: size, wish: &Wish) -> vector[Offer]:
+    const data: Dataset = between_imported(whole, imported)
+    mut offers: vector[Offer] = []
+    mut shapes: vector[vector[Shape]] = []
+    for table in &data.tables:
+        shapes.push(shapes_of(&data, &table))
+    for t in range(imported):
+        const groups: vector[Group] = groups_in(&data, t, &shapes, wish)
+        const bases: vector[Basis] = bases_in(&data, &data.tables[t], &shapes[t], wish)
+        if wish.measure is None:
+            for basis in &bases:
+                if basis.made is not None:
+                    offers.push(row_offer(basis, wish))
+        for group in &groups:
+            add_group_offers(&data, &data.tables[t], &shapes[t], &bases, group, wish, &mut offers)
+    return closest(&offers)
+
+# Gets a way to group rows and what can be measured, adds what the wish asks for these groups.
+# Needed to try every pair, so that the closest one can be found.
+priv manual fn add_group_offers(data: &Dataset, table: &Table, shapes: &vector[Shape], bases: &vector[Basis], group: &Group, wish: &Wish, offers: &mut vector[Offer]):
+    if wish.whom != "" and group.points == 0:
+        return
+    if wish.measure is not None and (wish.measure == Measure.Count or wish.measure == Measure.Distinct):
+        if wish.measure == Measure.Count:
+            offers.push(counted_offer(data, group, wish))
+        for c in range(len(shapes)):
+            if table.columns[c] != group.link and not shapes[c].is_key:
+                offers.push(different_offer(data, group, &table.columns[c], wish))
+        return
+    for basis in bases:
+        if wish.measure is not None or wish.whom != "":
+            const usual: Measure = Measure.Sum if wish.how != "" and wish.how != "span" else Measure.Mean
+            offers.push(measured_offer(data, group, basis, wish.measure if wish.measure is not None else usual))
+
+# Gets offers, gives those that go with the wish, the closest first.
+# Needed because the first one is what gets added.
+manual fn closest(offers: &vector[Offer]) -> vector[Offer]:
+    mut most: i64 = 0
+    for offer in offers:
+        most = offer.points if offer.points > most else most
+    mut ordered: vector[Offer] = []
+    for back in range(most):
+        for offer in offers:
+            if offer.points == most - back:
+                ordered.push(offer.copy())
+    return ordered
+
+# Gets a dataset and how many tables were imported, gives it without the links to the tables added since.
+# Needed because these only sum up a column, and their rows are nothing new.
+priv manual fn between_imported(whole: &Dataset, imported: size) -> Dataset:
+    mut data: Dataset = whole.copy()
+    data.links = []
+    for link in &whole.links:
+        for t in range(imported):
+            if whole.tables[t].name == link.to_table:
+                data.links.push(link.copy())
+    return data

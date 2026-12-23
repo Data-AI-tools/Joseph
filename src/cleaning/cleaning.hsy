@@ -1,0 +1,60 @@
+from cleaning.checked import Checked
+from cleaning.cleaned import Cleaned
+from cleaning.column_check import check_column
+from cleaning.deciding import decision_on, is_sure, settled
+from cleaning.decision import Decision
+from cleaning.found import Found
+from cleaning.order_check import settle_dates
+from cleaning.problems import TWO_WAYS
+from cleaning.repeats import settle_repeats
+from tables.dataset import Dataset
+from tables.table import Table
+
+# Gets a dataset as it was imported, gives it clean, with what was found in it.
+# Needed before anything else: what is only badly written is corrected, the rest follows what was decided.
+manual fn clean(data: &Dataset) -> Cleaned:
+    mut out: Dataset = data.copy()
+    mut found: vector[Found] = []
+    for table in &mut out.tables:
+        for c in range(len(table.columns)):
+            clean_column(&mut table, c, &data.decisions, &mut found)
+        settle_dates(&mut table, &data.decisions, &mut found)
+        settle_repeats(&mut table, &data.decisions, &mut found)
+    return Cleaned(data=out, found=found)
+
+# Gets a table and the position of a column, corrects its cells and notes what was found.
+# Needed for each column.
+priv manual fn clean_column(table: &mut Table, c: size, decisions: &vector[Decision], found: &mut vector[Found]):
+    const reading: Optional[Decision] = decision_on(decisions, &table.name, &table.columns[c], &TWO_WAYS)
+    const cells: vector[Checked] = check_column(table, c, &(reading.how.copy() if reading is not None else ""))
+    const start: size = len(found)
+    for r in range(len(cells)):
+        const cell: Checked = cells[r].copy()
+        if cell.problem != "":
+            note(found, start, table, r, c, &cell)
+            const decision: Optional[Decision] = decision_on(decisions, &table.name, &table.columns[c], &cell.problem)
+            const how: str = decision.how.copy() if decision is not None else ""
+            const value: str = decision.value.copy() if decision is not None else ""
+            table.rows[r][c] = settled(&table.rows[r][c], &cell, &how, &value)
+            found[place_of(found, start, &cell.problem)].decided = how
+
+# Gets a cell with a problem, counts it with those of its column that have the same one.
+# Needed to speak of a problem once, however many values have it.
+priv manual fn note(found: &mut vector[Found], start: size, table: &Table, r: size, c: size, cell: &Checked):
+    const at: size = place_of(found, start, &cell.problem)
+    if at < len(found):
+        found[at].count += 1
+        return
+    const written: str = table.rows[r][c].copy()
+    const short: str = f"“{written[:40]}…”" if len(written) > 40 else f"“{written}”"
+    const sure: bool = is_sure(&cell.problem)
+    const after: str = "" if not sure else " is now empty" if cell.value == "" else f" is now “{cell.value}”"
+    found.push(Found(table=table.name.copy(), column=table.columns[c].copy(), problem=cell.problem.copy(), count=1, example=short + after, corrected=sure))
+
+# Gets what was found, where the column starts in it and a problem, gives its position, or the end.
+# Needed to count the values that have the same problem.
+priv manual fn place_of(found: &vector[Found], start: size, problem: &str) -> size:
+    for i in range(start, len(found)):
+        if found[i].problem == problem:
+            return i
+    return len(found)

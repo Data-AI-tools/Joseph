@@ -4,9 +4,9 @@ from answering.reply import Reply, Row
 from answering.writing import choice, plain_row, reply_with
 from chaining.chain import Chain
 from common.problem import Problem
+from enriching.ready import open_ready
 from measuring.sign import Sign
 from showing.sentences import measured_words
-from storing.dataset_reading import open_dataset
 from suggesting.candidates import candidates
 from suggesting.subject import main_subject
 from tables.dataset import Dataset
@@ -44,7 +44,7 @@ manual fn ideas_title(going: &Ask) -> str:
 # Gets a conversation, gives the words of every idea its chain does not hold yet, always in the same order.
 # Needed because nothing is kept between two answers, and a number must still name the same idea.
 manual fn idea_words(going: &Ask) -> vector[str] raises Problem:
-    const data: Dataset = check open_dataset(&going.dataset)
+    const data: Dataset = check open_ready(&going.dataset)
     mut subject: Place = check main_subject(&data)
     mut wish: str = going.value.split("\n")[0]
     mut used: vector[Sign] = []

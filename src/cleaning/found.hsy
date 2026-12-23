@@ -1,0 +1,10 @@
+# The values of a column that have the same problem: how many, an example told in a few words, whether
+# Joseph corrected them by himself, and what was decided about them, if anything.
+manual struct Found:
+    table: str
+    column: str
+    problem: str
+    count: size
+    example: str
+    corrected: bool
+    decided: str = ""

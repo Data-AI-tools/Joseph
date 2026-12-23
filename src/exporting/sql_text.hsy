@@ -1,0 +1,53 @@
+from exporting.sql_order import holds_all, is_key, order_of
+from exporting.sql_types import is_numeric
+from tables.dataset import Dataset
+from tables.table import Table
+
+# How many rows go in one statement; databases refuse very long ones.
+comptime AT_ONCE: size = 500
+
+# Gets a dataset, gives the text of an SQL file that creates its tables and fills them.
+# Needed to bring all of it in a database at once, with the links between the tables.
+manual fn sql_text(data: &Dataset) -> str:
+    const order: vector[size] = order_of(data)
+    mut parts: vector[str] = ["BEGIN;\n"]
+    for i in range(len(order)):
+        parts.push(create_text(data, &data.tables[order[i]], &order[:i]))
+        add_rows(&data.tables[order[i]], &mut parts)
+    parts.push("COMMIT;\n")
+    return "".join(&parts)
+
+# Gets a dataset, one of its tables and those already created, gives the statement that creates it.
+# Needed before its rows; a link is only written when the database would accept it.
+priv manual fn create_text(data: &Dataset, table: &Table, before: &vector[size]) -> str:
+    mut lines: vector[str] = []
+    for c in range(len(table.columns)):
+        mut line: str = f"  {name_text(&table.columns[c])} {"NUMERIC" if is_numeric(table, c) else "TEXT"}"
+        if is_key(data, table, &table.columns[c]):
+            line += " UNIQUE"
+        for link in &data.links:
+            if link.from_table == table.name and link.from_column == table.columns[c] and " REFERENCES " not in line and holds_all(data, &link, before):
+                line += f" REFERENCES {name_text(&link.to_table)} ({name_text(&link.to_column)})"
+        lines.push(line)
+    return f"CREATE TABLE {name_text(&table.name)} (\n{",\n".join(&lines)}\n);\n"
+
+# Gets a table, adds the statements that fill it.
+# Needed after its creation; an empty cell is a missing value.
+priv manual fn add_rows(table: &Table, parts: &mut vector[str]):
+    mut numeric: vector[bool] = []
+    for c in range(len(table.columns)):
+        numeric.push(is_numeric(table, c))
+    for r in range(len(table.rows)):
+        parts.push(f"INSERT INTO {name_text(&table.name)} VALUES\n" if r % AT_ONCE == 0 else ",\n")
+        mut cells: vector[str] = []
+        for c in range(len(numeric)):
+            const cell: str = table.rows[r][c].copy()
+            cells.push("NULL" if cell == "" else cell if numeric[c] else "'" + cell.replace("'", "''") + "'")
+        parts.push(f"({", ".join(&cells)})")
+        if r % AT_ONCE == AT_ONCE - 1 or r + 1 == len(table.rows):
+            parts.push(";\n")
+
+# Gets the name of a table or a column, gives it as SQL writes it.
+# Needed because names may hold spaces or accents.
+priv manual fn name_text(name: &str) -> str:
+    return "\"" + name.replace("\"", "\"\"") + "\""

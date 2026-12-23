@@ -1,0 +1,60 @@
+from cleaning.unit_forms import is_digit
+from values.numbers import number_in
+
+# What commas and points mean in a column: nothing sure is known when both are false.
+manual struct Marks:
+    decimal_comma: bool = False
+    grouping_comma: bool = False
+    grouping_point: bool = False
+
+# Gets a number as it is written, adds what it says of the commas and points of its column.
+# Needed because “1,200” alone can be read two ways, and the other cells often tell.
+manual fn learn_marks(number: &str, marks: &mut Marks):
+    const commas: size = len(number.split(",")) - 1
+    const points: size = len(number.split(".")) - 1
+    if commas == 1 and points > 0 and byte_len(number.split(".")[0]) < byte_len(number.split(",")[0]):
+        marks.decimal_comma = True
+        marks.grouping_point = True
+    elif commas > 1 or (commas == 1 and points == 1):
+        marks.grouping_comma = True
+    elif commas == 1 and (byte_len(number.split(",")[1]) != 3 or number.replace("-", "").starts_with("0,")):
+        marks.decimal_comma = True
+    elif points > 1:
+        marks.grouping_point = True
+
+# Gets a number as it is written and what is known of its column, gives it with a point and nothing else.
+# Needed to calculate with it; none when it is no number or when nothing tells how to read it.
+manual fn plain_number(number: &str, marks: &Marks) -> Optional[str]:
+    mut text: str = number.replace("\u{00A0}", " ").replace("\u{202F}", " ").replace("'", " ").replace("’", " ")
+    if " " in text:
+        if not in_groups(&text, " "):
+            return None
+        text = text.replace(" ", "")
+    if "," in text and marks.decimal_comma == marks.grouping_comma:
+        return None
+    if marks.grouping_point and marks.decimal_comma and in_groups(&text, "."):
+        text = text.replace(".", "")
+    if marks.grouping_comma and in_groups(&text, ","):
+        text = text.replace(",", "")
+    if marks.decimal_comma:
+        text = text.replace(",", ".")
+    return text if number_in(&text) is not None else None
+
+# Gets a number and the mark between its thousands, tells if every group has three digits.
+# Needed so that “1 2” is not taken for twelve.
+priv manual fn in_groups(number: &str, mark: &str) -> bool:
+    const groups: vector[str] = number.replace("-", "").split(mark)
+    if byte_len(groups[0]) == 0 or byte_len(groups[0]) > 3 or number_in(&groups[0]) is None:
+        return False
+    for i in range(1, len(groups)):
+        if leading_digits(&groups[i]) != 3 or (i + 1 < len(groups) and byte_len(groups[i]) != 3):
+            return False
+    return True
+
+# Gets a text, gives how many digits it starts with.
+# Needed because the last group may be followed by decimals.
+priv manual fn leading_digits(text: &str) -> size:
+    mut count: size = 0
+    while count < byte_len(text) and is_digit(text.byte(count)):
+        count += 1
+    return count
