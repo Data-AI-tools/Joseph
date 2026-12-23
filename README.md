@@ -30,7 +30,7 @@ Without a model, the page answers clicks, “Why” followed by a profile, and �
 
 1. Download [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). It should fit on a computer with 8 GB of memory.
 2. In the page: Options, “Choose a model”, then open the folder where it is.
-3. The model reads its instructions: “The model is getting ready…” shows above Options. This is slow, but it happens only once: the result is kept in `~/.maria/model`. Meanwhile, everything else works, and a message only waits for the instructions it needs. Each time Maria opens, the model is loaded at once, so that the first message does not wait for it.
+3. The model reads its instructions: “The model is getting ready, please wait...” shows in the question field, which opens when it is done. This is slow, but it happens only once: the result is kept in `~/.maria/model`. Meanwhile, everything else works. Each time Maria opens, the model is loaded at once, so that the first message does not wait for it.
 
 Maria also reads other Mistral, Llama and Qwen models in GGUF format. Results on 48 English sentences that were not used to write the instructions, with the same method in llama.cpp:
 

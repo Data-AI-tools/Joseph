@@ -8,6 +8,7 @@
 :root{color-scheme:light;--bg:#fff;--side:#f1f1ef;--hover:#e8e8e4;--picked:#deded9;--ink:#222;--soft:#666;--line:#b1b1b1;--faint:#e3e3e3}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;margin:0}
+#question:disabled{opacity:1;cursor:default;-webkit-text-fill-color:var(--soft)}
 body{display:grid;grid-template-columns:270px minmax(0,1fr);grid-template-rows:minmax(0,1fr);overflow:hidden;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -21,8 +22,6 @@ nav button[aria-pressed=true]{background:var(--picked);font-weight:600}
 nav button[id^=add]{width:fit-content;min-height:40px;margin:2px 10px;padding:5px 11px;border:1px solid var(--line)}
 nav .none{margin:0 10px;color:var(--soft);font-size:15px}
 nav .end{margin-top:auto}
-nav .end:empty{padding:0}
-#ready{padding-top:14px}
 #menu{position:fixed;left:14px;bottom:66px;width:min(380px,calc(100vw - 28px));max-height:min(460px,calc(100vh - 100px));overflow-y:auto;padding:8px;background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgb(0 0 0/.18);z-index:1}
 #menu[hidden]{display:none}
 #menu p{margin:6px 10px 8px;color:var(--soft);font-size:15px;overflow-wrap:anywhere}
@@ -61,8 +60,7 @@ html.night{color-scheme:dark;--bg:#000;--side:#0f0f0f;--hover:#1c1c1c;--picked:#
   <div id="datasets"></div>
   <button id="add-files">+ Import files</button>
   <button id="add-folder">+ Import a folder</button>
-  <p id="ready" class="none end" role="status"></p>
-  <button id="options" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">Options</button>
+  <button id="options" class="end" aria-haspopup="menu" aria-expanded="false" aria-controls="menu">Options</button>
 </nav>
 <main>
   <div id="talk" aria-live="polite"></div>
@@ -103,20 +101,26 @@ function fill(box, reply) {
   if (reply.note) box.append(make('p', 'note', reply.note));
   if (reply.choices.length) box.append(buttons(reply.choices));
 }
+// Nobody writes to a model that is not ready.
+function field() {
+  const opened = $('question').disabled && !preparing && document.activeElement === document.body;
+  $('question').placeholder = preparing ? 'The model is getting ready, please wait...' : following ? 'Your answer' : 'Ask a question';
+  $('question').disabled = preparing; $('send').disabled = preparing || busy;
+  if (opened) $('question').focus({ preventScroll: true });
+}
 async function say(question, request) {
   if (busy) return;
-  busy = true; $('send').disabled = true;
+  busy = true; field();
   if (request.action === 'replace') request.files = lastFiles;
   const mine = add(make('p', 'mine', question));
   const box = make('div', 'said'); const waiting = make('p', 'note', 'Working…'); box.append(waiting); $('talk').append(box);
   const began = Date.now();
-  const clock = setInterval(() => { waiting.textContent = `${preparing ? 'The model is still getting ready, this only happens once…' : 'Working…'} ${Math.round((Date.now() - began) / 1000)} s`; }, 1000);
+  const clock = setInterval(() => { waiting.textContent = `Working… ${Math.round((Date.now() - began) / 1000)} s`; }, 1000);
   try {
     const answer = await send('/ask', request);
     if (!answer.ok) throw new Error(await answer.text());
     const reply = await answer.json();
     following = reply.following;
-    $('question').placeholder = following ? 'Your answer' : 'Ask a question';
     now.chain = (reply.choices.find(c => c.ask.chain) || { ask: request }).ask.chain || now.chain;
     fill(box, reply);
     await refresh();
@@ -124,7 +128,7 @@ async function say(question, request) {
     fill(box, { title: 'Maria is not answering.', rows: [], note: 'Check that it is still open. ' + e.message, choices: [] });
   }
   clearInterval(clock);
-  busy = false; $('send').disabled = false; mine.scrollIntoView({ block: 'start' });
+  busy = false; field(); mine.scrollIntoView({ block: 'start' });
 }
 function show(id, names, kind, question) {
   $(id).replaceChildren();
@@ -139,6 +143,7 @@ async function refresh() {
   const answer = await send('/home'); if (!answer.ok) throw new Error(await answer.text());
   const home = await answer.json();
   document.documentElement.classList.toggle('night', home.night); localStorage.setItem('night', home.night ? 'yes' : 'no');
+  preparing = home.preparing; field();
   if (!home.chains.includes(now.chain)) now.chain = home.chains.at(-1) || '';
   if (!home.datasets.includes(now.dataset)) now.dataset = home.datasets[0] || '';
   show('chains', home.chains, 'chain', n => `What does “${n}” contain?`);
@@ -197,7 +202,7 @@ document.onkeydown = e => {
   const lines = [...$('menu').querySelectorAll('button')], step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
   if (step && lines.length) { e.preventDefault(); lines[(lines.indexOf(document.activeElement) + step + lines.length) % lines.length].focus(); }
 };
-$('form').onsubmit = e => { e.preventDefault(); const value = $('question').value.trim(); if (!value || busy) return; $('question').value = ''; say(value, following ? { ...following, value: following.value + '\n' + value } : ask('question', { value })); };
+$('form').onsubmit = e => { e.preventDefault(); const value = $('question').value.trim(); if (!value || busy || preparing) return; $('question').value = ''; say(value, following ? { ...following, value: following.value + '\n' + value } : ask('question', { value })); };
 // Each tab keeps a connection open, which its browser closes with it, so that Maria stops once nobody looks at her.
 // It says “+” while the model is getting ready.
 async function stay() {
@@ -206,8 +211,7 @@ async function stay() {
       const reader = (await fetch('/stay', { method: 'POST', headers: { 'X-Maria': '1' } })).body.getReader();
       for (;;) {
         const { done, value } = await reader.read(); if (done) break;
-        preparing = value.at(-1) === 43;
-        $('ready').textContent = preparing ? 'The model is getting ready…' : '';
+        preparing = value.at(-1) === 43; field();
       }
     } catch { }
     await new Promise(r => setTimeout(r, 300));

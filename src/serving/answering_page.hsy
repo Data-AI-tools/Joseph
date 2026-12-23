@@ -52,7 +52,9 @@ priv manual fn answer_in_turn(ask: &Ask, office: &Office) -> Reply:
     if needs_mind(ask):
         with office.mind as mind:
             with office.files as _files:
-                return reply_with_mind(ask, mind)
+                const reply: Reply = reply_with_mind(ask, mind)
+                office.preparing.store(len(mind.unread) > 0)
+                return reply
     with office.files as _files:
         return reply_to(ask)
 
@@ -62,7 +64,7 @@ priv manual fn send_home(conn: &File, office: &Office) raises IoError:
     mut text: str = ""
     try:
         with office.files as _files:
-            text = json.to_text(&check home_content())
+            text = json.to_text(&check home_content(office.preparing.load()))
     except Problem as e:
         check send(conn, Status.ServerError, "text/plain", &e.message)
         return

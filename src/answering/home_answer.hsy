@@ -3,17 +3,19 @@ from storing.dataset_reading import dataset_names
 from storing.library_file import load_chains
 from storing.options_file import Options, load_options
 
-# What the page shows around the conversation: the chains, the datasets, and whether it is black.
+# What the page shows around the conversation: the chains, the datasets, whether it is black,
+# and whether the model is getting ready.
 manual struct Home:
     chains: vector[str]
     datasets: vector[str]
     night: bool
+    preparing: bool
 
-# Gives the names of the chains and of the datasets.
+# Gets whether the model is getting ready, adds the names of the chains and of the datasets.
 # Needed each time the page opens or something is added.
-manual fn home_content() -> Home raises Problem:
+manual fn home_content(preparing: bool) -> Home raises Problem:
     mut names: vector[str] = []
     for chain in check load_chains():
         names.push(chain.name.copy())
     const options: Options = check load_options()
-    return Home(chains=names, datasets=check dataset_names(), night=options.night if options.night is not None else False)
+    return Home(chains=names, datasets=check dataset_names(), night=options.night if options.night is not None else False, preparing=preparing)

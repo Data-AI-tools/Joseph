@@ -8,6 +8,7 @@ from serving.answering_page import answer_page, is_tab
 from serving.office import Office
 from serving.preparing import prepare
 from serving.tabs import arrive, check_tabs, is_over, no_tabs
+from thinking.preparing import is_model_chosen
 from thinking.waking import asleep
 from thread import atomic, mutex, scope
 
@@ -29,7 +30,7 @@ manual fn listen_on(port: i32) -> Listener raises Problem:
 # Gets what listens, answers the page until its last tab is closed.
 # Needed as long as the page is open.
 manual fn serve(listener: &Listener):
-    const office: Office = Office(door=mutex(0), mind=mutex(asleep()), files=mutex(0), tabs=mutex(no_tabs()), preparing=atomic(True), open=atomic(True))
+    const office: Office = Office(door=mutex(0), mind=mutex(asleep()), files=mutex(0), tabs=mutex(no_tabs()), visited=atomic(False), preparing=atomic(is_model_chosen()), open=atomic(True))
     with scope() as s:
         s.spawn(prepare, &office)
         for _ in range(READERS):
@@ -46,6 +47,7 @@ priv manual fn wait_and_answer(listener: &Listener, office: &Office):
                 if request is not None and is_tab(&request):
                     with office.tabs as tabs:
                         check arrive(tabs, conn)
+                    office.visited.store(True)
                 elif request is not None:
                     check answer_page(&conn, &request, office)
         except IoError as _e:

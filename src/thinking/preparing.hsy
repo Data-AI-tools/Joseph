@@ -1,9 +1,19 @@
 from common.problem import Problem
+from storing.options_file import Options, load_options
 from thinking.mind import Mind
 from thinking.prompt import Prompt
 from thinking.sorting import read_ahead, sort_text
 from thinking.waking import wake
 from thread import atomic
+
+# Tells if a model was chosen another day.
+# Needed to say from the start that it is getting ready.
+manual fn is_model_chosen() -> bool:
+    try:
+        const options: Options = check load_options()
+        return options.model is not None
+    except Problem as _e:
+        return False
 
 # Gets the mind, loads the model chosen another day.
 # Needed as soon as Maria opens, so that the first message does not wait for it.
