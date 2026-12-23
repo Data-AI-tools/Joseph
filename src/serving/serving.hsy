@@ -4,9 +4,9 @@ from http import Request
 from io import File, IoError
 from net import Listener
 from common.problem import Problem
-from serving.answering_page import answer_page
+from serving.answering_page import answer_page, is_tab
 from serving.office import Office
-from serving.tabs import is_over, no_tabs
+from serving.tabs import arrive, check_tabs, is_over, no_tabs
 from thinking.waking import asleep
 from thread import atomic, mutex, scope
 
@@ -41,7 +41,10 @@ priv manual fn wait_and_answer(listener: &Listener, office: &Office):
             const conn: Optional[File] = check next_visitor(listener, office)
             if conn is not None:
                 const request: Optional[Request] = check http.receive(&conn, limit=MOST)
-                if request is not None:
+                if request is not None and is_tab(&request):
+                    with office.tabs as tabs:
+                        check arrive(tabs, conn)
+                elif request is not None:
                     check answer_page(&conn, &request, office)
         except IoError as _e:
             pass
@@ -52,6 +55,7 @@ priv manual fn next_visitor(listener: &Listener, office: &Office) -> Optional[Fi
     with office.door as door:
         door += 1
         with office.tabs as tabs:
+            check_tabs(tabs)
             if is_over(tabs):
                 office.open.store(False)
         if not office.open.load():

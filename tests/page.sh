@@ -25,7 +25,7 @@ fi
 $RUN --no-browser --port $PORT >"$WORK/out" 2>&1 &
 SERVER=$!
 
-web() { curl -s --noproxy '*' --max-time 900 -H 'X-Maria: 1' "$@"; }
+web() { curl -s --noproxy '*' -H 'X-Maria: 1' "$@"; }
 for _ in $(seq 50); do web "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.2; done
 
 # The text expected in the answer, then what the page asks.
@@ -38,7 +38,7 @@ ask() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[
 
 # Closes the last tab, then checks that Maria stops without any leak.
 finish() {
-    tab leave "$1"
+    leave
     wait $SERVER
     CODE=$?
     [ $CODE -eq 0 ] || { echo "FAILED: code $CODE"; tail -n 40 "$WORK/out"; FAILED=$((FAILED + 1)); }
@@ -46,15 +46,18 @@ finish() {
     [ $FAILED -eq 0 ]
     exit
 }
-tab() { web --data-binary "$2" "http://127.0.0.1:$PORT/$1" >/dev/null; }
+# A tab is a connection that stays open; leaving is cutting it.
+TABS=()
+arrive() { curl -sN --noproxy '*' -H 'X-Maria: 1' -X POST "http://127.0.0.1:$PORT/stay" >/dev/null & TABS+=($!); sleep 0.5; }
+leave() { kill "${TABS[-1]}"; wait "${TABS[-1]}" 2>/dev/null; unset 'TABS[-1]'; }
 
 if [ -n "${2:-}" ]; then
-    tab arrive only
+    arrive
     says "table(s)" "$(ask import "" large "" "" "$2")"
     says "is saved" "$(ask save_chain "" large "" "$(cat examples/rushed-review.json)")"
     says "is saved" "$(ask save_chain "" large "" "$(cat examples/arranged-review.json)")"
     says "ranked" "$(ask rank "Arranged review" large "" 10)"
-    finish only
+    finish
 fi
 
 says "No data yet" "$(ask data "" "" "" "")"
@@ -143,7 +146,7 @@ printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Maria: 1\r\nContent-Length
 exec 3>&-
 
 # Reloading a tab or closing one of two changes nothing; closing the last one stops Maria.
-tab arrive first; tab arrive second; tab leave first; tab leave second; tab leave stranger; tab arrive third
+arrive; arrive; leave; leave; sleep 2; arrive
 sleep 12
 web "http://127.0.0.1:$PORT/" >/dev/null || { echo "FAILED: stopped while a tab is open"; FAILED=$((FAILED + 1)); }
-finish third
+finish

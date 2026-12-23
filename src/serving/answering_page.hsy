@@ -9,31 +9,26 @@ from answering.routing import reply_to
 from common.problem import Problem
 from serving.office import Office
 from serving.sending import send
-from serving.tabs import arrive, leave
+
+# Gets a request, tells if a tab says that it is open.
+# Needed because its connection is kept as long as the tab.
+manual fn is_tab(request: &Request) -> bool:
+    return request.verb == "POST" and request.path == "/stay" and http.is_local(request) and "x-maria" in request.headers
 
 # Gets a request, sends the page, an answer, or a refusal.
-# Needed for everything the browser asks; another website cannot pass for Maria's page, and a tab
-# that closes cannot say it is Maria's, but only it knows its name.
+# Needed for everything the browser asks; another website cannot pass for Maria's page.
 manual fn answer_page(conn: &File, request: &Request, office: &Office) raises IoError:
     const asked: str = f"{request.verb} {request.path}"
     if not http.is_local(request):
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "GET /":
         check send(conn, Status.Ok, "text/html", &embed("page.html"))
-    elif asked == "POST /leave":
-        with office.tabs as tabs:
-            leave(tabs, &str.from_any_bytes(&request.body))
-        check send(conn, Status.Ok, "text/plain", "")
     elif "x-maria" not in request.headers:
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "POST /ask":
         check send_reply(conn, request, office)
     elif asked == "POST /home":
         check send_home(conn, office)
-    elif asked == "POST /arrive":
-        with office.tabs as tabs:
-            arrive(tabs, &str.from_any_bytes(&request.body))
-        check send(conn, Status.Ok, "text/plain", "")
     else:
         check send(conn, Status.NotFound, "text/plain", "Nothing here.")
 

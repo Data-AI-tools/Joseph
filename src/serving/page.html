@@ -49,7 +49,7 @@ html.night{color-scheme:dark;--bg:#000;--side:#0f0f0f;--hover:#1c1c1c;--picked:#
   <h1>Maria</h1>
   <h2>My indicators</h2>
   <div id="chains"></div>
-  <button id="add-chain">+ Add a chain</button>
+  <button id="add-chain">+ Import a chain</button>
   <h2>My data</h2>
   <div id="datasets"></div>
   <button id="add-files">+ Import files</button>
@@ -157,25 +157,25 @@ $('folder').onchange = e => bring(e.target);
 $('chain-file').onchange = async e => {
   const file = e.target.files[0]; if (!file) return;
   const value = await read(file); e.target.value = '';
-  say(`Add the chain from the file ${file.name}`, ask('propose_chain', { value }));
+  say(`Import the chain from the file ${file.name}`, ask('propose_chain', { value }));
 };
 $('options').onclick = () => say('Show me the options.', ask('options'));
 $('form').onsubmit = e => { e.preventDefault(); const value = $('question').value.trim(); if (!value || busy) return; $('question').value = ''; say(value, following ? { ...following, value: following.value + '\n' + value } : ask('question', { value })); };
-// Each tab says when it comes and when it goes, so that Maria stops once nobody looks at her.
-let tab = '';
-function arrive() {
-  const again = document.wasDiscarded || performance.getEntriesByType('navigation')[0]?.type === 'reload';
-  const before = again && !tab ? sessionStorage.getItem('tab') || '' : '';
-  tab = Array.from(crypto.getRandomValues(new Uint8Array(16)), n => n.toString(16).padStart(2, '0')).join('');
-  sessionStorage.setItem('tab', tab);
-  return fetch('/arrive', { method: 'POST', headers: { 'X-Maria': '1' }, body: `${tab} ${before}` });
+// Each tab keeps a connection open, which its browser closes with it, so that Maria stops once nobody looks at her.
+async function stay() {
+  for (;;) {
+    try {
+      const reader = (await fetch('/stay', { method: 'POST', headers: { 'X-Maria': '1' } })).body.getReader();
+      while (!(await reader.read()).done);
+    } catch { }
+    await new Promise(r => setTimeout(r, 1000));
+  }
 }
-addEventListener('pagehide', () => navigator.sendBeacon('/leave', tab));
-addEventListener('pageshow', e => { if (e.persisted) arrive().catch(() => 0); });
-arrive().then(refresh).then(home => {
+stay();
+refresh().then(home => {
   const start = make('div', 'said');
   const ready = home.chains.length && home.datasets.length;
-  fill(start, { title: ready ? 'What do you want to know?' : home.datasets.length ? 'Add a chain of indicators to begin.' : 'Start by importing your data.',
+  fill(start, { title: ready ? 'What do you want to know?' : home.datasets.length ? 'Tell me who or what you want to find, and we will build a chain together.' : 'Start by importing your data.',
     rows: [], note: ready ? 'Choose a chain on the left, or give the name of a profile.' : 'Maria reads .csv and .sql files.', choices: [] });
   add(start);
 }).catch(e => fill(add(make('div', 'said')), { title: 'Maria cannot read its folder.', rows: [], note: e.message, choices: [] }));
