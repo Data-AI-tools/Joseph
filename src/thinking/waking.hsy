@@ -33,7 +33,7 @@ manual fn wake(mind: &mut Mind) -> bool raises Problem:
 # Needed when somebody chooses their model, so that the long wait comes only once.
 manual fn choose_model(mind: &mut Mind, path: &str) raises Problem:
     const model: Model = check model_in(path)
-    check forget_readings()
+    check forget_readings("")
     for prompt in [aim_prompt(), kind_prompt(), way_prompt()]:
         check learn(&model, &prompt)
     mind.model = model

@@ -3,7 +3,8 @@ from ai.llm import LlmError, Model, State
 from common.problem import Problem
 from thinking.prompt import Prompt
 from thinking.readings import state_after
-from thinking.voting import halves_of, likeliest, tokens_after
+from thinking.voting import likeliest
+from thinking.wording import halves_of, tokens_after
 
 # The longest text the model is given to sort, in characters.
 comptime LONGEST: size = 400
@@ -12,12 +13,13 @@ comptime LONGEST: size = 400
 # Needed because a small model answers well when it only has to choose.
 manual fn sort_text(model: &Model, prompt: &Prompt, text: &str) -> size raises Problem:
     try:
-        const (before, after): (str, str) = check halves_of(model, &(prompt.rules + "@@@"))
+        const (before, after): (str, str) = check halves_of(model, prompt)
         mut state: State = check state_after(model, &prompt.name, &before)
-        const line: str = " ".join(&text.replace("@@@", " ").replace("<|", " ").split())
+        const line: str = " ".join(&text.replace("<|", " ").split())
         const short: str = line[:LONGEST] if len(line) > LONGEST else line.copy()
-        check llm.step(model, &mut state, &tokens_after(model, &(short + after)), temperature=0.0)
-        return likeliest(model, &state, &prompt.words)
+        const rest: str = "" if after == " =" and short.ends_with(&after) else after.copy()
+        check llm.step(model, &mut state, &tokens_after(model, &(short + rest)), temperature=0.0)
+        return likeliest(model, &state, prompt)
     except LlmError as e:
         raise Problem(message=f"The model could not read your sentence: {e.reason}.")
 
@@ -25,7 +27,7 @@ manual fn sort_text(model: &Model, prompt: &Prompt, text: &str) -> size raises P
 # Needed to wait once, when the model is chosen, rather than at the first question.
 manual fn learn(model: &Model, prompt: &Prompt) raises Problem:
     try:
-        const (before, _after): (str, str) = check halves_of(model, &(prompt.rules + "@@@"))
+        const (before, _after): (str, str) = check halves_of(model, prompt)
         check state_after(model, &prompt.name, &before)
     except LlmError as e:
         raise Problem(message=f"This model is not suitable: {e.reason}.")

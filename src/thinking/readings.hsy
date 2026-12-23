@@ -14,6 +14,7 @@ manual fn state_after(model: &Model, name: &str, text: &str) -> State raises Pro
     const kept: Optional[State] = kept_state(model, &path)
     if kept is not None:
         return kept
+    check forget_readings(&(name + "-"))
     mut state: State = llm.state(model)
     check llm.step(model, &mut state, &llm.encode(model, text), temperature=0.0)
     try:
@@ -22,13 +23,13 @@ manual fn state_after(model: &Model, name: &str, text: &str) -> State raises Pro
         pass
     return state
 
-# Removes all that a model has read.
-# Needed when the model changes, since these files are big and of no use to another.
-manual fn forget_readings() raises Problem:
+# Gets the start of a name, removes what a model has read under such names, all of it for "".
+# Needed when the model or its rules change, since these files are big and no longer of use.
+manual fn forget_readings(start: &str) raises Problem:
     const folder: str = check readings_folder()
     try:
         for path in check fs.list_dir(&folder):
-            if path.ends_with(".state"):
+            if path.ends_with(".state") and fs.name(&path).starts_with(start):
                 check fs.remove(&path)
     except IoError as e:
         raise Problem(message=f"Cannot empty “{folder}”: {e.reason}.")
