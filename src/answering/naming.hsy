@@ -19,7 +19,7 @@ manual fn chain_named(question: &str, chains: &vector[Chain]) -> Optional[str]:
 # Gets a question, a chain and a dataset, gives the profile the question names.
 # Needed because the code knows the profiles and the model does not.
 manual fn profile_named(question: &str, chain: &Chain, dataset: &str) -> Optional[str] raises Problem:
-    const data: Dataset = check open_dataset(dataset.copy())
+    const data: Dataset = check open_dataset(dataset)
     const place: Place = check place_in(&chain.profiles)
     const profiles: Profiles = check profiles_of(&data, place)
     const words: str = f" {plain(question)} "

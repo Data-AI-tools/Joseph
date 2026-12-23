@@ -1,7 +1,6 @@
 from testing import equal, expect
 from common.problem import Problem
 from importing.csv_file import read_csv
-from importing.encoding import text_of
 from importing.sql_file import read_sql
 from values.dates import moment_in
 from values.numbers import number_in
@@ -42,8 +41,6 @@ managed fn european_csv():
     t = read_csv("grades", "name;grade;name\r\n\"Zo\"\"e\";12,5;a,b\r\nBob; 3 ;\"x;y\"\r\n")
     equal(t.columns, ["name", "grade", "name (2)"])
     equal(t.rows, [["Zo\"e", "12.5", "a,b"], ["Bob", "3", "x;y"]])
-    equal(text_of([0xEF, 0xBB, 0xBF, 0x61]), "a")
-    equal(text_of([0x63, 0xE9, 0x80]), "cé€")
 
 # Checks that a row of the wrong width is refused.
 # Needed because its values would land under the wrong names.

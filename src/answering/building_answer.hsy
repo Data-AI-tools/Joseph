@@ -18,7 +18,7 @@ from thinking.waking import wake
 # Gets a wish and a description, presents the chain they make.
 # Needed so that an indicator is born from a conversation; nothing is saved without an agreement.
 manual fn answer_build(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
-    const data: Dataset = check open_dataset(ask.dataset.copy())
+    const data: Dataset = check open_dataset(&ask.dataset)
     const subject: Place = check main_subject(&data)
     const signs: vector[Sign] = candidates(&data, &subject)
     const awake: bool = check wake(mind)

@@ -1,81 +1,28 @@
 import args
 import os
 from io import print, stderr
-from commands.calibration_commands import run_calibrate
-from commands.case_commands import run_answer, run_hesitate
-from commands.chain_commands import run_add, run_chains
-from commands.command import Command
-from commands.data_commands import run_data, run_import, run_link, show_proposals
-from commands.page_command import run_page
-from commands.ranking_commands import run_rank, run_why
-from commands.suggestion_commands import run_suggest
 from common.problem import Problem
-from storing.dataset_reading import open_dataset
+from serving.opening_page import run_page
 
-# Starts Maria, and ends with an error code when a request could not be answered.
+# Maria: describe what your experience has taught you, check it, apply it.
+manual struct Settings:
+    # The port of the page
+    port: i64 = 4747
+    # Does not open the browser
+    no_browser: bool = False
+
+# Opens Maria, and ends with an error code when her page could not be opened.
 # Needed as the way in; everything is released before the program stops.
 managed fn main():
-    if not answered():
+    if not opened(args.from_command_line[Settings]()):
         os.exit(1)
 
-# Gets the words typed after `maria`, answers them and tells if it went well.
+# Gets the settings, opens the page and tells if it went well.
 # Needed so that a problem is told in one sentence.
-managed fn answered() -> bool:
+managed fn opened(settings: Settings) -> bool:
     try:
-        answer(asked())
+        run_page(settings.port, settings.no_browser)
     except Problem as e:
         print(e.message, to=stderr)
         return False
     return True
-
-# Gives the request typed after `maria`, which is to open the page when there is none.
-# Needed because most people only ever use the page.
-managed fn asked() -> Command:
-    words = os.args()[1:]
-    if len(words) > 0 and words[0] != "--port" and words[0] != "--no-browser":
-        return args.from_command_line[Command]()
-    words.insert(0, "open")
-    try:
-        return args.parse[Command](words)
-    except args.ArgsError as e:
-        raise Problem(message=e.reason)
-
-# Gets a request, passes it to the part of Maria that answers it.
-# Needed to keep each part apart.
-managed fn answer(command: Command):
-    match command:
-        case Command.Open(port, quiet):
-            run_page(port, quiet)
-        case Command.Import(path, name, replace):
-            run_import(path, name, replace)
-        case Command.Data(name):
-            run_data(name)
-        case Command.Links(name):
-            show_proposals(open_dataset(name))
-        case Command.Link(name, start, end):
-            run_link(name, start, end)
-        case Command.Chains(name):
-            run_chains(name)
-        case Command.Add(path, agreed):
-            run_add(path, agreed)
-        case _:
-            answer_about_profiles(command)
-
-# Gets a request about profiles, passes it to the part of Maria that answers it.
-# Needed because these requests calculate a chain, the others do not.
-managed fn answer_about_profiles(command: Command):
-    match command:
-        case Command.Rank(chain, name, count):
-            run_rank(chain, name, count)
-        case Command.Why(chain, profile, name):
-            run_why(chain, profile, name)
-        case Command.Answer(chain, profile, said, name):
-            run_answer(chain, profile, said, name)
-        case Command.Hesitate(chain, name):
-            run_hesitate(chain, name)
-        case Command.Calibrate(chain, name, agreed):
-            run_calibrate(chain, name, agreed)
-        case Command.Signs(chain, name, chosen, agreed):
-            run_suggest(chain, name, chosen, agreed)
-        case _:
-            pass

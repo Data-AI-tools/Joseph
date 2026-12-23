@@ -6,7 +6,7 @@ from common.problem import Problem
 from serving.serving import listen_on, serve
 
 # Gets a port, opens Maria's page and answers it until it is closed.
-# Needed to use Maria without typing commands.
+# Needed because everything Maria does goes through her page.
 manual fn run_page(port: i64, quiet: bool) raises Problem:
     if port < 1024 or port > 65535:
         raise Problem(message="The port must be between 1024 and 65535.")

@@ -1,5 +1,5 @@
 from common.problem import Problem
-from chaining.chain import Chain, ChainLink
+from chaining.chain import Chain
 from chaining.library import chain_at
 from chaining.weight import Weight
 
@@ -41,3 +41,10 @@ priv manual fn check_links(chain: &Chain) raises Problem:
         counted += 0 if link.weight == Weight.Ignored else 1
     if counted == 0:
         raise Problem(message=f"“{chain.name}” has no link that counts.")
+
+# Gets the chains and the one that changed, checks it and all the others.
+# Needed because a change can break a chain that contains it.
+manual fn check_all(chains: &vector[Chain], name: &str) raises Problem:
+    check check_chain(chains, name)
+    for chain in chains:
+        check check_chain(chains, &chain.name)

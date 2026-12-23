@@ -1,0 +1,32 @@
+from answering.bench import Bench
+from calibrating.known_case import Answer
+from showing.figures import figure, gap_text
+
+# The share of the weights below which a score rests on too little.
+comptime THIN: f64 = 0.5
+
+# Gets a profile, gives its line: its name, its gap to the mean and what is worth knowing.
+# Needed for the ranking and for the questions to the expert.
+manual fn profile_line(bench: &Bench, p: size) -> str:
+    const percent: Optional[f64] = bench.scored.percents[p]
+    const score: Optional[f64] = bench.scored.scores[p]
+    mut text: str = bench.profiles.names[p].copy()
+    if score is not None:
+        text += f": score {figure(score)}"
+    if percent is not None:
+        text += f", {gap_text(percent)} on average over its links"
+    if bench.scored.covered[p] < THIN:
+        text += ", little data"
+    const answer: Optional[Answer] = bench.answers[p]
+    if answer is not None:
+        text += ", already judged: " + ("yes" if answer == Answer.Yes else "no" if answer == Answer.No else "unsure")
+    return text
+
+# Gets a calculated chain, says how many cells could not be true, link by link.
+# Needed so that nothing is left out in silence.
+manual fn refused_notes(bench: &Bench) -> vector[str]:
+    mut notes: vector[str] = []
+    for link in &bench.scored.links:
+        if link.refused > 0:
+            notes.push(f"“{link.name}”: {link.refused} impossible or unreadable row(s), left out.")
+    return notes

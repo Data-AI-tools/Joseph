@@ -1,6 +1,7 @@
 #!/bin/bash
 # Plays a session in the page, wrong requests included, and refuses any leak.
-# Usage: tests/page.sh valgrind | asan
+# Usage: tests/page.sh valgrind | asan [data.sql]
+# With a file, only plays the examples on that file.
 set -u
 cd "$(dirname "$0")/.."
 MODE=${1:-valgrind}
@@ -15,6 +16,7 @@ COUNT=0
 if [ "$MODE" = asan ]; then
     hsy build src/main.hsy --emit-c -o "$WORK/maria" || exit 1
     cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fopenmp-simd -w "$WORK/maria.c" -o "$WORK/maria" -lm -lpthread || exit 1
+    export ASAN_OPTIONS=detect_leaks=1:exitcode=99 UBSAN_OPTIONS=exitcode=99
     RUN="$WORK/maria"
 else
     hsy build src/main.hsy -o "$WORK/maria" || exit 1
@@ -34,22 +36,60 @@ says() {
 }
 ask() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[1],chain=a[2],dataset=a[3],profile=a[4],value=a[5],files=[dict(name=p.split("/")[-1],text=open(p).read()) for p in a[6:]] or None)))' "$@"; }
 
+# Closes the last tab, then checks that Maria stops without any leak.
+finish() {
+    tab leave "$1"
+    wait $SERVER
+    CODE=$?
+    [ $CODE -eq 0 ] || { echo "FAILED: code $CODE"; tail -n 40 "$WORK/out"; FAILED=$((FAILED + 1)); }
+    echo "page, $MODE: $COUNT requests, $FAILED failure(s)"
+    [ $FAILED -eq 0 ]
+    exit
+}
+tab() { web --data-binary "$2" "http://127.0.0.1:$PORT/$1" >/dev/null; }
+
+if [ -n "${2:-}" ]; then
+    tab arrive only
+    says "table(s)" "$(ask import "" large "" "" "$2")"
+    says "is saved" "$(ask save_chain "" large "" "$(cat examples/rushed-review.json)")"
+    says "is saved" "$(ask save_chain "" large "" "$(cat examples/arranged-review.json)")"
+    says "ranked" "$(ask rank "Arranged review" large "" 10)"
+    finish only
+fi
+
+says "No data yet" "$(ask data "" "" "" "")"
+says "No chain is called" "$(ask rank Easy school "" 10)"
+says "is empty" "$(ask import "" empty "" "" /dev/null)"
 says "No file" "$(ask import "" school "" "")"
 says "2 table" "$(ask import "" school "" "" $D/school/students.csv $D/school/grades.csv)"
 says "already exists" "$(ask import "" school "" "" $D/school/students.csv)"
+says "No column" "$(ask link "" school grades.student students.nothing)"
+says "must be written" "$(ask link "" school grades students.name)"
 says "refers to students.name" "$(ask link "" school grades.student students.name)"
+says "refers to students.name" "$(ask link "" school grades.judge students.name)"
+says "table(s)" "$(ask import "" shop "" "" $D/shop.sql)"
+says "No dataset" "$(ask data "" nowhere "" "")"
 says "2 table" "$(ask replace "" school "" "" $D/school/students.csv $D/school/grades.csv)"
 says "refers to students.name" "$(ask data "" school "" "")"
 says "suit you" "$(ask propose_chain "" school "" "$(cat $D/easy.json)")"
 says "is saved" "$(ask save_chain "" school "" "$(cat $D/easy.json)")"
 says "does not describe" "$(ask propose_chain "" school "" "hello")"
+says "is saved" "$(ask save_chain "" school "" "$(cat $D/double.json)")"
+says "counts twice" "$(ask chain Double school "" "")"
+says "will be replaced" "$(ask propose_chain "" school "" "$(cat $D/double.json)")"
+says "depend on itself" "$(ask save_chain "" school "" "$(cat $D/loop.json)")"
+says "ranked" "$(ask rank Double school "" 10)"
+says "is number" "$(ask why Double school ana "")"
+says "No table" "$(ask rank Double shop "" 10)"
 says "2 things" "$(ask chain Easy school "" "")"
 says "out of 8 ranked" "$(ask rank Easy school "" 10)"
+says "1 impossible or unreadable row(s), left out" "$(ask rank Easy school "" 10)"
 says "is number" "$(ask why Easy school ana "")"
 says "No profile" "$(ask why Easy school nobody "")"
 says "At least 3" "$(ask calibrate Easy school "" "")"
 for P in ana bob eve luc; do says "Noted" "$(ask judge Easy school $P yes)"; done
 for P in zoe tom max; do says "Noted" "$(ask judge Easy school $P no)"; done
+says "Noted" "$(ask judge Easy school lea unsure)"
 says "profiles cases of" "$(ask hesitate Easy school "" "")"
 says "I suggest" "$(ask calibrate Easy school "" "")"
 says "are saved" "$(ask adopt Easy school "" "")"
@@ -103,13 +143,7 @@ printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Maria: 1\r\nContent-Length
 exec 3>&-
 
 # Reloading a tab or closing one of two changes nothing; closing the last one stops Maria.
-tab() { web --data-binary "$2" "http://127.0.0.1:$PORT/$1" >/dev/null; }
 tab arrive first; tab arrive second; tab leave first; tab leave second; tab leave stranger; tab arrive third
 sleep 12
 web "http://127.0.0.1:$PORT/" >/dev/null || { echo "FAILED: stopped while a tab is open"; FAILED=$((FAILED + 1)); }
-tab leave third
-wait $SERVER
-CODE=$?
-[ $CODE -eq 0 ] || { echo "FAILED: code $CODE"; tail -n 40 "$WORK/out"; FAILED=$((FAILED + 1)); }
-echo "page, $MODE: $COUNT requests, $FAILED failure(s)"
-[ $FAILED -eq 0 ]
+finish third

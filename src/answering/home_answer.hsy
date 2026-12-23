@@ -1,4 +1,3 @@
-from chaining.chain import Chain
 from common.problem import Problem
 from storing.dataset_reading import dataset_names
 from storing.library_file import load_chains

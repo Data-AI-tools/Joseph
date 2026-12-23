@@ -22,7 +22,7 @@ manual fn enough_examples(scored: &ScoredChain, answers: &vector[Optional[Answer
     return examples
 
 # Gets a calculated chain and its known cases, gives what a calibration finds.
-# Needed by the command line and by the page alike.
+# Needed to know whether new weights deserve to be proposed.
 manual fn calibrate(scored: &ScoredChain, examples: &Examples) -> Outcome:
     mut before: vector[Weight] = []
     mut alone: vector[f64] = []

@@ -3,7 +3,6 @@ from answering.reply import Reply, Row
 from answering.writing import choice, plain_row, reply_with
 from common.problem import Problem
 from importing.files import import_files
-from importing.source_file import SourceFile
 from linking.known import is_linked, link_between
 from linking.proposals import propose_links
 from storing.dataset_reading import dataset_names, open_dataset
@@ -16,7 +15,7 @@ from tables.place import Place
 # Gets a dataset, tells what it holds and which links wait for an agreement.
 # Needed when somebody clicks on a dataset.
 manual fn describe_data(ask: &Ask) -> Reply raises Problem:
-    const data: Dataset = check open_dataset(ask.dataset.copy())
+    const data: Dataset = check open_dataset(&ask.dataset)
     mut reply: Reply = reply_with(f"“{data.name}” contains {len(data.tables)} table(s).")
     for table in &data.tables:
         reply.rows.push(plain_row(f"{table.name}: {len(table.rows)} rows ({", ".join(&table.columns)})"))
@@ -39,7 +38,7 @@ priv manual fn link_row(ask: &Ask, link: &Link) -> Row:
 # Gets two places, saves the link between them.
 # Needed once somebody confirms it.
 manual fn confirm_link(ask: &Ask) -> Reply raises Problem:
-    mut data: Dataset = check open_dataset(ask.dataset.copy())
+    mut data: Dataset = check open_dataset(&ask.dataset)
     const start: Place = check place_in(&ask.profile)
     const end: Place = check place_in(&ask.value)
     const link: Link = check link_between(&data, &start, &end)
@@ -58,8 +57,8 @@ manual fn receive_files(ask: &Ask, replace: bool) -> Reply raises Problem:
         return warning
     if ask.files is None:
         raise Problem(message="No file was received.")
-    mut data: Dataset = check import_files(ask.files.copy(), ask.dataset.copy(), "")
-    const notes: vector[str] = check store_import(&mut data, replace)
+    mut data: Dataset = check import_files(ask.files.copy(), ask.dataset.copy())
+    const notes: vector[str] = check store_import(&mut data)
     mut reply: Reply = check describe_data(ask)
     reply.note = " ".join(&notes)
     return reply

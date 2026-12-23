@@ -4,13 +4,16 @@ from io import IoError
 from json import JsonError
 from common.problem import Problem
 
-# Gets the path of a file, gives its bytes.
+# Gets the path of a file, gives its text.
 # Needed to say which file cannot be read.
-manual fn read_file(path: &str) -> vector[u8] raises Problem:
+manual fn read_text(path: &str) -> str raises Problem:
     try:
-        return check fs.read_bytes(path)
+        const text: Optional[str] = str.from_bytes(&check fs.read_bytes(path))
+        if text is not None:
+            return text
     except IoError as e:
         raise Problem(message=f"Cannot read “{path}”: {e.reason}.")
+    raise Problem(message=f"“{path}” is not a text file.")
 
 # Gets a path and a text, writes the text there in one step.
 # Needed so that a file is never left half written.
@@ -21,11 +24,9 @@ manual fn write_text(path: &str, text: &str) raises Problem:
         raise Problem(message=f"Cannot write “{path}”: {e.reason}.")
 
 # Gets the path of a JSON file, gives what it describes.
-# Needed to read back what Maria saved, and the chains people share.
+# Needed to read back what Maria saved.
 manual fn read_json[T](path: &str) -> T raises Problem:
-    const text: Optional[str] = str.from_bytes(&check read_file(path))
-    if text is None:
-        raise Problem(message=f"“{path}” is not a text file.")
+    const text: str = check read_text(path)
     try:
         return check json.parse[T](&text)
     except JsonError as e:

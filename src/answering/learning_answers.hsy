@@ -7,8 +7,8 @@ from calibrating.outcome import Outcome
 from chaining.chain import Chain
 from chaining.doubles import gather_signs
 from chaining.weight import Direction
-from commands.bench import Bench
-from commands.opening import open_bench
+from answering.bench import Bench
+from answering.opening import open_bench
 from common.problem import Problem
 from json import to_text
 from measuring.sign import Sign
@@ -22,7 +22,7 @@ from suggesting.suggestion import Suggestion
 # Gets a chain, tells what new weights would bring on the known cases.
 # Needed because this is what turns an intuition into a measure.
 manual fn answer_calibrate(ask: &Ask) -> Reply raises Problem:
-    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const bench: Bench = check open_bench(&ask.chain, &ask.dataset)
     const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
     const outcome: Outcome = calibrate(&bench.scored, &examples)
     mut reply: Reply = reply_with(verdict_text(&outcome))
@@ -39,7 +39,7 @@ manual fn answer_calibrate(ask: &Ask) -> Reply raises Problem:
 # Gets a chain, saves the weights the calibration proposed.
 # Needed once somebody accepts them; the same cases give the same weights.
 manual fn answer_adopt(ask: &Ask) -> Reply raises Problem:
-    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const bench: Bench = check open_bench(&ask.chain, &ask.dataset)
     const outcome: Outcome = calibrate(&bench.scored, &check enough_examples(&bench.scored, &bench.answers))
     mut chains: vector[Chain] = bench.chains.copy()
     if outcome.better:
@@ -52,7 +52,7 @@ manual fn answer_adopt(ask: &Ask) -> Reply raises Problem:
 # Gets a chain, gives the other signs of the data that separate the known cases.
 # Needed when the expert's own signs are not enough.
 manual fn answer_suggest(ask: &Ask) -> Reply raises Problem:
-    const bench: Bench = check open_bench(&ask.chain, ask.dataset.copy())
+    const bench: Bench = check open_bench(&ask.chain, &ask.dataset)
     const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
     mut used: vector[Sign] = []
     mut names: vector[str] = []

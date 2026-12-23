@@ -4,7 +4,7 @@ Describe what your experience has taught you, check it on your cases, apply it t
 
 Maria imports your data, combines weighted indicators, ranks the profiles, explains every score and adjusts the weights to the cases you know. Everything happens on your machine. It is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
 
-**Status:** the engine, the command line, the local web page and the local model work. It runs on a Mac with 8 GB of memory and Qwen3 4B; the tests run on Linux.
+**Status:** the engine, the local web page and the local model work. It runs on a Mac with 8 GB of memory and Qwen3 4B; the tests run on Linux.
 
 ## Open Maria
 
@@ -18,11 +18,11 @@ With a local model, prefer the release build: on our test machine it answers que
 hsy run --release
 ```
 
-Words after `--` go to Maria: `hsy run -- --port 5000`. `hsy build`, with or without `--release`, gives the program in `target/`.
+Words after `--` go to Maria: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build`, with or without `--release`, gives the program in `target/`.
 
 Maria stops by itself about ten seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first. If the browser crashes, press Ctrl-C in the terminal.
 
-Import your files, add the two chains in `examples/` (the smaller one, `rushed-review.json`, first), then follow the buttons. Options has a night mode, with a black page. The page is only visible from your computer, loads nothing from the internet and refuses requests from other sites.
+Import your files, add the two chains in `examples/` (the smaller one, `rushed-review.json`, first), then follow the buttons. Both examples expect the tables `users` and `evaluations`. Options has a night mode, with a black page. The page is only visible from your computer, loads nothing from the internet and refuses requests from other sites.
 
 ## Choose a local model
 
@@ -48,23 +48,7 @@ The model calculates nothing and writes nothing. It sorts: what a question asks,
 
 To create a chain, describe what you look for, then each sign, one after the other. Maria only shows the chain once you say that is all. Each line says in one sentence what is compared; you can change the measure or the direction, or remove the line, and nothing is saved until you agree.
 
-## On the command line
-
-`hsy build --release` gives `target/release/maria`. Alone, it opens the page; it also answers these commands:
-
-```sh
-maria import data.sql --name promo         # a folder of CSV files, a .csv or a .sql
-maria add examples/rushed-review.json      # shows the chain, then asks if you agree
-maria add examples/arranged-review.json
-maria rank "Arranged review"
-maria why "Arranged review" etu0236
-maria hesitate "Arranged review"           # ten profiles on which to give your opinion
-maria answer "Arranged review" etu0236 yes # yes, no or unsure
-maria calibrate "Arranged review"
-maria signs "Arranged review"              # other signs that separate your cases
-```
-
-`maria --help` lists every command. Both examples expect the tables `users` and `evaluations`.
+## Where your data is
 
 The data is copied into `~/.maria` (or `MARIA_HOME`): one folder of CSV files per dataset in `data`, the chains in `chains.json`, your opinions in `cases.json`.
 
@@ -102,9 +86,8 @@ A condition has a `column`, a `test` (`equal`, `different`, `above`, `below`, `e
 
 ```sh
 hsy test                    # the tests of the engine
-tests/memory.sh valgrind    # 45 commands, mistakes included, without any leak
-tests/memory.sh asan        # the same session with AddressSanitizer and UBSan
-tests/page.sh valgrind      # a session in the page, wrong requests included (or asan); needs python3
+tests/page.sh valgrind      # a session in the page, mistakes included, without any leak; needs python3
+tests/page.sh asan          # the same session with AddressSanitizer and UBSan
 ```
 
-Add a `.sql` file to `tests/memory.sh` to play the examples on real sizes.
+Add a `.sql` file to `tests/page.sh valgrind` to play the examples on real sizes.
