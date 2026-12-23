@@ -1,45 +1,36 @@
+import sql
+from sql import SqlError
 from common.problem import Problem
-from importing.cursor import Cursor
-from importing.sql_content import SqlContent
-from importing.sql_create import read_create
-from importing.sql_insert import read_insert
-from importing.tokenizer import tokens_of
+from importing.sql_links import links_in
+from tables.dataset import Dataset, Link
+from tables.table import Table
 
-# Gets the text of an SQL file, gives the tables and links it describes.
+# Gets the text of an SQL file, gives the tables it holds and the links it declares.
 # Needed to import a database export as easily as a CSV file.
-manual fn read_sql(owned text: str) -> SqlContent raises Problem:
-    mut cursor: Cursor = Cursor(tokens=check tokens_of(text), at=0)
-    mut content: SqlContent = SqlContent(tables=[], keys=dict[str, str](), links=[])
-    while cursor.at < len(cursor.tokens):
-        check read_statement(&mut cursor, &mut content)
-        skip_statement(&mut cursor)
-    name_missing_keys(&mut content)
-    return content
+manual fn read_sql(text: &str) -> Dataset raises Problem:
+    mut data: Dataset = Dataset(name="", tables=[], links=[])
+    try:
+        for name, rows in (check sql.parse(text)).items():
+            mut left: vector[vector[str]] = rows.copy()
+            const columns: vector[str] = left.remove(0)
+            data.tables.push(Table(name=without_schema(&name), columns=columns, rows=left))
+    except SqlError as e:
+        raise Problem(message=f"Line {e.line} of the SQL file: {e.reason}.")
+    for link in links_in(text):
+        if has_column(&data, &link.from_table, &link.from_column) and has_column(&data, &link.to_table, &link.to_column):
+            data.links.push(link)
+    return data
 
-# Gets the cursor at the start of a statement, reads it if it creates or fills a table.
-# Needed because the other statements say nothing about the data.
-priv manual fn read_statement(cursor: &mut Cursor, content: &mut SqlContent) raises Problem:
-    if cursor.next_is("COPY"):
-        raise cursor.refusal("“COPY” exports are not read, export again with the --inserts option")
-    if cursor.eat("CREATE"):
-        if cursor.eat("TABLE"):
-            check read_create(cursor, content)
-    elif cursor.eat("INSERT"):
-        check cursor.expect("INTO")
-        check read_insert(cursor, content)
+# Gets the name of a table, gives it without the schema in front of it.
+# Needed because people know their tables by their short name.
+priv manual fn without_schema(name: &str) -> str:
+    const parts: vector[str] = name.split(".")
+    return parts[len(parts) - 1].copy()
 
-# Moves the cursor after the end of the statement.
-# Needed to go on with the next one.
-priv manual fn skip_statement(cursor: &mut Cursor):
-    while cursor.at < len(cursor.tokens) and not cursor.next_is(";"):
-        cursor.at += 1
-    cursor.at += 1
-
-# Gets the content, completes the links that name a table without its column.
-# Needed because SQL then means the key of that table.
-priv manual fn name_missing_keys(content: &mut SqlContent):
-    for i in range(len(content.links)):
-        if content.links[i].to_column == "":
-            const key: Optional[str] = content.keys.get(&content.links[i].to_table)
-            if key is not None:
-                content.links[i].to_column = key
+# Gets a dataset, a table and a column, tells if they are there.
+# Needed because a text of the file may look like the creation of a table.
+priv manual fn has_column(data: &Dataset, table: &str, column: &str) -> bool:
+    for known in &data.tables:
+        if known.name == table:
+            return column in known.columns
+    return False

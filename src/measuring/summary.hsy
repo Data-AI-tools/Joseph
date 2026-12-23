@@ -4,20 +4,12 @@ from measuring.sign import Measure
 # Needed to compare profiles that have more or fewer rows.
 manual fn summary(values: &vector[f64], measure: Measure) -> f64:
     if measure == Measure.Sum:
-        return total_of(values)
+        return sum[f64](values, start=0.0)
     if measure == Measure.Median:
         return median_of(values)
     if measure == Measure.Min or measure == Measure.Max:
         return extreme_of(values, measure == Measure.Max)
-    return total_of(values) / f64(len(values))
-
-# Gets numbers, gives their total.
-# Needed for sums and means.
-manual fn total_of(values: &vector[f64]) -> f64:
-    mut total: f64 = 0.0
-    for value in values:
-        total += value
-    return total
+    return sum[f64](values, start=0.0) / f64(len(values))
 
 # Gets numbers, gives the one in the middle.
 # Needed for a typical value that extremes do not move.

@@ -3,28 +3,27 @@ from importing.bytes import in_word
 from importing.reader import Reader
 from importing.token import Kind, Token
 
-# Gets the text of an SQL file, gives its pieces in order.
-# Needed to read the tables without caring for spaces and comments.
-manual fn tokens_of(owned text: str) -> vector[Token] raises Problem:
-    mut reader: Reader = Reader(text=text, at=0, line=1)
+# Gets the reader and where a statement starts, gives the pieces of the statement.
+# Needed to read it without caring for spaces and comments.
+manual fn statement_at(reader: &mut Reader, start: size) -> vector[Token] raises Problem:
+    reader.at = start
     mut tokens: vector[Token] = []
     reader.skip_blank()
-    while reader.at < byte_len(reader.text):
-        tokens.push(check next_token(&mut reader))
+    while reader.at < byte_len(reader.text) and reader.peek() != 59:
+        tokens.push(check next_token(reader))
         reader.skip_blank()
     return tokens
 
 # Gets the reader, gives the piece that comes next.
 # Needed to tell words, names, texts and symbols apart.
 priv manual fn next_token(reader: &mut Reader) -> Token raises Problem:
-    const line: size = reader.line
     const first: u8 = reader.peek()
     if first == 39:
-        return Token(kind=Kind.Text, text=check reader.quoted(), line=line)
+        return Token(kind=Kind.Text, text=check reader.quoted())
     if first == 34 or first == 96:
-        return Token(kind=Kind.Name, text=check reader.quoted(), line=line)
+        return Token(kind=Kind.Name, text=check reader.quoted())
     const digit_next: bool = reader.peek(1) >= 48 and reader.peek(1) <= 57
     if (in_word(first) and first != 46) or ((first == 45 or first == 46) and digit_next):
-        return Token(kind=Kind.Word, text=reader.word(), line=line)
-    reader.step()
-    return Token(kind=Kind.Symbol, text=f"{char(u32(first))}", line=line)
+        return Token(kind=Kind.Word, text=reader.word())
+    reader.at += 1
+    return Token(kind=Kind.Symbol, text=f"{char(u32(first))}")

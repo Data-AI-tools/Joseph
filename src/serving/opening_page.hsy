@@ -20,7 +20,7 @@ manual fn run_page(port: i64, quiet: bool) raises Problem:
         pass
     if not quiet:
         show_page(&address)
-    serve(&listener, i32(port))
+    serve(&listener)
 
 # Gets an address, opens it in the browser when there is one.
 # Needed so that nobody has to copy it.

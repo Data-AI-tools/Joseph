@@ -1,10 +1,10 @@
 from ai import llm
-from ai.llm import LlmError, Model, State
+from ai.llm import LlmError, Model
+from io import IoError
 from common.problem import Problem
 from thinking.prompt import Prompt
-from thinking.readings import state_after
-from thinking.voting import likeliest
-from thinking.wording import halves_of, tokens_after
+from thinking.readings import readings_of
+from thinking.wording import completes, halves_of
 
 # The longest text the model is given to sort, in characters.
 comptime LONGEST: size = 400
@@ -12,14 +12,10 @@ comptime LONGEST: size = 400
 # Gets a way of sorting and a text, gives the position of the word that suits the text.
 # Needed because a small model answers well when it only has to choose.
 manual fn sort_text(model: &Model, prompt: &Prompt, text: &str) -> size raises Problem:
+    const line: str = " ".join(&text.replace("<|", " ").split())
+    const short: str = line[:LONGEST] if len(line) > LONGEST else line.copy()
     try:
-        const (before, after): (str, str) = check halves_of(model, prompt)
-        mut state: State = check state_after(model, &prompt.name, &before)
-        const line: str = " ".join(&text.replace("<|", " ").split())
-        const short: str = line[:LONGEST] if len(line) > LONGEST else line.copy()
-        const rest: str = "" if after == " =" and short.ends_with(&after) else after.copy()
-        check llm.step(model, &mut state, &tokens_after(model, &(short + rest)), temperature=0.0)
-        return likeliest(model, &state, prompt)
+        return check choice(model, prompt, &short)
     except LlmError as e:
         raise Problem(message=f"The model could not read your sentence: {e.reason}.")
 
@@ -27,7 +23,21 @@ manual fn sort_text(model: &Model, prompt: &Prompt, text: &str) -> size raises P
 # Needed to wait once, when the model is chosen, rather than at the first question.
 manual fn learn(model: &Model, prompt: &Prompt) raises Problem:
     try:
-        const (before, _after): (str, str) = check halves_of(model, prompt)
-        check state_after(model, &prompt.name, &before)
+        check choice(model, prompt, "")
     except LlmError as e:
         raise Problem(message=f"This model is not suitable: {e.reason}.")
+
+# Gets a way of sorting and a short text, gives the position of the word the model chooses.
+# Needed to read the rules only once: what the model has read of them is kept on the disk.
+priv manual fn choice(model: &Model, prompt: &Prompt, text: &str) -> size raises Problem | LlmError:
+    const (before, after): (str, str) = check halves_of(model, prompt)
+    const rest: str = "" if after == " =" and text.ends_with(&after) else after.copy()
+    const space: str = " " if completes(model, prompt) else ""
+    mut words: vector[str] = []
+    for word in &prompt.words:
+        words.push(space + word)
+    const kept: str = check readings_of(prompt)
+    try:
+        return check llm.choose(model, &(text + rest), &words, start=&before, cache=&kept)
+    except IoError as e:
+        raise Problem(message=f"What the model has read cannot be kept: {e.reason}.")

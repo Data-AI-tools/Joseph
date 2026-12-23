@@ -18,9 +18,13 @@ With a local model, prefer the release build: on our test machine it answers que
 hsy run --release
 ```
 
+Maria needs a version of Hesychia newer than v0.2.4, with the `sql` module. Until a release has it, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
+
 Words after `--` go to Maria: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build`, with or without `--release`, gives the program in `target/`.
 
 Maria stops by itself about ten seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first. If the browser crashes, press Ctrl-C in the terminal.
+
+Maria reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
 Import your files, add the two chains in `examples/` (the smaller one, `rushed-review.json`, first), then follow the buttons. Both examples expect the tables `users` and `evaluations`. Options has a night mode, with a black page. The page is only visible from your computer, loads nothing from the internet and refuses requests from other sites.
 

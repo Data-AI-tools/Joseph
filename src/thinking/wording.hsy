@@ -24,10 +24,4 @@ manual fn completes(model: &Model, prompt: &Prompt) -> bool:
 # Tells if the model is one that thinks before it answers.
 # Needed because such a model must be told that it has already thought.
 priv manual fn thinks(model: &Model) -> bool:
-    return len(tokens_after(model, "<think>")) == 1
-
-# Gets a text, gives its tokens without the one that starts a conversation.
-# Needed for what follows a text already read.
-manual fn tokens_after(model: &Model, text: &str) -> vector[u32]:
-    const start: size = llm.count_tokens(model, "")
-    return llm.encode(model, text)[start:]
+    return llm.count_tokens(model, "<think>") == llm.count_tokens(model, "") + 1

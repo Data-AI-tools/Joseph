@@ -1,30 +1,26 @@
 from common.problem import Problem
 from importing.cursor import Cursor
-from importing.sql_content import SqlContent
+from importing.declared import Declared
 from tables.dataset import Link
-from tables.table import Table
 
-# Gets the cursor after `CREATE TABLE`, adds the table it describes.
-# Needed to know the columns before reading the rows.
-manual fn read_create(cursor: &mut Cursor, content: &mut SqlContent) raises Problem:
+# Gets the cursor after `CREATE TABLE`, adds the key and the links it declares.
+# Needed because the rows alone do not say what they refer to.
+manual fn read_rules(cursor: &mut Cursor, content: &mut Declared) raises Problem:
     if cursor.eat("IF"):
         check cursor.expect("NOT")
         check cursor.expect("EXISTS")
-    mut table: Table = Table(name=check cursor.name(), columns=[], rows=[])
+    const table: str = check cursor.name()
     check cursor.expect("(")
     mut more: bool = True
     while more:
-        if not check read_constraint(cursor, content, &table.name):
+        if not check read_constraint(cursor, content, &table):
             const column: str = check cursor.name()
-            check read_details(cursor, content, &table.name, &column)
-            table.columns.push(column)
+            check read_details(cursor, content, &table, &column)
         more = cursor.eat(",")
-    check cursor.expect(")")
-    content.tables.push(table)
 
 # Gets the cursor inside a table, reads a rule on the whole table and tells if there was one.
 # Needed because keys and links can be written apart from the columns.
-priv manual fn read_constraint(cursor: &mut Cursor, content: &mut SqlContent, table: &str) -> bool raises Problem:
+priv manual fn read_constraint(cursor: &mut Cursor, content: &mut Declared, table: &str) -> bool raises Problem:
     const named: bool = cursor.eat("CONSTRAINT")
     if named:
         check cursor.name()
@@ -46,7 +42,7 @@ priv manual fn read_constraint(cursor: &mut Cursor, content: &mut SqlContent, ta
 
 # Gets the cursor after a column's name, reads its key and its link, up to the next column.
 # Needed to know which columns name the rows of another table.
-priv manual fn read_details(cursor: &mut Cursor, content: &mut SqlContent, table: &str, column: &str) raises Problem:
+priv manual fn read_details(cursor: &mut Cursor, content: &mut Declared, table: &str, column: &str) raises Problem:
     while cursor.at < len(cursor.tokens) and not cursor.next_is(",") and not cursor.next_is(")"):
         if cursor.eat("PRIMARY"):
             content.keys[table.copy()] = column.copy()

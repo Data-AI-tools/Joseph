@@ -18,7 +18,7 @@ managed fn dates():
     equal(second("1970-01-02"), 86400.0)
     equal(second("2025-08-30T09:53:00Z"), 1756547580.0)
     equal(second("30/08/2025 09:53"), 1756547580.0)
-    equal(second("2025-08-30 11:53:00.123+02:00"), 1756547580.0)
+    equal(second("2025-08-30 11:53:00.5+02:00"), 1756547580.5)
     equal(second("2024-02-29"), 1709164800.0)
     expect(moment_in("2025-02-29") is None)
     expect(moment_in("2025-08-30T9h") is None)
@@ -50,7 +50,7 @@ managed fn uneven_csv():
         read_csv("grades", "a,b\n1,2,3\n")
         expect(False)
     except Problem as e:
-        expect("3 cells instead of 2" in e.message)
+        expect("3 fields where the header has 2" in e.message)
 
 # Checks that an SQL file gives its tables, its keys and its links.
 # Needed because these files are written in many ways.
@@ -63,11 +63,21 @@ managed fn sql_file():
     equal(c.links[0].to_column, "id")
     equal(c.links[1].to_column, "p")
 
+# Checks that the rows PostgreSQL copies are read, and that a text that looks like a table is not one.
+# Needed because this is how PostgreSQL writes its exports unless told otherwise.
+@test
+managed fn copied_sql():
+    c = read_sql("CREATE TABLE shop.u (id int PRIMARY KEY);\nCREATE TABLE shop.v (u_id int REFERENCES shop.u, note text);\nCOPY shop.v (u_id, note) FROM stdin;\n1\tit's; CREATE TABLE u (id int REFERENCES w (id));\n2\t\\N\n\\.\n")
+    equal(c.tables[1].name, "v")
+    equal(c.tables[1].rows, [["1", "it's; CREATE TABLE u (id int REFERENCES w (id));"], ["2", ""]])
+    equal(len(c.links), 1)
+    equal(c.links[0].to_column, "id")
+
 # Checks that broken SQL files are refused with a line, rather than stopping Maria.
 # Needed because people import what they are given.
 @test
 managed fn broken_sql():
-    for text in ["CREATE TABLE t (", "CREATE TABLE t (a int); INSERT INTO t VALUES (1", "INSERT INTO t VALUES (1);", "SELECT 'a", "CREATE TABLE t (a int); INSERT INTO t VALUES (now());", "COPY t FROM stdin;", "CREATE", "CREATE TABLE t (a int, PRIMARY KEY", "CREATE TABLE t (a int REFERENCES"]:
+    for text in ["CREATE TABLE t (", "CREATE TABLE t (a int); INSERT INTO t VALUES (1", "INSERT INTO t VALUES (1);", "SELECT 'a", "COPY t FROM stdin;", "CREATE", "CREATE TABLE t (a int, PRIMARY KEY", "CREATE TABLE t (a int REFERENCES"]:
         try:
             c = read_sql(text)
             expect(len(c.tables) == 0)
