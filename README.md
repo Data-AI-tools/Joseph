@@ -9,10 +9,16 @@ Maria imports your data, combines weighted indicators, ranks the profiles, expla
 ## Open Maria
 
 ```sh
-hsy run maria            # in this folder; http://127.0.0.1:4747/
+hsy run                  # in this folder; http://127.0.0.1:4747/
 ```
 
-The first start builds Maria, the next ones are quick. The small file `maria` asks for the fast build, which the model needs. Words after `--` go to Maria: `hsy run maria -- --port 5000`.
+With a local model, prefer the release build: on our test machine it answers questions about six times faster.
+
+```sh
+hsy run --release
+```
+
+Words after `--` go to Maria: `hsy run -- --port 5000`. `hsy build`, with or without `--release`, gives the program in `target/`.
 
 Maria stops by itself about ten seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first. If the browser crashes, press Ctrl-C in the terminal.
 
