@@ -1,8 +1,5 @@
 from answering.ask import Ask
-from answering.drafting_answers import ask_for_signs
-from answering.draft_editing import edited
-from answering.measure_answers import answer_measures
-from answering.option_answers import answer_browse, answer_choose, answer_night, answer_options
+from answering.option_answers import answer_choose
 from answering.question_answer import answer_question
 from answering.reply import Reply
 from answering.talking import answer_talk
@@ -10,25 +7,19 @@ from answering.writing import reply_with
 from common.problem import Problem
 from thinking.mind import Mind
 
-# Gets a request about the model, or one that needs it, gives the answer.
-# Needed to keep each subject apart.
-manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
-    if ask.action == "cancel":
-        return reply_with("Nothing was changed.")
-    if ask.action == "options":
-        return check answer_options(ask)
-    if ask.action == "browse":
-        return check answer_browse(ask)
-    if ask.action == "choose_model":
-        return check answer_choose(ask, mind)
-    if ask.action == "night":
-        return check answer_night(ask)
-    if ask.action == "draft" or ask.action == "review":
-        return answer_talk(ask, mind)
-    if ask.action == "wish":
-        return check ask_for_signs(ask, &ask.value)
-    if ask.action == "edited":
-        return check edited(ask)
-    if ask.action == "measures":
-        return check answer_measures(ask)
-    return check answer_question(ask, mind)
+# Gets what the page asks, tells if the model may be needed to answer it.
+# Needed so that everything else works while the model is busy.
+manual fn needs_mind(ask: &Ask) -> bool:
+    return ask.action == "question" or ask.action == "draft" or ask.action == "review" or ask.action == "choose_model"
+
+# Gets a request that needs the model, gives the answer, whatever happens.
+# Needed so that a problem is told like any other answer.
+manual fn reply_with_mind(ask: &Ask, mind: &mut Mind) -> Reply:
+    try:
+        if ask.action == "choose_model":
+            return check answer_choose(ask, mind)
+        if ask.action == "draft" or ask.action == "review":
+            return answer_talk(ask, mind)
+        return check answer_question(ask, mind)
+    except Problem as e:
+        return reply_with(e.message.copy())

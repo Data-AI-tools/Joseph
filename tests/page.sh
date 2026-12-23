@@ -111,8 +111,8 @@ says "does not exist" "$(ask choose_model "" "" "" "$PWD/$D/missing.gguf")"
 says "This model" "$(ask choose_model "" "" "" "$PWD/$D/easy.json")"
 says "I need a local model" "$(ask wish "" school "" "Late payments")"
 says "Choose a local model" "$(ask draft "" school "" "$(printf 'Late payments\ntoo late')")"
-says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
-says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
+says "The local model is tiny-model.gguf" "$(ask choose_model "" "" "" "$MODEL")"
+says "The local model is tiny-model.gguf" "$(ask choose_model "" "" "" "$MODEL")"
 says "The local model is" "$(ask options "" "" "" "")"
 says "" "$(ask question Easy school "" "Which students stand apart?")"
 says "" "$(ask question Easy school "" "$(printf 'word %.0s' $(seq 500))")"
@@ -139,11 +139,11 @@ says "is saved" "$(ask review "" school "" "$(printf '%s\nyes' "$(tr -d '\n' <<<
 says "does not describe" "$(ask review "" school "" "$(printf 'hello\nyes')")"
 says "missing" '{"action":"rank"}'
 says "" "not JSON"
-says "Night mode is on" "$(ask night "" "" "" on)"
+says "Turn night mode off" "$(ask night "" "" "" on)"
 case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *'"night":true'*|*'"night": true'*) ;; *) echo "FAILED: the page is not black"; FAILED=$((FAILED + 1)) ;; esac
-says "is ready" "$(ask choose_model "" "" "" "$MODEL")"
+says "The local model is tiny-model.gguf" "$(ask choose_model "" "" "" "$MODEL")"
 says "Turn night mode off" "$(ask options "" "" "" "")"
-says "Night mode is off" "$(ask night "" "" "" off)"
+says "Turn night mode on" "$(ask night "" "" "" off)"
 says "Nothing was changed" "$(ask cancel "" "" "" "")"
 
 # Another web page, another site name and a silent connection get nothing.

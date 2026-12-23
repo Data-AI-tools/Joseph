@@ -3,15 +3,14 @@ from answering.chain_answers import describe_chain, propose_chain, save_chain
 from answering.data_answers import confirm_link, describe_data, receive_files
 from answering.learning_answers import answer_adopt, answer_calibrate, answer_suggest
 from answering.profile_answers import answer_hesitate, answer_judge, answer_rank, answer_why
-from answering.mind_routing import reply_with_mind
 from answering.reply import Reply
+from answering.steady_routing import reply_without_mind
 from answering.writing import reply_with
 from common.problem import Problem
-from thinking.mind import Mind
 
-# Gets what the page asks, gives the answer, whatever happens.
+# Gets what the page asks and the model is not needed for, gives the answer, whatever happens.
 # Needed so that a problem is told like any other answer.
-manual fn reply_to(ask: &Ask, mind: &mut Mind) -> Reply:
+manual fn reply_to(ask: &Ask) -> Reply:
     try:
         if ask.action == "data" or ask.action == "link" or ask.action == "import" or ask.action == "replace":
             return check reply_on_data(ask)
@@ -21,7 +20,7 @@ manual fn reply_to(ask: &Ask, mind: &mut Mind) -> Reply:
             return check reply_on_chains(ask)
         if ask.action == "rank" or ask.action == "why" or ask.action == "judge" or ask.action == "hesitate":
             return check reply_on_profiles(ask)
-        return check reply_with_mind(ask, mind)
+        return check reply_without_mind(ask)
     except Problem as e:
         return reply_with(e.message.copy())
 

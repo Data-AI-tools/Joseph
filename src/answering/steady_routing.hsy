@@ -1,0 +1,26 @@
+from answering.ask import Ask
+from answering.browsing import answer_browse
+from answering.draft_editing import edited
+from answering.drafting_answers import ask_for_signs
+from answering.measure_answers import answer_measures
+from answering.option_answers import answer_night, answer_options
+from answering.reply import Reply
+from answering.writing import reply_with
+from common.problem import Problem
+
+# Gets a request about the options or a chain being made, gives the answer.
+# Needed for the buttons that do not take a model.
+manual fn reply_without_mind(ask: &Ask) -> Reply raises Problem:
+    if ask.action == "options":
+        return check answer_options(ask)
+    if ask.action == "browse":
+        return check answer_browse(ask)
+    if ask.action == "night":
+        return check answer_night(ask)
+    if ask.action == "wish":
+        return check ask_for_signs(ask, &ask.value)
+    if ask.action == "edited":
+        return check edited(ask)
+    if ask.action == "measures":
+        return check answer_measures(ask)
+    return reply_with("Nothing was changed.")

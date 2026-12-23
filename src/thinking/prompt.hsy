@@ -30,3 +30,8 @@ manual fn kind_prompt() -> Prompt:
 # Needed to know which way a link pushes.
 manual fn way_prompt() -> Prompt:
     return Prompt(name="directions", rules=WAY_RULES.copy(), words=["higher", "lower"], short=True)
+
+# Gives every way of sorting, the soonest needed first.
+# Needed to make a model read them ahead.
+manual fn all_prompts() -> vector[Prompt]:
+    return [aim_prompt(), turn_prompt(), kind_prompt(), way_prompt()]

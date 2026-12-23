@@ -6,7 +6,8 @@ from time import Instant, elapsed, now
 comptime GRACE: f64 = 2.0
 # How often the tabs are checked, in seconds.
 comptime PULSE: f64 = 0.5
-# What a tab receives first; the rest never ends, a character comes from time to time.
+# What a tab receives first; the rest never ends, a character comes from time to time: “+” while
+# the model is being prepared, “.” otherwise.
 comptime START: str = "HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n\r\n"
 
 # The connections that the open tabs keep, when they were last checked, and when the last one was closed.
@@ -27,9 +28,9 @@ manual fn arrive(tabs: &mut Tabs, owned conn: File) raises IoError:
     tabs.here.push(conn)
     tabs.empty_since = None
 
-# Writes to each tab, forgets those that are closed.
-# Needed to know when nobody is left.
-manual fn check_tabs(tabs: &mut Tabs):
+# Writes to each tab whether the model is being prepared, forgets those that are closed.
+# Needed to tell it to the person, and to know when nobody is left.
+manual fn check_tabs(tabs: &mut Tabs, preparing: bool):
     if elapsed(&tabs.checked) < PULSE:
         return
     tabs.checked = now()
@@ -37,7 +38,7 @@ manual fn check_tabs(tabs: &mut Tabs):
     for back in range(before):
         const at: size = before - 1 - back
         try:
-            check io.sys_write(&tabs.here[at], &".".bytes())
+            check io.sys_write(&tabs.here[at], &("+" if preparing else ".").bytes())
         except IoError as _e:
             tabs.here.remove(at)
     if before > 0 and len(tabs.here) == 0:

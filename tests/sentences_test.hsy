@@ -35,5 +35,5 @@ managed fn other_subjects():
 @test
 managed fn tabs():
     open = no_tabs()
-    check_tabs(open)
+    check_tabs(open, False)
     expect(not is_over(open) and open.empty_since is None)

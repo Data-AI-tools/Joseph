@@ -6,6 +6,7 @@ from net import Listener
 from common.problem import Problem
 from serving.answering_page import answer_page, is_tab
 from serving.office import Office
+from serving.preparing import prepare
 from serving.tabs import arrive, check_tabs, is_over, no_tabs
 from thinking.waking import asleep
 from thread import atomic, mutex, scope
@@ -28,8 +29,9 @@ manual fn listen_on(port: i32) -> Listener raises Problem:
 # Gets what listens, answers the page until its last tab is closed.
 # Needed as long as the page is open.
 manual fn serve(listener: &Listener):
-    const office: Office = Office(door=mutex(0), turn=mutex(asleep()), tabs=mutex(no_tabs()), open=atomic(True))
+    const office: Office = Office(door=mutex(0), mind=mutex(asleep()), files=mutex(0), tabs=mutex(no_tabs()), preparing=atomic(True), open=atomic(True))
     with scope() as s:
+        s.spawn(prepare, &office)
         for _ in range(READERS):
             s.spawn(wait_and_answer, listener, &office)
 
@@ -55,7 +57,7 @@ priv manual fn next_visitor(listener: &Listener, office: &Office) -> Optional[Fi
     with office.door as door:
         door += 1
         with office.tabs as tabs:
-            check_tabs(tabs)
+            check_tabs(tabs, office.preparing.load())
             if is_over(tabs):
                 office.open.store(False)
         if not office.open.load():

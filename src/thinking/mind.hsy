@@ -1,6 +1,9 @@
 from ai.llm import Model
+from thinking.prompt import Prompt
 
-# The local model once loaded, and the file it comes from; none until one is chosen.
+# The local model once loaded, the file it comes from, and the instructions it has yet to read
+# ahead; none until one is chosen.
 manual struct Mind:
     path: str
     model: Optional[Model]
+    unread: vector[Prompt] = []

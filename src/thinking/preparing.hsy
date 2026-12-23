@@ -1,0 +1,27 @@
+from common.problem import Problem
+from thinking.mind import Mind
+from thinking.prompt import Prompt
+from thinking.sorting import read_ahead, sort_text
+from thinking.waking import wake
+from thread import atomic
+
+# Gets the mind, loads the model chosen another day.
+# Needed as soon as Maria opens, so that the first message does not wait for it.
+manual fn wake_early(mind: &mut Mind):
+    try:
+        _ = check wake(mind)
+    except Problem as _e:
+        pass
+
+# Gets the mind, makes its model read one more of its instructions, tells if some are left.
+# Needed one at a time, so that a message can pass between two; a problem is told when it is used.
+manual fn prepare_next(mind: &mut Mind, go_on: &atomic[bool]) -> bool:
+    if mind.model is None or len(mind.unread) == 0:
+        return False
+    const prompt: Prompt = mind.unread.remove(0)
+    try:
+        if check read_ahead(&mind.model, &prompt, go_on) and len(mind.unread) == 0:
+            _ = check sort_text(&mind.model, &prompt, "hello")
+    except Problem as _e:
+        mind.unread = []
+    return len(mind.unread) > 0

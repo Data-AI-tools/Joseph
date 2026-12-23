@@ -5,6 +5,7 @@ from common.problem import Problem
 from thinking.prompt import Prompt
 from thinking.readings import readings_of
 from thinking.wording import completes, halves_of
+from thread import atomic
 
 # The longest text the model is given to sort, in characters.
 comptime LONGEST: size = 400
@@ -19,13 +20,16 @@ manual fn sort_text(model: &Model, prompt: &Prompt, text: &str) -> size raises P
     except LlmError as e:
         raise Problem(message=f"The model could not read your sentence: {e.reason}.")
 
-# Gets a way of sorting, makes the model read its rules.
-# Needed to wait once, when the model is chosen, rather than at the first question.
-manual fn learn(model: &Model, prompt: &Prompt) raises Problem:
+# Gets a way of sorting, makes the model read its rules, tells if it finished before `go_on` ended.
+# Needed so that nobody waits for it at the first question.
+manual fn read_ahead(model: &Model, prompt: &Prompt, go_on: &atomic[bool]) -> bool raises Problem:
     try:
-        check choice(model, prompt, "")
+        const (before, _after): (str, str) = check halves_of(model, prompt)
+        return check llm.prepare(model, &before, &check readings_of(prompt), go_on)
     except LlmError as e:
         raise Problem(message=f"This model is not suitable: {e.reason}.")
+    except IoError as e:
+        raise Problem(message=f"What the model has read cannot be kept: {e.reason}.")
 
 # Gets a way of sorting and a short text, gives the position of the word the model chooses.
 # Needed to read the rules only once: what the model has read of them is kept on the disk.

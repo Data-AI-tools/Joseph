@@ -12,17 +12,13 @@ Maria imports your data, combines weighted indicators, ranks the profiles, expla
 hsy run                  # in this folder; http://127.0.0.1:4747/
 ```
 
-With a local model, prefer the release build: on our test machine it answers questions about six times faster.
+This builds Maria for speed (`release = true` in `hesychia.toml`): a debug build, `hsy run --debug`, answers questions about six times slower.
 
-```sh
-hsy run --release
-```
+Maria needs a version of Hesychia newer than v0.2.4, with the fixes of 23 December 2026 and `llm.prepare`. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
 
-Maria needs a version of Hesychia newer than v0.2.4, with the fixes of 23 December 2026. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
+Words after `--` go to Maria: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build` gives the program in `target/release/`.
 
-Words after `--` go to Maria: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build`, with or without `--release`, gives the program in `target/`.
-
-Maria stops by itself a few seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first. If the browser crashes, press Ctrl-C in the terminal.
+Maria stops by itself a few seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first; if it is only getting ready, it goes on next time. If the browser crashes, press Ctrl-C in the terminal.
 
 Maria reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
@@ -34,7 +30,7 @@ Without a model, the page answers clicks, “Why” followed by a profile, and �
 
 1. Download [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). It should fit on a computer with 8 GB of memory.
 2. In the page: Options, “Choose a model”, then open the folder where it is.
-3. The model reads its instructions. This is slow, but it happens only once: the result is kept in `~/.maria/model`.
+3. The model reads its instructions: “The model is getting ready…” shows above Options. This is slow, but it happens only once: the result is kept in `~/.maria/model`. Meanwhile, everything else works, and a message only waits for the instructions it needs. Each time Maria opens, the model is loaded at once, so that the first message does not wait for it.
 
 Maria also reads other Mistral, Llama and Qwen models in GGUF format. Results on 48 English sentences that were not used to write the instructions, with the same method in llama.cpp:
 
