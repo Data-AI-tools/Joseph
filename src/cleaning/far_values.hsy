@@ -1,0 +1,38 @@
+from cleaning.checked import Checked
+from cleaning.problems import FAR
+from values.numbers import number_in
+
+# The fewest numbers needed to know what is usual, and how far from it a value must be, counted
+# in widths of the middle half of the values.
+comptime ENOUGH: size = 8
+comptime WIDTHS: f64 = 10.0
+
+# Gets the cells of a column of numbers, marks those that are far from all the others.
+# Needed to catch a slip such as 900 for 9.00; the value is kept, since only a person can tell.
+manual fn mark_far(cells: &mut vector[Checked]):
+    mut numbers: vector[f64] = []
+    for cell in &cells:
+        const number: Optional[f64] = number_in(&cell.value)
+        if number is not None:
+            numbers.push(number)
+    if len(numbers) < ENOUGH:
+        return
+    numbers.sort()
+    const low: f64 = numbers[len(numbers) // 4]
+    const high: f64 = numbers[len(numbers) * 3 // 4]
+    const reach: f64 = WIDTHS * (high - low)
+    if reach <= 0.0 or count_beyond(&numbers, low - reach, high + reach) > 1 + len(numbers) // 1000:
+        return
+    for cell in &mut cells:
+        const number: Optional[f64] = number_in(&cell.value)
+        if number is not None and cell.problem == "" and (number < low - reach or number > high + reach):
+            cell.problem = FAR.copy()
+
+# Gets numbers and two limits, gives how many are beyond them.
+# Needed because values that are often far, such as big sales, are no mistakes.
+priv manual fn count_beyond(numbers: &vector[f64], low: f64, high: f64) -> size:
+    mut count: size = 0
+    for number in numbers:
+        if number < low or number > high:
+            count += 1
+    return count

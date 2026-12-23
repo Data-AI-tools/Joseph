@@ -1,4 +1,5 @@
 from answering.ask import Ask
+from answering.data_talk import answer_data_talk
 from answering.draft_turns import answer_draft
 from answering.reply import Reply
 from answering.review_turns import answer_review
@@ -14,6 +15,8 @@ manual fn answer_talk(ask: &Ask, mind: &mut Mind) -> Reply:
     mut before: Ask = ask.copy()
     before.value = "\n".join(&lines[:len(lines) - 1])
     try:
+        if ask.action == "adding" or ask.action == "cleaning":
+            return check answer_data_talk(&before, &last, mind)
         return check answer_draft(&before, &last, mind) if ask.action == "draft" else check answer_review(&before, &last, mind)
     except Problem as e:
         mut reply: Reply = reply_with(e.message.copy())

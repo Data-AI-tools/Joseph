@@ -1,0 +1,46 @@
+from showing.nouns import human
+
+# Gets the name of a table or a column and what somebody typed, gives how well they go together, 0 if not at all.
+# Needed because people never use the exact names of the data.
+manual fn points(name: &str, text: &str) -> i64:
+    mut hits: i64 = 0
+    mut misses: i64 = 0
+    const said: vector[str] = text.split()
+    for word in human(name).lower().split():
+        if f" {word} " in " id at of the in on a from to times over minus plus ":
+            continue
+        if is_said(&word, &said):
+            hits += 1
+        else:
+            misses += 1
+    return either(1, 4 * hits - misses) if hits > 0 else 0
+
+# Gets a word of the data and the words somebody typed, tells if it is one of them, give or take an ending.
+# Needed because one says `grades` and the other `grade`.
+priv manual fn is_said(word: &str, said: &vector[str]) -> bool:
+    for other in said:
+        if other == word or other == word + "s" or word == other + "s" or other == word + "es":
+            return True
+        const longest: size = len(word) if len(word) > len(other) else len(other)
+        const shared: size = longest - 2 if longest > 6 else 4
+        if len(word) >= shared and len(other) >= shared and word[:shared] == other[:shared] and (word.ends_with("s") or other.ends_with("s") or word.ends_with("y") or len(word) + 3 < len(other)):
+            return True
+    return False
+
+# Gets what somebody typed, tells if it names nothing: only the words that say how to calculate.
+# Needed because “the average per student” leaves the choice open, and “the average shoe size” does not.
+manual fn is_vague(text: &str) -> bool:
+    for word in text.split():
+        if f" {word} " not in " add a an the i want would like to calculate compute work out create make give me please column columns with new for of and value values number numbers how many count total average mean sum median middle typical highest lowest largest smallest maximum minimum max min best worst longest shortest latest earliest time duration long days hours minutes different unique distinct is are was were do does did can you could we need have has there in all it them each every spent take takes took ":
+            return False
+    return True
+
+# Gets two scores, gives the better one.
+# Needed when a thing has several names.
+manual fn either(first: i64, second: i64) -> i64:
+    return first if first > second else second
+
+# Gets two scores, gives the worse one.
+# Needed when two names must both go with what was typed.
+manual fn both(first: i64, second: i64) -> i64:
+    return first if first < second else second

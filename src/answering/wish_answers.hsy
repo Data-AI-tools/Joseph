@@ -1,0 +1,74 @@
+from answering.adding_answers import add_offers, adding_ask
+from answering.ask import Ask
+from answering.idea_answers import AVERAGE_OR_MEDIAN, give_ideas
+from answering.reply import Reply
+from common.problem import Problem
+from enriching.addition import Addition
+from enriching.enriching import enrich
+from offering.matching import is_vague
+from offering.offer import Offer
+from offering.offers import offers_for
+from offering.reading_wish import read_wish
+from offering.wish import Wish
+from storing.dataset_reading import open_dataset
+from storing.dataset_writing import save_changes
+from tables.dataset import Dataset
+
+# Gets a conversation and a sentence, adds what it asks for, or gives nothing if the data does not hold it.
+# Needed without the model: the code finds the names, and says what it took for granted.
+manual fn answer_wish(ask: &Ask, text: &str) -> Optional[Reply] raises Problem:
+    const data: Dataset = check open_dataset(&ask.dataset)
+    const phrase: str = whole_phrase(&ask.value, text)
+    const wish: Wish = read_wish(&phrase)
+    if wish.measure is None and wish.how == "" and wish.whom == "":
+        return None
+    const offers: vector[Offer] = offers_for(&enrich(&data).data, len(data.tables), &wish)
+    if len(offers) == 0:
+        return None
+    if is_open(&data, &offers[0], &wish):
+        return check give_ideas(&adding_ask(ask, &phrase), "I can do that in several ways. Which ones do you like?")
+    if phrase != text and is_instead(text):
+        check forget_last(&ask.dataset)
+    mut reply: Reply = check add_offers(ask, &[offers[0].copy()], &phrase)
+    if wish.whom == "" and len(offers[0].steps) > 0 and offers[0].steps[len(offers[0].steps) - 1].sign is not None:
+        reply.note += " You did not say for whom, so I took the most usual; tell me if you had something else in mind."
+    if wish.measure is None and wish.how == "" and "the average" in offers[0].words:
+        reply.note += f" {AVERAGE_OR_MEDIAN}"
+    return reply
+
+# Gets the data, the closest offer and what was asked, tells if the choice belongs to the person.
+# Needed when nothing says for whom and no table lists them.
+priv manual fn is_open(data: &Dataset, offer: &Offer, wish: &Wish) -> bool:
+    const last: Addition = offer.steps[len(offer.steps) - 1].copy()
+    if wish.whom != "" or last.sign is None:
+        return False
+    for table in &data.tables:
+        if table.name == last.table:
+            return False
+    return True
+
+# Gets what was asked before and what is typed now, gives the whole sentence.
+# Needed because after “the average grade per student”, “the median” is about the same grades.
+priv manual fn whole_phrase(before: &str, text: &str) -> str:
+    const wish: Wish = read_wish(text)
+    const old: Wish = read_wish(before)
+    if before == "" or wish.measure is None or old.whom == "" or wish.whom != "" or not is_vague(&wish.what.replace(" instead ", " ").replace(" rather ", " ").replace(" prefer ", " ")):
+        return text.copy()
+    mut words: str = old.what.copy()
+    for word in [" average ", " mean ", " total ", " sum ", " median ", " highest ", " lowest ", " number of ", " how many "]:
+        words = words.replace(&word, " ")
+    return f"{text.strip()} {words.strip()} per {old.whom.strip()}"
+
+# Gets words, tells if they put something in the place of the last addition.
+# Needed to tell “the median too” from “the median instead”.
+priv manual fn is_instead(text: &str) -> bool:
+    const low: str = text.lower()
+    return "instead" in low or "rather" in low or "prefer" in low
+
+# Gets the name of a dataset, takes out what was added last.
+# Needed when something else takes its place.
+priv manual fn forget_last(dataset: &str) raises Problem:
+    mut data: Dataset = check open_dataset(dataset)
+    if len(data.additions) > 0:
+        data.additions.remove(len(data.additions) - 1)
+        check save_changes(&data)

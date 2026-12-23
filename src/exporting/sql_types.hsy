@@ -1,0 +1,15 @@
+from tables.table import Table
+from values.numbers import number_in
+
+# Gets a table and a column, tells if every cell is a number that loses nothing when written as one.
+# Needed because a code such as 0075 must keep its zeros.
+manual fn is_numeric(table: &Table, column: size) -> bool:
+    mut filled: bool = False
+    for row in &table.rows:
+        const cell: str = row[column].replace("-", "")
+        if cell == "":
+            continue
+        filled = True
+        if number_in(&row[column]) is None or cell.starts_with("+") or cell.starts_with(".") or (byte_len(cell) > 1 and cell.byte(0) == 48 and cell.byte(1) != 46):
+            return False
+    return filled

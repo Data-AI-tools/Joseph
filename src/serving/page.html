@@ -108,6 +108,13 @@ function field() {
   $('question').disabled = preparing; $('send').disabled = preparing || busy;
   if (opened) $('question').focus({ preventScroll: true });
 }
+// The browser saves the files where it saves any download.
+function hand(files) {
+  files.forEach((f, i) => setTimeout(() => {
+    const a = make('a'); a.href = URL.createObjectURL(new Blob([f.text], { type: /\.csv$/.test(f.name) ? 'text/csv' : 'application/sql' })); a.download = f.name;
+    document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }, i * 400));
+}
 async function say(question, request) {
   if (busy) return;
   busy = true; field();
@@ -123,6 +130,7 @@ async function say(question, request) {
     following = reply.following;
     now.chain = (reply.choices.find(c => c.ask.chain) || { ask: request }).ask.chain || now.chain;
     fill(box, reply);
+    hand(reply.files);
     await refresh();
   } catch (e) {
     fill(box, { title: 'Joseph is not answering.', rows: [], note: 'Check that it is still open. ' + e.message, choices: [] });
@@ -220,9 +228,8 @@ async function stay() {
 stay();
 refresh().then(home => {
   const start = make('div', 'said');
-  const ready = home.chains.length && home.datasets.length;
-  fill(start, { title: ready ? 'What do you want to know?' : home.datasets.length ? 'Tell me who or what you want to find, and we will build a chain together.' : 'Start by importing your data.',
-    rows: [], note: ready ? 'Choose a chain on the left, or give the name of a profile.' : home.datasets.length ? 'For example: I want to see the most successful students.' : 'Joseph reads .csv and .sql files.', choices: [] });
+  fill(start, { title: home.datasets.length ? 'What shall we do with your data?' : 'Start by importing your data.',
+    rows: [], note: home.datasets.length ? 'Tell me what to add, such as “the average grade per student”, or ask me for ideas. I can also check the values, and export everything.' : 'I read .csv and .sql files, clean them on a copy, and help you add what is missing.', choices: [] });
   add(start);
 }).catch(e => fill(add(make('div', 'said')), { title: 'Joseph cannot read its folder.', rows: [], note: e.message, choices: [] }));
 }

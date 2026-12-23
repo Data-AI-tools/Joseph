@@ -57,6 +57,8 @@ if [ -n "${2:-}" ]; then
     says "is saved" "$(ask save_chain "" large "" "$(cat examples/rushed-review.json)")"
     says "is saved" "$(ask save_chain "" large "" "$(cat examples/arranged-review.json)")"
     says "ranked" "$(ask rank "Arranged review" large "" 10)"
+    says "for each evaluator" "$(ask question "" large "" "add the average final mark per evaluator")"
+    says "REFERENCES" "$(ask export "" large "" sql)"
     finish
 fi
 
@@ -100,6 +102,41 @@ says "separate your 7" "$(ask suggest Easy school "" "")"
 says "is number" "$(ask question Easy school "" "Why ana?")"
 says "ranked" "$(ask question Easy school "" "Who stands out?")"
 says "local model" "$(ask question Easy school "" "Hello")"
+
+# The data work, without a model: cleaning, decisions, additions, export.
+F=$D/firm
+says '"action":"cleaning"' "$(ask import "" firm "" "" $F/clients.csv $F/cases.csv $F/time_entries.csv)"
+says "is now “Lyon”" "$(ask check "" firm "" "")"
+says "refers to clients.id" "$(ask link "" firm cases.client_id clients.id)"
+says "refers to cases.id" "$(ask link "" firm time_entries.case_id cases.id)"
+says "What would you rather" "$(ask cleaning "" firm "" "$(printf '\nno')")"
+says "not a number" "$(ask cleaning "" firm "" "$(printf '\nswap them')")"
+says "far from the others" "$(ask cleaning "" firm "" "$(printf '\nreplace it with 2')")"
+says "exact copies" "$(ask cleaning "" firm "" "$(printf '\nit should be 90')")"
+says "your data is clean" "$(ask cleaning "" firm "" "$(printf '\nyes')")"
+says "Dates swapped" "$(ask check "" firm "" "")"
+says "Done" "$(ask decide "" firm "" "$(printf 'time_entries\nrate\nfar from the others\nask')")"
+says "Done" "$(ask decide "" firm "" "$(printf 'time_entries\nrate\nfar from the others\nkeep')")"
+says "did not get" "$(ask decide "" firm "" "hello")"
+says "total hours times rate for each client" "$(ask adding "" firm "" "$(printf '\nhours times rate per client')")"
+says "the median hours times rate" "$(ask adding "" firm "" "$(printf 'hours times rate per client\nmedian instead')")"
+says "for each city" "$(ask question "" firm "" "add the average time to close per city")"
+says "cases_by_opened_on_month" "$(ask question "" firm "" "how many cases per month?")"
+says "is out" "$(ask adding "" firm "" "$(printf '\nundo the median')")"
+says "cannot find that" "$(ask adding "" firm "" "$(printf '\nthe average shoe size per client')")"
+says "1. " "$(ask ideas "" firm "" "")"
+says "Here are a few ideas" "$(ask adding "" firm 5 "$(printf '\nmore ideas')")"
+says "Done, I added" "$(ask adding "" firm 5 "$(printf '\n1 and 3')")"
+says "Done, I added" "$(ask add_idea "" firm 5 "$(printf '\n2')")"
+says "so far" "$(ask add_idea "" firm 5 "$(printf '\nx')")"
+says "Added: " "$(ask data "" firm "" "")"
+says "clients.csv" "$(ask export "" firm "" csv)"
+says "REFERENCES" "$(ask adding "" firm "" "$(printf '\nexport as sql')")"
+says "already out" "$(ask take_out "" firm "" "nothing")"
+says "Added: " "$(ask replace "" firm "" "" $F/clients.csv $F/cases.csv $F/time_entries.csv)"
+says "I could not add" "$(ask replace "" firm "" "" $F/clients.csv)"
+says "All set" "$(ask adding "" firm "" "$(printf '\nno')")"
+says "No dataset" "$(ask adding "" nowhere "" "$(printf '\nideas')")"
 
 # The model: this tiny test model answers nonsense, only the path matters.
 MODEL=$WORK/tiny-model.gguf
@@ -150,6 +187,8 @@ says "Turn night mode off" "$(ask night "" "" "" on)"
 case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *'"night":true'*|*'"night": true'*) ;; *) echo "FAILED: the page is not black"; FAILED=$((FAILED + 1)) ;; esac
 says "The local model is tiny-model.gguf" "$(ask choose_model "" "" "" "$MODEL")"
 says "Turn night mode off" "$(ask options "" "" "" "")"
+says "" "$(ask adding "" firm "" "$(printf '\nwhat can you do for me?')")"
+says "" "$(ask cleaning "" firm "" "$(printf '\nwho are you?')")"
 says "Turn night mode on" "$(ask night "" "" "" off)"
 says "Nothing was changed" "$(ask cancel "" "" "" "")"
 

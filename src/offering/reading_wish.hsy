@@ -1,0 +1,90 @@
+from measuring.sign import Measure
+from offering.wish import Wish
+
+# The words that separate what is measured from whom it is measured for, the most precise first.
+comptime SPLITS: str = " for each | for every | of each | of every | in each | in every | per | by | each | every "
+# The words that say a duration is wanted.
+comptime LASTING: str = " time | duration | durations | how long | delay | length "
+comptime UNITS: str = " days | hours | minutes "
+
+# Gets a sentence such as “the average grade per student”, gives what it asks to add.
+# Needed because nobody should have to name tables and columns.
+manual fn read_wish(text: &str) -> Wish:
+    mut low: str = plain(text)
+    const measure: Optional[Measure] = measure_in(&low)
+    mut wish: Wish = Wish(measure=measure, what=low.copy())
+    for mark in SPLITS.split("|"):
+        const at: size = byte_len(low.split(&mark)[0])
+        if at < byte_len(low):
+            wish.what = low.byte_slice(0, at) + " "
+            wish.whom = " " + low.byte_slice(at + byte_len(mark), byte_len(low))
+            break
+    read_calculation(&mut wish)
+    if wish.how == "span" and (" between " in low or " from " in low) and measure is not None and measure == Measure.Count:
+        wish.measure = None
+    return wish
+
+# Gets a sentence, gives it in lower case, between spaces, with one way to say each thing.
+# Needed to look for whole words.
+priv manual fn plain(text: &str) -> str:
+    mut low: str = text.lower().replace("’", "'").replace("'s ", " ")
+    for mark in ["?", "!", ",", ";", ":", ". ", "“", "”", "\"", "(", ")"]:
+        low = low.replace(&mark, " ")
+    low = f" {" ".join(&low.split())} "
+    if low.ends_with(". "):
+        low = low.byte_slice(0, byte_len(low) - 2) + " "
+    low = low.replace(" divided by ", " over ").replace(" multiplied by ", " times ").replace(" how many times ", " how many ").replace(" number of times ", " how many ")
+    for one, other in {"monthly": "month", "weekly": "week", "daily": "day", "yearly": "year"}.items():
+        if f" {one} " in low:
+            low = low.replace(&f" {one} ", " ") + f"per {other} "
+    return low
+
+# Gets a sentence, gives how it sums values up, if it says so.
+# Needed to tell an average from a total.
+priv manual fn measure_in(low: &str) -> Optional[Measure]:
+    const counted: bool = holds(low, " how many | number of | count | count of ")
+    if counted and holds(low, " different | unique | distinct "):
+        return Measure.Distinct
+    if counted:
+        return Measure.Count
+    if holds(low, " average | averages | mean "):
+        return Measure.Mean
+    if holds(low, " total | totals | sum | altogether "):
+        return Measure.Sum
+    if holds(low, " median | middle | typical "):
+        return Measure.Median
+    if holds(low, " highest | largest | biggest | maximum | max | best | longest | latest "):
+        return Measure.Max
+    if holds(low, " lowest | smallest | minimum | min | worst | shortest | earliest "):
+        return Measure.Min
+    return None
+
+# Gets a wish, finds the calculation it asks for between two columns, and the words on each side.
+# Needed for “price times quantity” and “days between opening and closing”.
+priv manual fn read_calculation(wish: &mut Wish):
+    for word, how in {" times ": "times", " * ": "times", " x ": "times", " over ": "over", " / ": "over", " minus ": "minus", " - ": "minus", " plus ": "plus", " + ": "plus"}.items():
+        const sides: vector[str] = wish.what.split(&word)
+        if len(sides) == 2:
+            wish.how = how.copy()
+            wish.first = sides[0] + " "
+            wish.second = " " + sides[1]
+            return
+    const bounded: bool = " between " in wish.what or " from " in wish.what
+    if holds(&wish.what, &LASTING) or (holds(&wish.what, &UNITS) and (bounded or wish.measure is not None)):
+        wish.how = "span"
+        for unit in ["days", "hours", "minutes"]:
+            if f" {unit} " in wish.what:
+                wish.unit = unit.copy()
+        const from_here: vector[str] = wish.what.replace(" from ", " between ").split(" between ")
+        const sides: vector[str] = from_here[len(from_here) - 1].replace(" to ", " and ").split(" and ")
+        if len(from_here) == 2 and len(sides) == 2:
+            wish.first = " " + sides[0] + " "
+            wish.second = " " + sides[1] + " "
+
+# Gets a sentence and words between bars, tells if it holds one of them.
+# Needed to recognize several ways to say the same thing.
+manual fn holds(low: &str, words: &str) -> bool:
+    for word in words.split("|"):
+        if word in low:
+            return True
+    return False

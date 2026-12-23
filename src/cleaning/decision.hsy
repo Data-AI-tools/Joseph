@@ -1,0 +1,9 @@
+# What the person decided about all the values of a column that have the same problem. `how` is
+# `keep`, `empty`, `replace` (by `value`), `once` for repeated rows, `swap` for two dates, or the way to read
+# what can be read two ways: `day`, `month`, `thousands` or `decimals`.
+manual struct Decision:
+    table: str
+    column: str
+    problem: str
+    how: str
+    value: str = ""

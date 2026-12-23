@@ -1,12 +1,18 @@
 from answering.ask import Ask
+from answering.adding_answers import answer_take_out
 from answering.browsing import answer_browse
+from answering.cleaning_answers import answer_check
+from answering.deciding_answers import answer_decide
 from answering.draft_editing import edited
 from answering.drafting_answers import ask_for_signs
+from answering.export_answers import answer_export
+from answering.idea_answers import add_ideas, give_ideas
 from answering.measure_answers import answer_measures
 from answering.option_answers import answer_night, answer_options
 from answering.reply import Reply
 from answering.writing import reply_with
 from common.problem import Problem
+from thinking.numbering import digits_of
 
 # Gets a request about the options or a chain being made, gives the answer.
 # Needed for the buttons that do not take a model.
@@ -24,3 +30,22 @@ manual fn reply_without_mind(ask: &Ask) -> Reply raises Problem:
     if ask.action == "measures":
         return check answer_measures(ask)
     return reply_with("Nothing was changed.")
+
+# Gets a request made with a button about cleaning, adding or exporting, gives the answer.
+# Needed so that these buttons work while the model is busy.
+manual fn reply_on_work(ask: &Ask) -> Reply raises Problem:
+    if ask.action == "check":
+        return check answer_check(ask)
+    if ask.action == "decide":
+        return check answer_decide(ask)
+    if ask.action == "ideas":
+        return check give_ideas(ask, "Here are a few ideas. Give me the numbers of the ones you like.")
+    if ask.action == "take_out":
+        return check answer_take_out(ask)
+    if ask.action == "export":
+        return check answer_export(ask)
+    const lines: vector[str] = ask.value.split("\n")
+    const number: Optional[size] = digits_of(&lines[len(lines) - 1])
+    mut about: Ask = ask.copy()
+    about.value = "\n".join(&lines[:len(lines) - 1])
+    return check add_ideas(&about, &[number if number is not None else 0])

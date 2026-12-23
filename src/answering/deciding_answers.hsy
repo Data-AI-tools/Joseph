@@ -1,0 +1,55 @@
+from answering.ask import Ask
+from answering.cleaning_answers import ask_next
+from answering.reply import Reply
+from answering.writing import choice, reply_with
+from cleaning.cleaning import clean
+from cleaning.deciding import decide
+from cleaning.decision import Decision
+from cleaning.found import Found
+from cleaning.reading_decision import decision_in
+from common.problem import Problem
+from storing.dataset_reading import open_dataset
+from storing.dataset_writing import save_changes
+from tables.dataset import Dataset
+from thinking.ending import is_refusal
+
+# Gets a decision made with a button, keeps it, then goes on.
+# Needed for the suggestions and to go back on something.
+manual fn answer_decide(ask: &Ask) -> Reply raises Problem:
+    const parts: vector[str] = ask.value.split("\n")
+    if len(parts) != 4:
+        raise Problem(message="I did not get which values this is about.")
+    return check kept(ask, Decision(table=parts[0].copy(), column=parts[1].copy(), problem=parts[2].copy(), how="" if parts[3] == "ask" else parts[3].copy()))
+
+# Gets a decision, keeps it, and asks about the next thing.
+# Needed whether it was clicked or typed.
+priv manual fn kept(ask: &Ask, owned decision: Decision) -> Reply raises Problem:
+    mut data: Dataset = check open_dataset(&ask.dataset)
+    decide(&mut data.decisions, decision)
+    check save_changes(&data)
+    const found: vector[Found] = clean(&data).found.copy()
+    mut reply: Reply = reply_with("Done.")
+    ask_next(ask, &found, &mut reply)
+    if len(reply.choices) == 0:
+        reply.title = "Done, your data is clean."
+        reply.note = "Now tell me what to add, such as an average or a total, or ask me for ideas."
+        reply.choices.push(choice("ideas", "Give me ideas", "What could we add?", ask, "", ""))
+        reply.choices.push(choice("export", "Export", "Export my data.", ask, "", "csv"))
+    return reply
+
+# Gets words typed after a suggestion, follows them if they answer it, and gives nothing otherwise.
+# Needed because the person may have something else in mind.
+manual fn answer_doubt(ask: &Ask, last: &str) -> Optional[Reply] raises Problem:
+    const found: vector[Found] = clean(&check open_dataset(&ask.dataset)).found.copy()
+    for one in &found:
+        if not one.corrected and one.decided == "":
+            const decision: Optional[Decision] = decision_in(&one, last)
+            if decision is not None:
+                return check kept(ask, decision)
+            if is_refusal(last):
+                mut reply: Reply = reply_with("What would you rather do?")
+                reply.note = "I can keep what is written, leave it empty, or write the value you give me."
+                reply.following = ask.copy()
+                return reply
+            return None
+    return None

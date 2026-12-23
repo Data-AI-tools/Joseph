@@ -1,0 +1,4 @@
+# A cell once looked at: the value to use, and what was wrong with the one written, if anything.
+manual struct Checked:
+    value: str
+    problem: str = ""

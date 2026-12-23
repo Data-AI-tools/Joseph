@@ -5,10 +5,10 @@ from chaining.checking import check_chain
 from chaining.library import chain_at
 from answering.bench import Bench
 from common.problem import Problem
+from enriching.ready import open_ready
 from measuring.profiles import Profiles, profiles_of
 from scoring.scored import ScoredChain
 from scoring.scoring import score_chain
-from storing.dataset_reading import open_dataset
 from storing.library_file import load_cases, load_chains
 from tables.dataset import Dataset
 from tables.finding import place_in
@@ -19,7 +19,7 @@ manual fn open_bench(chain: &str, dataset: &str) -> Bench raises Problem:
     const chains: vector[Chain] = check load_chains()
     const at: size = check chain_at(&chains, chain)
     check check_chain(&chains, chain)
-    const data: Dataset = check open_dataset(dataset)
+    const data: Dataset = check open_ready(dataset)
     const profiles: Profiles = check profiles_of(&data, check place_in(&chains[at].profiles))
     const scored: ScoredChain = check score_chain(&data, &chains, chain, &profiles)
     const cases: vector[Case] = check load_cases()

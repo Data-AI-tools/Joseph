@@ -1,0 +1,31 @@
+from testing import equal, expect
+from exporting.exporting import csv_files
+from exporting.sql_text import sql_text
+from importing.sql_file import read_sql
+from tables.dataset import Dataset, Link
+from tables.table import Table
+
+# Checks that an exported file reads back the same, links included.
+# Needed because somebody else goes on from it, with another tool.
+@test
+managed fn exported_sql():
+    sales = Table(name="sales", columns=["client", "amount", "post code"], rows=[["1", "-3.5", "0750"], ["2", "", "it's; --"], ["", "2", ""]])
+    clients = Table(name="clients", columns=["id", "name"], rows=[["1", "Zoé"], ["2", "Bo"]])
+    data = Dataset(name="shop", tables=[sales, clients], links=[Link(from_table="sales", from_column="client", to_table="clients", to_column="id")])
+    text = sql_text(data)
+    expect("NUMERIC UNIQUE" in text and "NULL" in text and "'0750'" in text)
+    back = read_sql(text)
+    equal(back.tables[0].rows, clients.rows)
+    equal(back.tables[1].rows, sales.rows)
+    equal(back.tables[1].columns, sales.columns)
+    equal(len(back.links), 1)
+    equal(csv_files(data)[1].text.replace("\r", ""), "id,name\n1,Zoé\n2,Bo\n")
+
+# Checks that a link the database would refuse is left out.
+# Needed because the whole file would be refused with it.
+@test
+managed fn refused_links():
+    a = Table(name="a", columns=["b"], rows=[["9"]])
+    b = Table(name="b", columns=["id"], rows=[["1"]])
+    text = sql_text(Dataset(name="x", tables=[a, b], links=[Link(from_table="a", from_column="b", to_table="b", to_column="id")]))
+    expect("REFERENCES" not in text)

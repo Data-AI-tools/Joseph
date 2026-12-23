@@ -1,0 +1,27 @@
+from common.problem import Problem
+from enriching.addition import Addition
+from enriching.columns import add_column, cell_of
+from enriching.grouping_table import need_table
+from measuring.measured import Measured
+from measuring.measuring import measure_sign
+from measuring.profiles import Profiles, profiles_of
+from tables.dataset import Dataset
+from tables.finding import column_at, table_at
+from tables.place import Place
+
+# Gets a dataset and something to measure, adds its number for each row of the table that receives it.
+# Needed for averages, totals and the like.
+manual fn add_measured(data: &mut Dataset, addition: &Addition) raises Problem:
+    if addition.sign is None:
+        raise Problem(message=f"“{addition.name}” does not say what to measure.")
+    check need_table(data, &addition.table, &addition.sign)
+    const t: size = check table_at(data, &addition.table)
+    const c: size = check column_at(&data.tables[t], &addition.key)
+    const profiles: Profiles = check profiles_of(data, Place(table=addition.table.copy(), column=addition.key.copy()))
+    const measured: Measured = check measure_sign(data, &addition.sign, &profiles)
+    mut values: vector[str] = []
+    for row in &data.tables[t].rows:
+        const at: Optional[size] = profiles.positions.get(&row[c])
+        const value: Optional[f64] = measured.values[at] if at is not None else None
+        values.push(cell_of(value) if value is not None else "")
+    check add_column(&mut data.tables[t], &addition.name, &values)

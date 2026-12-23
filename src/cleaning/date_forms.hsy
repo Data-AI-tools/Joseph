@@ -1,0 +1,33 @@
+import time
+from time import Date, TimeError
+
+# Gets a cell, tells if it starts with its year, as databases write dates.
+# Needed because such a date is never in doubt.
+manual fn is_year_first(cell: &str) -> bool:
+    return read_as(cell, "") is not None
+
+# Gets a cell and whether the day comes first, gives the moment written in it.
+# Needed because the same date is written 23/12/2026 here and 12/23/2026 there.
+manual fn short_date(cell: &str, day_first: bool) -> Optional[f64]:
+    const text: str = cell.strip()
+    for mark in ["/", ".", "-"]:
+        const parts: vector[str] = text.split(&mark)
+        if len(parts) >= 3:
+            const year: str = "yy" if byte_len(parts[2].split(" ")[0]) == 2 else "yyyy"
+            return read_as(&text, &(f"d{mark}m{mark}{year}" if day_first else f"m{mark}d{mark}{year}"))
+    return None
+
+# Gets a cell and a format, gives the moment written in it.
+# Needed by both ways of reading.
+priv manual fn read_as(cell: &str, format: &str) -> Optional[f64]:
+    try:
+        return check time.parse(cell, format=format)
+    except TimeError as _:
+        return None
+
+# Gets a moment and whether its time matters, gives it with its year first.
+# Needed because this form is read the same way everywhere.
+manual fn date_text(moment: f64, timed: bool) -> str:
+    const date: Date = time.date(moment)
+    const day: str = f"{date.year:04}-{date.month:02}-{date.day:02}"
+    return f"{day} {date.hour:02}:{date.minute:02}:{date.second:02}" if timed else day

@@ -1,10 +1,10 @@
 # Joseph
 
-Describe what your experience has taught you, check it on your cases, apply it to all the others.
+Clean your data, add what is missing, take it anywhere.
 
-Joseph imports your data, combines weighted indicators, ranks the profiles, explains every score and adjusts the weights to the cases you know. Everything happens on your machine. It is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
+Joseph imports your files, cleans a copy of them, adds averages, totals, durations and more when you ask in plain words, and exports ordinary files that any tool opens. Everything happens on your machine. It is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
 
-Joseph started on 23 December 2026 as a copy of Maria, and will become the tool that prepares the data. Both can be open at the same time: Joseph has its own address, and its own folder for what it saves.
+Joseph started on 23 December 2026 as a copy of Maria, and is becoming the tool that prepares the data; the chains of indicators below come from Maria and will leave. The two are separate tools: neither needs the other. Both can be open at the same time: Joseph has its own address, and its own folder for what it saves.
 
 **Status:** the engine, the local web page and the local model work. The tests run on Linux; Maria, with the same code, runs on a Mac with 8 GB of memory and Qwen3 4B.
 
@@ -24,11 +24,25 @@ Joseph stops by itself a few seconds after you close its last tab, and frees the
 
 Joseph reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
+## Work on your data
+
+**Cleaning.** When you import files, Joseph corrects what is only badly written: dates in several forms, commas and spaces in numbers, extra spaces, a name spelled with other capitals, “N/A” in place of nothing. He tells what he corrected, and “Check the values” puts any of it back.
+
+He never guesses the rest: a word among numbers, a date that can be read two ways, another unit, an end before its start, a value far from all the others, rows that come twice. He makes one suggestion for each group of values, with its drawback. Say yes, or what you have in mind: “keep them”, “swap them”, “replace it with 12”, “the month comes first”.
+
+**Adding.** Say what you need: “the average grade per student”, “hours times rate per client”, “how many cases per month”, “days between opened and closed”. Or ask for ideas and answer with numbers. Joseph adds it at once, shows the first values, and “Take it out” removes it. What is about people or things already listed becomes a column of their table; the rest, such as months, gets a table of its own.
+
+These requests need no model. The files you import are kept as they were in `~/.joseph`, next to your decisions and additions: import a newer version under the same name, and Joseph applies them again.
+
+**Exporting.** One CSV file per table, or, if you say “SQL”, a single file that keeps the links between the tables. Doubtful values nobody decided on are exported as they were.
+
+## Chains of indicators
+
 Import your files, add the two chains in `examples/` (the smaller one, `rushed-review.json`, first), then follow the buttons. Both examples expect the tables `users` and `evaluations`. Options has a night mode, with a black page. The page is only visible from your computer, loads nothing from the internet and refuses requests from other sites.
 
 ## Choose a local model
 
-Without a model, the page answers clicks, “Why” followed by a profile, and “Who stands out?”. With a model, it understands free questions and creates a chain from your sentences.
+Without a model, the page cleans, adds and exports as above, answers clicks, “Why” followed by a profile, and “Who stands out?”. With a model, it understands free questions and creates a chain from your sentences.
 
 1. If you already have a model for Maria, use the same file and go to step 2. Otherwise, download [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). It should fit on a computer with 8 GB of memory.
 2. In the page: Options, “Choose a model”, then open the folder where it is.
@@ -54,7 +68,7 @@ To create a chain, tell Joseph who or what you want to find, then each sign, one
 
 ## Where your data is
 
-The data is copied into `~/.joseph` (or `JOSEPH_HOME`): one folder of CSV files per dataset in `data`, the chains in `chains.json`, your opinions in `cases.json`.
+The data is copied into `~/.joseph` (or `JOSEPH_HOME`): one folder of CSV files per dataset in `data`, with your decisions and additions in its `dataset.json`, the chains in `chains.json`, your opinions in `cases.json`.
 
 ## How the score is calculated
 

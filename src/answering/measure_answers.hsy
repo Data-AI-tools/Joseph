@@ -1,3 +1,4 @@
+from enriching.ready import open_ready
 from json import to_text
 from answering.ask import Ask
 from answering.chain_answers import chain_in
@@ -7,7 +8,6 @@ from chaining.chain import Chain
 from common.problem import Problem
 from measuring.sign import Sign
 from showing.sentences import sign_sentence
-from storing.dataset_reading import open_dataset
 from suggesting.candidates import candidates
 from tables.dataset import Dataset
 from tables.finding import place_in
@@ -27,7 +27,7 @@ manual fn answer_measures(ask: &Ask) -> Reply raises Problem:
 # Gets a draft, gives all the signs the data allow for it.
 # Needed to show what can be chosen, and to add to a draft.
 manual fn signs_for(ask: &Ask, chain: &Chain) -> vector[Sign] raises Problem:
-    const data: Dataset = check open_dataset(&ask.dataset)
+    const data: Dataset = check open_ready(&ask.dataset)
     const place: Place = check place_in(&chain.profiles)
     return candidates(&data, &place)
 

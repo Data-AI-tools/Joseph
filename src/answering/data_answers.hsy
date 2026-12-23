@@ -1,30 +1,47 @@
 from answering.ask import Ask
+from answering.cleaning_answers import ask_next
 from answering.reply import Reply, Row
 from answering.writing import choice, plain_row, reply_with
+from cleaning.cleaning import clean
 from common.problem import Problem
-from importing.files import import_files
+from enriching.enriched import Enriched
+from enriching.enriching import enrich
 from linking.known import is_linked, link_between
 from linking.proposals import propose_links
-from storing.dataset_reading import dataset_names, open_dataset
+from storing.dataset_reading import open_dataset
 from storing.dataset_writing import save_dataset
-from storing.replacing import store_import
 from tables.dataset import Dataset, Link
 from tables.finding import place_in
 from tables.place import Place
 
-# Gets a dataset, tells what it holds and which links wait for an agreement.
+# Gets a dataset, tells what it holds, what was added and which links wait for an agreement.
 # Needed when somebody clicks on a dataset.
 manual fn describe_data(ask: &Ask) -> Reply raises Problem:
     const data: Dataset = check open_dataset(&ask.dataset)
+    const ready: Enriched = enrich(&data)
     mut reply: Reply = reply_with(f"“{data.name}” contains {len(data.tables)} table(s).")
-    for table in &data.tables:
+    for table in &ready.data.tables:
         reply.rows.push(plain_row(f"{table.name}: {len(table.rows)} rows ({", ".join(&table.columns)})"))
     for link in &data.links:
         reply.rows.push(plain_row(f"{link.from_table}.{link.from_column} refers to {link.to_table}.{link.to_column}"))
-    const waiting: vector[Link] = propose_links(&data)
+    const waiting: vector[Link] = propose_links(&clean(&data).data)
     for link in &waiting:
         reply.rows.push(link_row(ask, link))
+    for addition in &data.additions:
+        mut row: Row = plain_row(f"Added: {addition.words}")
+        row.choices.push(choice("take_out", "Take it out", f"Take out {addition.words}.", ask, "", &f"{addition.table}\n{addition.name}"))
+        reply.rows.push(row)
+    reply.note = " ".join(&ready.notes)
+    ask_next(ask, &ready.found, &mut reply)
+    add_buttons(ask, &mut reply)
     return reply
+
+# Gets the answer about a dataset, adds what can be done with it.
+# Needed so that the next step is always one click away.
+priv manual fn add_buttons(ask: &Ask, reply: &mut Reply):
+    reply.choices.push(choice("ideas", "Add something", "What could we add?", ask, "", ""))
+    reply.choices.push(choice("check", "Check the values", "Is there anything wrong in my data?", ask, "", ""))
+    reply.choices.push(choice("export", "Export", "Export my data.", ask, "", "csv"))
 
 # Gets a link nobody confirmed, gives its line with a button to confirm it.
 # Needed because Joseph never links two files on its own.
@@ -46,19 +63,3 @@ manual fn confirm_link(ask: &Ask) -> Reply raises Problem:
         data.links.push(link)
         check save_dataset(&data)
     return check describe_data(ask)
-
-# Gets files and a name, imports them, asking first when the name is taken.
-# Needed for the import button.
-manual fn receive_files(ask: &Ask, replace: bool) -> Reply raises Problem:
-    if (check dataset_names()).contains(&ask.dataset) and not replace:
-        mut warning: Reply = reply_with(f"“{ask.dataset}” already exists.")
-        warning.note = "Replacing it keeps your chains, your opinions and the confirmed links."
-        warning.choices.push(choice("replace", "Replace the data", f"Replace “{ask.dataset}”", ask, "", ""))
-        return warning
-    if ask.files is None:
-        raise Problem(message="No file was received.")
-    mut data: Dataset = check import_files(ask.files.copy(), ask.dataset.copy())
-    const notes: vector[str] = check store_import(&mut data)
-    mut reply: Reply = check describe_data(ask)
-    reply.note = " ".join(&notes)
-    return reply

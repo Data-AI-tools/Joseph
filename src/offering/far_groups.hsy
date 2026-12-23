@@ -1,0 +1,52 @@
+from cleaning.nature import Nature
+from enriching.addition import Addition, Way
+from offering.basis import Group
+from offering.matching import either, points
+from offering.shapes_of import CATEGORIES, Shape
+from offering.wish import Wish
+from showing.nouns import human, role_of
+from tables.dataset import Dataset, Link
+from tables.table import Table
+
+# Gets a dataset, one of its tables, what every column can be used for and a wish, adds the ways to group its rows by what the rows they refer to hold.
+# Needed for the average grade of a class, when only the students name their class.
+manual fn add_far_groups(data: &Dataset, table: &Table, all_shapes: &vector[vector[Shape]], wish: &Wish, found: &mut vector[Group]):
+    if wish.whom == "":
+        return
+    for link in &data.links:
+        for u in range(len(data.tables)):
+            const other: Table = Table(name=data.tables[u].name.copy(), columns=data.tables[u].columns.copy(), rows=[])
+            if link.from_table == table.name and link.to_table == other.name and other.name != table.name and not is_made(data, table, &link.from_column):
+                const shapes: vector[Shape] = all_shapes[u].copy()
+                for c in range(len(shapes)):
+                    const few: bool = shapes[c].values > 1 and shapes[c].values <= CATEGORIES and shapes[c].values * 2 <= len(data.tables[u].rows) and shapes[c].nature != Nature.Dates
+                    if shapes[c].is_linked or (few and not shapes[c].is_key):
+                        add_far(data, table, &link, &other.columns[c], wish, found)
+
+# Gets a link and a column of the table it leads to, adds the group this column makes, if it goes with the wish.
+# Needed because its value has to be fetched on each row first.
+priv manual fn add_far(data: &Dataset, table: &Table, link: &Link, column: &str, wish: &Wish, found: &mut vector[Group]):
+    const free: bool = column not in table.columns or is_made(data, table, column)
+    const name: str = column.copy() if free else f"{link.to_table}_{column}"
+    mut group: Group = Group(table=table.name.copy(), link=name.copy(), target=f"{table.name}_by_{name}", key=name.copy(), who=human(column), points=points(column, &wish.whom))
+    for next in &data.links:
+        if next.from_table == link.to_table and next.from_column == column:
+            group.target = next.to_table.copy()
+            group.key = next.to_column.copy()
+            group.who = role_of(column, f"{next.to_table}.{next.to_column}")
+            group.linked = True
+            group.points = either(group.points, points(&next.to_table, &wish.whom))
+    if group.points == 0 or group.target == table.name:
+        return
+    group.points = either(1, group.points - 1)
+    const words: str = f"the {human(column)} of each row of {human(&table.name)}, from {human(&link.to_table)}"
+    group.made = Addition(way=Way.Fetched, table=table.name.copy(), name=name, words=words, column=link.from_column.copy(), other=link.to_table.copy(), how=column.copy(), key=link.to_column.copy())
+    found.push(group)
+
+# Gets a dataset, a table and a column, tells if this column was fetched before.
+# Needed to use it again rather than fetch it twice.
+priv manual fn is_made(data: &Dataset, table: &Table, column: &str) -> bool:
+    for addition in &data.additions:
+        if addition.way == Way.Fetched and addition.table == table.name and addition.name == column:
+            return True
+    return False

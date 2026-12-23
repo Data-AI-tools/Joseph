@@ -1,0 +1,40 @@
+from cleaning.deciding import decision_on
+from cleaning.decision import Decision
+from cleaning.found import Found
+from cleaning.problems import BACKWARDS
+from showing.moments import ends, starts
+from showing.nouns import human
+from tables.table import Table
+from values.dates import moment_in
+
+# Gets a table, finds the rows that end before they start, and does with them what was decided.
+# Needed because such a duration cannot be true.
+manual fn settle_dates(table: &mut Table, decisions: &vector[Decision], found: &mut vector[Found]):
+    for end in range(1, len(table.columns)):
+        const start: size = end - 1
+        if not starts(&human(&table.columns[start])) or not ends(&human(&table.columns[end])):
+            continue
+        const wrong: vector[size] = backwards(table, start, end)
+        if len(wrong) == 0:
+            continue
+        const decision: Optional[Decision] = decision_on(decisions, &table.name, &table.columns[end], &BACKWARDS)
+        const how: str = decision.how.copy() if decision is not None else ""
+        const example: str = f"from {table.rows[wrong[0]][start]} to {table.rows[wrong[0]][end]}"
+        found.push(Found(table=table.name.copy(), column=table.columns[end].copy(), problem=BACKWARDS.copy(), count=len(wrong), example=example, corrected=False, decided=how.copy()))
+        for r in &wrong:
+            if how == "swap":
+                table.rows[r].swap(start, end)
+            elif how == "empty":
+                table.rows[r][start] = ""
+                table.rows[r][end] = ""
+
+# Gets a table and two columns of dates, gives the rows where the second comes before the first.
+# Needed to find what cannot be true.
+priv manual fn backwards(table: &Table, start: size, end: size) -> vector[size]:
+    mut wrong: vector[size] = []
+    for r in range(len(table.rows)):
+        const first: Optional[f64] = moment_in(&table.rows[r][start])
+        const last: Optional[f64] = moment_in(&table.rows[r][end])
+        if first is not None and last is not None and last < first:
+            wrong.push(r)
+    return wrong

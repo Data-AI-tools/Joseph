@@ -1,0 +1,57 @@
+from cleaning.checked import Checked
+from cleaning.problems import NO_VALUE, SPACES, SPELLING, is_blank_mark
+
+# The longest text seen as a name or a category rather than a remark, in characters.
+comptime SHORT: size = 60
+
+# Gets the cells of a column of texts, gives each one written the usual way.
+# Needed because “Paris” and “paris ” are one place, not two.
+manual fn check_texts(cells: &vector[str]) -> vector[Checked]:
+    const usual: dict[str, str] = usual_spellings(cells)
+    mut out: vector[Checked] = []
+    for cell in cells:
+        const tidy: str = tidied(cell)
+        const known: Optional[str] = usual.get(&tidy.lower())
+        if cell != "" and is_blank_mark(cell):
+            out.push(Checked(value="", problem=NO_VALUE.copy()))
+        elif known is not None and known != tidy:
+            out.push(Checked(value=known, problem=SPELLING.copy()))
+        else:
+            const same: bool = tidy == cell
+            out.push(Checked(value=tidy, problem="" if same else SPACES.copy()))
+    return out
+
+# Gets a text, gives it with single spaces; a long remark is left as it is.
+# Needed to compare names.
+priv manual fn tidied(cell: &str) -> str:
+    return cell.copy() if len(cell) > SHORT or "\n" in cell else " ".join(&cell.replace("\u{00A0}", " ").split())
+
+# Gets the cells of a column, gives the most frequent spelling of each value.
+# Needed to know which one to keep; when almost every value differs, capitals may matter and nothing is given.
+priv manual fn usual_spellings(cells: &vector[str]) -> dict[str, str]:
+    mut counts: dict[str, size] = dict[str, size]()
+    mut filled: size = 0
+    for cell in cells:
+        const tidy: str = tidied(cell)
+        if is_word(&tidy):
+            filled += 1
+            counts[tidy.copy()] = 1 + (counts[tidy] if tidy in counts else 0)
+    mut usual: dict[str, str] = dict[str, str]()
+    if len(counts) * 2 > filled:
+        return usual
+    for name, count in counts.items():
+        const low: str = name.lower()
+        const best: size = counts[usual[low]] if low in usual else 0
+        if count > best:
+            usual[low.copy()] = name.copy()
+    return usual
+
+# Gets a text, tells if it is a short one without digits.
+# Needed because the capitals of a code such as `aB3` mean something.
+priv manual fn is_word(text: &str) -> bool:
+    if text == "" or len(text) > SHORT:
+        return False
+    for b in text.bytes():
+        if b >= 48 and b <= 57:
+            return False
+    return True

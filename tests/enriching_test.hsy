@@ -1,0 +1,57 @@
+from testing import equal
+from enriching.addition import Addition, Way
+from enriching.enriching import enrich
+from enriching.removing import take_out
+from measuring.sign import Measure, Sign
+from tables.dataset import Dataset, Link
+from tables.table import Table
+
+# Gives students and their grades, one of them badly written and one entered twice.
+# Needed by several checks.
+managed fn school() -> Dataset:
+    students = Table(name="students", columns=["name", "class"], rows=[["ana", "A"], ["bob", "A"], ["eve", "B"]])
+    grades = Table(name="grades", columns=["student", "grade", "day"], rows=[["ana", "10", "2026-03-02"], ["ana", "12,5", "2026-03-08"], ["bob", "8", "2026-04-01"], ["bob", "8", "2026-04-01"], ["bob", "14", "2026-04-02"]])
+    return Dataset(name="school", tables=[students, grades], links=[Link(from_table="grades", from_column="student", to_table="students", to_column="name")])
+
+# Gives the average grade of each student.
+# Needed by several checks.
+managed fn average() -> Addition:
+    return Addition(way=Way.Measured, table="students", name="average_grade", words="the average grade", key="name", sign=Sign(table="grades", link="student", measure=Measure.Mean, column="grade", minimum=1))
+
+# Checks that averages use the cleaned values, one row for each student.
+# Needed because a comma must not take a grade out of an average.
+@test
+managed fn averages():
+    data = school()
+    data.additions = [average()]
+    out = enrich(data)
+    equal(out.data.tables[0].rows, [["ana", "A", "11.25"], ["bob", "A", "10"], ["eve", "B", ""]])
+    equal(data.tables[1].rows[1][1], "12,5")
+
+# Checks that a new table lists the months, and that taking a column out takes what rests on it.
+# Needed to say something of what no table lists.
+@test
+managed fn months():
+    data = school()
+    period = Addition(way=Way.Period, table="grades", name="day_month", words="the month", column="day", how="month")
+    counted = Addition(way=Way.Measured, table="grades_by_day_month", name="number_of_grades", words="how many", key="day_month", sign=Sign(table="grades", link="day_month", measure=Measure.Count, minimum=1))
+    data.additions = [period, counted]
+    out = enrich(data)
+    equal(out.data.tables[2].rows, [["2026-03", "2"], ["2026-04", "3"]])
+    equal(len(out.notes), 0)
+    data.additions[0].how = "week"
+    equal(enrich(data).data.tables[2].rows, [["2026-03-02", "2"], ["2026-03-30", "3"]])
+    take_out(data.additions, 0)
+    equal(len(data.additions), 0)
+
+# Checks that an addition that no longer makes sense is told and leaves the rest.
+# Needed because the data can be imported again with other columns.
+@test
+managed fn lost_columns():
+    data = school()
+    lost = average()
+    lost.sign = Sign(table="grades", link="student", measure=Measure.Mean, column="mark")
+    data.additions = [lost, Addition(way=Way.Worked, table="grades", name="double", words="the double", column="grade", other="grade", how="plus")]
+    out = enrich(data)
+    equal(len(out.notes), 1)
+    equal(out.data.tables[1].rows[0], ["ana", "10", "2026-03-02", "20"])

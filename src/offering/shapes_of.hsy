@@ -1,0 +1,37 @@
+from cleaning.column_check import cells_of
+from cleaning.nature import Nature, nature_of
+from linking.column_facts import ColumnFacts, facts_of
+from tables.dataset import Dataset
+from tables.table import Table
+
+# The most different values a column can hold to group rows.
+comptime CATEGORIES: size = 60
+
+# What a column can be used for.
+manual struct Shape:
+    nature: Nature
+    values: size
+    is_key: bool
+    is_linked: bool
+
+# Gets a dataset and one of its tables, gives what each column can be used for.
+# Needed so that nobody is offered the average of telephone numbers or identifiers.
+manual fn shapes_of(data: &Dataset, table: &Table) -> vector[Shape]:
+    mut shapes: vector[Shape] = []
+    for c in range(len(table.columns)):
+        const facts: ColumnFacts = facts_of(table, c)
+        mut linked: bool = False
+        for link in &data.links:
+            linked = linked or (link.from_table == table.name and link.from_column == table.columns[c])
+        const named: bool = table.columns[c].lower() == "id" or table.columns[c].lower().ends_with("_id") or table.columns[c].ends_with("Id")
+        const target: bool = is_target(data, table, c)
+        shapes.push(Shape(nature=nature_of(&cells_of(table, c)), values=len(facts.values), is_key=named or target, is_linked=linked))
+    return shapes
+
+# Gets a table and the position of a column, tells if other tables refer to it.
+# Needed because such a column names the rows, even when it holds numbers.
+priv manual fn is_target(data: &Dataset, table: &Table, column: size) -> bool:
+    for link in &data.links:
+        if link.to_table == table.name and link.to_column == table.columns[column]:
+            return True
+    return False

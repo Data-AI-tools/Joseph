@@ -1,0 +1,67 @@
+from cleaning.decision import Decision
+from cleaning.found import Found
+from cleaning.problems import BACKWARDS, NOT_DATE, REPEATED, TWO_WAYS
+from cleaning.suggestion import suggestion_for
+from thinking.ending import is_agreement
+from values.dates import moment_in
+from values.numbers import number_in
+
+# Gets what was asked about and the answer, gives the decision, or nothing if the answer is about something else.
+# Needed because people answer in their own words.
+manual fn decision_in(found: &Found, text: &str) -> Optional[Decision]:
+    mut decision: Decision = Decision(table=found.table.copy(), column=found.column.copy(), problem=found.problem.copy(), how="")
+    const low: str = f" {text.lower().replace("’", "'").replace(".", " ").replace(",", " ").replace("!", " ")} "
+    if is_agreement(text):
+        decision.how = suggestion_for(found).how.copy()
+        return decision
+    decision.how = own_way(&low, &found.problem)
+    if decision.how == "" and is_said(&low, "empty|blank|clear them|clear it"):
+        decision.how = "empty"
+    if decision.how == "" and is_said(&low, "keep|as they are|as it is|as is|leave them|leave it|don't change|do nothing|it is true|it's true|they are right|it is right"):
+        decision.how = "keep"
+    if decision.how == "" and is_said(&low, "remove|delete|drop them|drop it|get rid"):
+        decision.how = "empty"
+    const value: Optional[str] = value_in(text, &found.problem)
+    if value is not None and (decision.how == "" or is_said(&low, "replace")):
+        decision.how = "replace"
+        decision.value = value
+    return decision if decision.how != "" else None
+
+# Gets an answer and a problem, gives the decision that only this problem allows, empty if there is none.
+# Needed for dates to swap, rows to keep once and marks to read.
+priv manual fn own_way(low: &str, problem: &str) -> str:
+    if problem == REPEATED:
+        if is_said(low, "once|one of|remove|delete|drop|duplicates") and not is_said(low, "don't|not"):
+            return "once"
+        return "keep" if is_said(low, "keep|twice|both|all|leave|don't|not") else ""
+    if problem == BACKWARDS:
+        return "swap" if is_said(low, "swap|switch|invert|reverse|exchange|other way") else ""
+    if problem == TWO_WAYS:
+        for word, how in {"month": "month", "american": "month", "day": "day", "thousand": "thousands", "decimal": "decimals"}.items():
+            if word in low:
+                return how.copy()
+    return ""
+
+# Gets an answer and a problem, gives the value to write instead, if the answer holds one that suits.
+# Needed when the person knows the right value.
+priv manual fn value_in(text: &str, problem: &str) -> Optional[str]:
+    if problem == REPEATED or problem == BACKWARDS or problem == TWO_WAYS:
+        return None
+    const words: vector[str] = text.replace("=", " ").split()
+    if len(words) == 0 or (len(words) > 1 and not is_said(&f" {text.lower()} ", "replace|put|write|should be|must be|it is|it's|is|=|use|make")):
+        return None
+    mut last: str = words[len(words) - 1].copy()
+    while last.ends_with(".") or last.ends_with("!"):
+        last = last[:len(last) - 1]
+    const plain: str = last.replace(",", ".")
+    if problem == NOT_DATE:
+        return last if moment_in(&last) is not None else None
+    return plain if number_in(&plain) is not None else None
+
+# Gets an answer between spaces and words between bars, tells if it holds one of them.
+# Needed to recognize several ways to say the same thing.
+priv manual fn is_said(low: &str, words: &str) -> bool:
+    for word in words.split("|"):
+        if f" {word} " in low:
+            return True
+    return False

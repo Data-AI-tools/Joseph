@@ -1,0 +1,24 @@
+from enriching.addition import Addition
+
+# Numbers that could be summed up: the column that holds them, the calculation that makes it if it has to be
+# added first, how to say it, and how well it goes with what was asked.
+manual struct Basis:
+    table: str
+    column: str
+    words: str
+    points: i64
+    made: Optional[Addition] = None
+    lasting: bool = False
+
+# Rows that go together: the table and the column that say so, the table that has a row for each group and its key,
+# how to call one group, the period to add first if any, and how well it goes with what was asked.
+manual struct Group:
+    table: str
+    link: str
+    target: str
+    key: str
+    who: str
+    points: i64
+    made: Optional[Addition] = None
+    linked: bool = False
+    role: str = ""

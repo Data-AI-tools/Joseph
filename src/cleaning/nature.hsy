@@ -1,0 +1,42 @@
+from cleaning.date_column import looks_dated
+from cleaning.problems import says_nothing
+from cleaning.unit_forms import Written, apart
+
+# What the cells of a column are meant to be.
+managed enum Nature:
+    Numbers
+    Dates
+    Texts
+
+# Gets the cells of a column, gives what they are meant to be, even if a few are not.
+# Needed because one wrong cell must not make a column of numbers a column of texts.
+manual fn nature_of(cells: &vector[str]) -> Nature:
+    mut filled: size = 0
+    mut numbers: size = 0
+    mut dates: size = 0
+    for cell in cells:
+        if cell == "" or says_nothing(cell):
+            continue
+        filled += 1
+        if looks_dated(cell):
+            dates += 1
+        elif is_quantity(cell):
+            numbers += 1
+    if dates > 0 and dates * 5 >= filled * 4:
+        return Nature.Dates
+    if numbers > 0 and numbers * 5 >= filled * 4:
+        return Nature.Numbers
+    return Nature.Texts
+
+# Gets a cell, tells if it holds a number, with or without a unit.
+# Needed to recognize the columns to calculate with.
+priv manual fn is_quantity(cell: &str) -> bool:
+    const written: Optional[Written] = apart(cell)
+    if written is None:
+        return False
+    for b in written.number.bytes():
+        const digit: bool = b >= 48 and b <= 57
+        const mark: bool = b == 32 or b == 39 or b == 43 or b == 44 or b == 45 or b == 46 or b == 101 or b == 69 or b >= 128
+        if not digit and not mark:
+            return False
+    return not ("-" in written.number[1:]) or "e-" in written.number.lower()

@@ -1,0 +1,36 @@
+from cleaning.deciding import decision_on
+from cleaning.decision import Decision
+from cleaning.found import Found
+from cleaning.problems import REPEATED
+from tables.table import Table
+
+# Gets a table, notes the rows that come twice, and leaves only one of each if that was decided.
+# Needed because a row entered twice counts twice in every average.
+manual fn settle_repeats(table: &mut Table, decisions: &vector[Decision], found: &mut vector[Found]):
+    const repeated: vector[bool] = repeated_rows(table)
+    const count: size = repeated.count(&True)
+    if count == 0:
+        return
+    const decision: Optional[Decision] = decision_on(decisions, &table.name, "", &REPEATED)
+    const how: str = decision.how.copy() if decision is not None else ""
+    const first: Optional[size] = repeated.find(&True)
+    const row: str = ", ".join(&table.rows[first]) if first is not None else ""
+    found.push(Found(table=table.name.copy(), column="", problem=REPEATED.copy(), count=count, example=row[:60] + "…" if len(row) > 60 else row, corrected=False, decided=how.copy()))
+    if how == "once":
+        mut kept: vector[vector[str]] = []
+        for r in range(len(repeated)):
+            if not repeated[r]:
+                kept.push(table.rows[r].copy())
+        table.rows = kept
+
+# Gets a table, tells for each row if the same row was already there before it.
+# Needed to find what may have been entered twice.
+manual fn repeated_rows(table: &Table) -> vector[bool]:
+    mut seen: set[str] = set[str]()
+    mut repeated: vector[bool] = []
+    for row in &table.rows:
+        const whole: str = "\u{001F}".join(row)
+        repeated.push(whole in seen)
+        if whole not in seen:
+            seen.add(whole)
+    return repeated

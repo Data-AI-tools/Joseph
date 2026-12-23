@@ -1,0 +1,44 @@
+# What somebody asks for with a few plain words.
+managed enum Order:
+    Check
+    Export
+    TakeOut
+    Nothing
+
+# Gets what somebody typed, gives the plain order it is, if it is one.
+# Needed to answer at once, without the model.
+manual fn order_in(text: &str) -> Order:
+    const low: str = f" {" ".join(&text.lower().replace("’", "'").replace(".", " ").replace("!", " ").replace("?", " ").replace(",", " ").split())} "
+    if len(low) > 90:
+        return Order.Nothing
+    if holds(&low, " export | download | save as |sql file | as sql | sql instead | csv file | as csv ") or low == " sql " or low == " csv ":
+        return Order.Export
+    if starts(&low, " undo | take out | take it out | take that out | take back | remove | delete | forget | cancel | please remove "):
+        return Order.TakeOut
+    if holds(&low, " clean | cleaning | verify | mistakes | errors | wrong in | fix my | fix the | check my data | check the data | check it | check again | check my file | check the file | check this data "):
+        return Order.Check
+    return Order.Nothing
+
+# Gets what somebody typed, tells if it asks to add something to the data.
+# Needed to tell it from a question about a chain.
+manual fn asks_to_add(text: &str) -> bool:
+    const low: str = f" {text.lower().replace("’", "'").replace("?", " ").replace(".", " ").replace(",", " ")} "
+    if " chain" in low or " indicator" in low or " sign" in low or len(low) > 200:
+        return False
+    return holds(&low, " add | calculate | compute | work out | new column | average | mean | median | total | sum of | number of | how many | duration | lowest | highest ")
+
+# Gets words between spaces and words between bars, tells if they hold one of them.
+# Needed to recognize several ways to say the same thing.
+priv manual fn holds(low: &str, words: &str) -> bool:
+    for word in words.split("|"):
+        if word in low:
+            return True
+    return False
+
+# Gets words between spaces and words between bars, tells if they start with one of them.
+# Needed because “remove” only is an order at the start.
+priv manual fn starts(low: &str, words: &str) -> bool:
+    for word in words.split("|"):
+        if low.starts_with(&word):
+            return True
+    return False

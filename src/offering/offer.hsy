@@ -1,0 +1,7 @@
+from enriching.addition import Addition
+
+# Something that can be added: the steps it takes, how to say it, and how well it goes with what was asked.
+manual struct Offer:
+    steps: vector[Addition]
+    words: str
+    points: i64
