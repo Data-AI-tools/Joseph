@@ -2,12 +2,14 @@ from answering.ask import Ask
 from answering.aside_answers import answer_aside
 from answering.building_answer import answer_build
 from answering.drafting_answers import ask_for_goal, ask_for_signs, draft_ask, noted
-from answering.looking import what_to_look_at
+from answering.looking import ideas_title, offer_ideas
+from answering.picking_answers import answer_ideas
 from answering.reply import Reply
 from answering.writing import choice, reply_with
 from common.problem import Problem
 from thinking.ending import is_agreement
 from thinking.mind import Mind
+from thinking.phrases import phrases_of
 from thinking.pointing import pointed
 from thinking.turn import Turn
 from thinking.waking import turn_of
@@ -16,6 +18,9 @@ from thinking.waking import turn_of
 # Needed so that the expert talks freely; the chain only shows once they are done.
 manual fn answer_draft(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises Problem:
     const said: vector[str] = ask.value.split("\n")
+    const helped: Optional[Reply] = check answer_ideas(ask, last, mind)
+    if helped is not None:
+        return helped
     if is_agreement(last):
         return check going_on(ask, &said, "Go ahead, tell me.")
     match check turn_of(mind, last):
@@ -28,21 +33,18 @@ manual fn answer_draft(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises P
         case Turn.Done:
             return check finished(ask, &said, mind)
         case Turn.Goal:
-            return check ask_for_signs(ask, last) if len(said) == 1 else noted(ask, &said, last)
+            return check ask_for_signs(ask, last) if len(said) == 1 else noted(ask, &phrases_of(last))
         case Turn.Sign:
-            return check ask_for_signs(ask, last) if said[0] == "" else noted(ask, &said, last)
+            return check ask_for_signs(ask, last) if said[0] == "" else noted(ask, &phrases_of(last))
 
-# Gets what was said, presents the chain it makes, or what the data can show if no sign was described.
-# Needed once the expert has nothing to add; Maria does not guess what they mean.
+# Gets what was said, presents the chain it makes, or ideas if no sign was described.
+# Needed once the expert has nothing to add; those who do not know where to start are helped.
 priv manual fn finished(ask: &Ask, said: &vector[str], mind: &mut Mind) -> Reply raises Problem:
     if said[0] == "":
         return check ask_for_goal(ask)
     if len(said) > 1:
         return check answer_build(ask, said, mind)
-    mut reply: Reply = check what_to_look_at(ask, "Here is what your data can show. Which one would you start with?")
-    reply.note = "Choose one, or tell me in your own words what you would look at."
-    reply.following = ask.copy()
-    return reply
+    return check offer_ideas(ask, &ideas_title(ask))
 
 # Gets what was said and a title, asks for the next words without adding anything.
 # Needed when the answer brings nothing new.
@@ -50,7 +52,7 @@ priv manual fn going_on(ask: &Ask, said: &vector[str], title: &str) -> Reply rai
     if said[0] == "":
         return check ask_for_goal(ask)
     mut reply: Reply = reply_with(title.copy())
-    reply.note = "What else do you look at? Say no when that is all."
+    reply.note = "Add anything that comes to mind, or ask me for ideas. If that is all, say no and I put the chain together."
     reply.following = draft_ask(ask, said)
     return reply
 
@@ -71,4 +73,4 @@ priv manual fn taken_back(ask: &Ask, said: &vector[str], last: &str) -> Reply ra
     const gone: size = (at if at is not None else len(signs) - 1) + 1
     mut lines: vector[str] = said.copy()
     const name: str = lines.remove(gone)
-    return check going_on(ask, &lines, &f"I forget “{name}”.")
+    return check going_on(ask, &lines, &f"Done, “{name}” is out.")

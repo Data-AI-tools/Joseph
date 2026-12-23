@@ -46,9 +46,9 @@ These figures date from the first version of the instructions. With the current 
 
 When Maria gets a request wrong, rephrase it or use the buttons.
 
-The model calculates nothing and writes nothing. It sorts: what a question asks, what an answer does (describe, ask, correct, stop...), what kind of measure a sign needs (duration, count, grade...), and whether the sign means “high” or “low”. The code finds the names, picks the measure closest to your words and does all the calculations.
+The model calculates nothing and writes nothing. It sorts: what a question asks, what an answer does (describe, ask, correct, stop...), what kind of measure a sign needs (duration, count, grade...), and whether the sign means “high” or “low”. For an idea you picked, it says which way it counts for what you look for. The code finds the names, picks the measure closest to your words and does all the calculations.
 
-To create a chain, tell Maria who or what you want to find, then each sign, one after the other. You can ask a question, take something back or stop at any moment: she answers and the conversation goes on. Say no when you have nothing to add, and she shows the chain; if you described nothing, she shows what your data allows. Each line says in one sentence what is compared; you can change the measure or the direction, remove the line, or go on talking to add another. Nothing is saved until you agree.
+To create a chain, tell Maria who or what you want to find, then each sign, one after the other. You can ask a question, take something back or stop at any moment: she answers and the conversation goes on. Say no when you have nothing to add, and she shows the chain; if nothing comes to mind, ask her: she gives numbered ideas from your data, and you answer with the numbers you like, such as “1 and 3” or “all but 2”. Each line says in one sentence what is compared; you can change the measure or the direction, remove the line, or go on talking to add another. Nothing is saved until you agree.
 
 ## Where your data is
 

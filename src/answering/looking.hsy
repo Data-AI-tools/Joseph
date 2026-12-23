@@ -1,9 +1,8 @@
-from json import to_text
 from answering.ask import Ask
+from answering.chain_answers import chain_in
 from answering.reply import Reply, Row
 from answering.writing import choice, plain_row, reply_with
-from chaining.chain import Chain, ChainLink
-from chaining.weight import Direction, Weight
+from chaining.chain import Chain
 from common.problem import Problem
 from measuring.sign import Sign
 from showing.sentences import measured_words
@@ -11,36 +10,68 @@ from storing.dataset_reading import open_dataset
 from suggesting.candidates import candidates
 from suggesting.subject import main_subject
 from tables.dataset import Dataset
+from tables.finding import place_in
 from tables.place import Place
-from thinking.fitting import best_first
-from thinking.kind import Kind, kind_of
-from thinking.phrases import name_in
+from thinking.ideas import ideas_from
+from thinking.numbering import digits_of
 
-# Gets a conversation and a title, tells what the data can show, with one example of each kind.
-# Needed when the expert does not know what to say; categories come last, as they say the least.
-manual fn what_to_look_at(ask: &Ask, title: &str) -> Reply raises Problem:
-    const data: Dataset = check open_dataset(&ask.dataset)
-    const subject: Place = check main_subject(&data)
-    const place: str = f"{subject.table}.{subject.column}"
-    const wish: str = ask.value.copy() if ask.action == "draft" else ""
-    const signs: vector[Sign] = best_first(&candidates(&data, &subject), &wish, &wish, &place)
-    mut reply: Reply = reply_with(title.copy())
-    mut seen: vector[Kind] = []
-    for categories in [False, True]:
-        for sign in &signs:
-            const kind: Kind = kind_of(sign)
-            if kind not in seen and (kind == Kind.State) == categories:
-                seen.push(kind)
-                reply.rows.push(example_row(ask, sign, &place))
+# How many ideas are given at a time.
+comptime FEW: size = 5
+
+# Gets a conversation, gives a few ideas of what could be looked at, numbered, after those already given.
+# Needed when somebody has no idea, or wants more; giving a number back is enough.
+manual fn offer_ideas(going: &Ask, title: &str) -> Reply raises Problem:
+    const ideas: vector[str] = check idea_words(going)
+    const start: size = shown_in(going)
+    const end: size = min(&(start + FEW), len(ideas))
+    mut next: Ask = going.copy()
+    next.profile = f"{end}"
+    mut reply: Reply = reply_with(title.copy() if start < end else "You have now seen all the ideas I can draw from this data. Give me the numbers of the ones you like.")
+    for i in range(start, end):
+        reply.rows.push(idea_row(&next, &ideas[i], i + 1))
+    reply.note = "You can add your own, or ask me for more ideas." if end < len(ideas) else "You can also add your own."
+    if going.action == "review":
+        reply.note += " If your chain is fine as it is, say yes and I save it."
+    reply.following = next
     return reply
 
-# Gets a conversation and a sign, gives its line, with a button to start with it if nothing was described.
-# Needed so that one click is enough for who has no idea.
-priv manual fn example_row(ask: &Ask, sign: &Sign, place: &str) -> Row:
-    const words: str = measured_words(sign, place)
-    mut row: Row = plain_row(words.copy())
-    if ask.action == "draft" and ask.value != "" and "\n" not in ask.value:
-        const link: ChainLink = ChainLink(name=words.copy(), weight=Weight.Normal, direction=Direction.Up, sign=sign.copy())
-        const chain: Chain = Chain(name=name_in(&ask.value), profiles=place.copy(), links=[link])
-        row.choices.push(choice("edited", "Start with this", f"Look at {words}.", ask, "", &to_text(&chain)))
+# Gets a conversation, gives the title of the ideas to come.
+# Needed so that asking again does not sound like the first time.
+manual fn ideas_title(going: &Ask) -> str:
+    const more: str = "Here are a few ideas of what we could look at." if shown_in(going) == 0 else "Here are a few more ideas."
+    return f"{more} Give me the numbers of the ones you like."
+
+# Gets a conversation, gives the words of every idea its chain does not hold yet, always in the same order.
+# Needed because nothing is kept between two answers, and a number must still name the same idea.
+manual fn idea_words(going: &Ask) -> vector[str] raises Problem:
+    const data: Dataset = check open_dataset(&going.dataset)
+    mut subject: Place = check main_subject(&data)
+    mut wish: str = going.value.split("\n")[0]
+    mut used: vector[Sign] = []
+    if going.action == "review":
+        const chain: Chain = check chain_in(&going.value)
+        subject = check place_in(&chain.profiles)
+        wish = chain.name.copy()
+        for link in &chain.links:
+            if link.sign is not None:
+                used.push(link.sign.copy())
+    const place: str = f"{subject.table}.{subject.column}"
+    const ideas: vector[Sign] = ideas_from(&candidates(&data, &subject), &wish, &place)
+    mut words: vector[str] = []
+    for idea in &ideas:
+        if idea not in used:
+            words.push(measured_words(idea, &place))
+    return words
+
+# Gets a conversation, gives how many ideas were already given in it.
+# Needed to go on from there; it travels with the conversation.
+manual fn shown_in(going: &Ask) -> size:
+    const shown: Optional[size] = digits_of(&going.profile)
+    return shown if shown is not None else 0
+
+# Gets a conversation, an idea and its number, gives its line, with a button that gives the number back.
+# Needed so that a click does as well as a word.
+priv manual fn idea_row(going: &Ask, words: &str, number: size) -> Row:
+    mut row: Row = plain_row(f"{number}. {words[:1].upper()}{words[1:]}")
+    row.choices.push(choice(&going.action, "I like this one", f"{number}", going, &going.profile, &f"{going.value}\n{number}"))
     return row

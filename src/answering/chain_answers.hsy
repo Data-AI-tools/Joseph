@@ -37,7 +37,7 @@ manual fn propose_chain(ask: &Ask) -> Reply raises Problem:
     put_chain(&mut chains, chain)
     check check_all(&chains, &name)
     mut reply: Reply = check present(&chains, &name)
-    reply.note = f"A chain is already called “{name}”: if you agree, it will be replaced." if taken else "Does this chain suit you?"
+    reply.note = f"A chain is already called “{name}”: if you agree, it will be replaced." if taken else "Shall I save it?"
     reply.choices.push(choice("save_chain", "Yes, save it", "This chain suits me.", ask, "", &ask.value))
     reply.choices.push(choice("cancel", "No", "Do not save it.", ask, "", ""))
     return reply

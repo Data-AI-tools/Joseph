@@ -1,19 +1,26 @@
 from json import to_text
 from answering.ask import Ask
+from answering.chain_answers import chain_in
 from answering.draft_editing import edited
+from answering.looking import offer_ideas
+from answering.measure_answers import signs_for
 from answering.reply import Reply
-from chaining.chain import Chain
+from chaining.chain import Chain, ChainLink
 from common.problem import Problem
 from measuring.sign import Sign
+from showing.sentences import measured_words
 from storing.dataset_reading import open_dataset
 from suggesting.candidates import candidates
 from suggesting.subject import main_subject
 from tables.dataset import Dataset
 from tables.place import Place
-from thinking.drafting import draft
+from thinking.drafting import draft, links_for
 from thinking.kind import kind_of, of_kind
 from thinking.mind import Mind
 from thinking.waking import wake
+
+# What is said before ideas when the data does not hold what was described.
+comptime NOT_MEASURED: str = "Your data does not measure that, but here is what we could look at instead. Give me the numbers of the ones you like."
 
 # Gets a wish and the signs described after it, presents the chain they make.
 # Needed so that an indicator is born from a conversation; nothing is saved without an agreement.
@@ -24,21 +31,52 @@ manual fn answer_build(ask: &Ask, said: &vector[str], mind: &mut Mind) -> Reply 
     if not check wake(mind) or mind.model is None:
         raise Problem(message="Choose a local model in the Options first.")
     const chain: Chain = check draft(&mind.model, &said[0], &said[1:], &signs, &subject)
+    if len(chain.links) == 0:
+        return check instead(ask, &said[0])
     mut about: Ask = ask.copy()
+    about.profile = ""
     about.value = to_text(&chain)
     mut reply: Reply = check edited(&about)
     const unsure: vector[str] = unsure_names(&chain, &signs)
     if len(unsure) > 2:
-        reply.note = f"Your data can often measure the same idea in several ways: check that I understood each line. {reply.note}"
+        reply.note = f"When your data had several ways to measure an idea, I took the closest. “Other measure” shows the others. {reply.note}"
     elif len(unsure) > 0:
-        reply.note = f"Your data can measure {" and ".join(&unsure)} in several ways: check that I understood you. {reply.note}"
+        reply.note = f"Your data had several ways to measure {" and ".join(&unsure)}, I took the closest. “Other measure” shows the others. {reply.note}"
     return reply
 
-# Gets a draft and all the signs, gives the names of the links that several signs could measure.
+# Gets a draft and all the signs, gives the names of the links that several signs could measure, but for the ideas picked as they are.
 # Needed to tell the expert where to look first.
 priv manual fn unsure_names(chain: &Chain, signs: &vector[Sign]) -> vector[str]:
     mut names: vector[str] = []
     for link in &chain.links:
-        if link.sign is not None and len(of_kind(signs, kind_of(&link.sign))) > 1:
+        if link.sign is not None and link.name != measured_words(&link.sign, &chain.profiles) and len(of_kind(signs, kind_of(&link.sign))) > 1:
             names.push(f"“{link.name}”")
     return names
+
+# Gets a chain waiting for an agreement and new signs, presents the chain with them.
+# Needed because seeing the chain brings ideas; what it already holds is not added twice.
+manual fn with_links(ask: &Ask, phrases: &vector[str], mind: &mut Mind) -> Reply raises Problem:
+    mut chain: Chain = check chain_in(&ask.value)
+    if not check wake(mind) or mind.model is None:
+        raise Problem(message="Choose a local model in the Options first.")
+    mut names: vector[str] = []
+    for link in &chain.links:
+        names.push(link.name.copy())
+    const more: vector[ChainLink] = check links_for(&mind.model, phrases, &chain.name, &check signs_for(ask, &chain), &chain.profiles)
+    if len(more) == 0:
+        return check offer_ideas(ask, &NOT_MEASURED)
+    for link in more:
+        if link.name not in names:
+            chain.links.push(link)
+    mut about: Ask = ask.copy()
+    about.profile = ""
+    about.value = to_text(&chain)
+    return check edited(&about)
+
+# Gets a conversation and its wish, gives ideas from the data in place of the signs it cannot measure.
+# Needed so that nobody is left to guess what the data holds.
+priv manual fn instead(ask: &Ask, wish: &str) -> Reply raises Problem:
+    mut about: Ask = ask.copy()
+    about.profile = ""
+    about.value = wish.copy()
+    return check offer_ideas(&about, &NOT_MEASURED)

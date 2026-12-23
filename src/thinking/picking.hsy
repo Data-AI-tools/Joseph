@@ -1,0 +1,53 @@
+from thinking.numbering import number_of, take
+
+# The words that say nothing more than “I like these ones”.
+comptime FILLERS: str = " i like the number numbers # idea ideas ones one please take let's lets let us go with want would yes yeah ok okay sure of them and also look at we could can should maybe prefer love choose pick add me for both good great nice are is sound sounds seem seems interesting no a i'd "
+# The words after which numbers are left out.
+comptime AWAY: str = " but not except without besides "
+
+# What somebody took among numbered ideas, and what else they said.
+manual struct Picks:
+    numbers: vector[size]
+    rest: vector[str]
+
+# Gets an answer and how many ideas were shown, gives the ones it picks, or none if it is about something else.
+# Needed to answer “1 and 3” at once; “5 minutes” is not a pick.
+manual fn picks_in(text: &str, shown: size) -> Optional[Picks]:
+    mut picks: Picks = Picks(numbers=[], rest=[])
+    mut found: bool = False
+    mut away: bool = False
+    for part in text.replace(" and ", ",").replace(" & ", ",").replace(";", ",").split(","):
+        const words: vector[str] = words_of(&part)
+        if len(words) > 0 and only_picks(&words):
+            found = True
+            take(&words, shown, &mut picks.numbers, &mut away)
+        elif not only_fillers(&words):
+            picks.rest.push(part.strip())
+    return picks if found and shown > 0 else None
+
+# Gets a part of an answer, gives its words without what surrounds them; “1-3” becomes “1 to 3”.
+# Needed to compare them, however they are typed.
+priv manual fn words_of(part: &str) -> vector[str]:
+    mut plain: str = part.lower().replace("’", "'").replace("-", " to ").replace("#", " ")
+    for mark in [".", "!", "?", ":", "(", ")", "“", "”", "\""]:
+        plain = plain.replace(&mark, " ")
+    return plain.split()
+
+# Gets words, tells if none of them says anything.
+# Needed to leave out “yes” or “please” around the numbers.
+priv manual fn only_fillers(words: &vector[str]) -> bool:
+    for word in words:
+        if f" {word} " not in FILLERS:
+            return False
+    return True
+
+# Gets words, tells if they name ideas and say nothing else.
+# Needed because a number can also be part of a description.
+priv manual fn only_picks(words: &vector[str]) -> bool:
+    mut named: bool = False
+    for word in words:
+        const names: bool = number_of(word) is not None or word == "all" or word == "everything"
+        named = named or names
+        if not names and word != "to" and f" {word} " not in FILLERS and f" {word} " not in AWAY:
+            return False
+    return named

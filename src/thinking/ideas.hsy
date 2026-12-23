@@ -1,0 +1,54 @@
+from measuring.sign import Sign
+from showing.sentences import measured_words
+from thinking.fitting import best_first
+from thinking.kind import Kind, kind_of
+
+# Gets the signs the data allow, what is looked for and the place of the profiles, gives them as ideas, the best first.
+# Needed so that the first ones are close to the goal, and none like the one before; categories say the least.
+manual fn ideas_from(signs: &vector[Sign], wish: &str, place: &str) -> vector[Sign]:
+    mut left: vector[Sign] = best_first(signs, wish, wish, place)
+    mut ideas: vector[Sign] = []
+    for categories in [False, True]:
+        mut going: bool = True
+        while going:
+            const round: vector[size] = one_of_each(&left, categories)
+            for i in &round:
+                ideas.push(left[i].copy())
+            for back in range(len(round)):
+                left.remove(round[len(round) - 1 - back])
+            going = len(round) > 0
+    return ideas
+
+# Gets signs, gives the position of the first one of each kind, among categories or among the rest.
+# Needed so that a few ideas show different sides of the data.
+priv manual fn one_of_each(signs: &vector[Sign], categories: bool) -> vector[size]:
+    mut seen: vector[Kind] = []
+    mut round: vector[size] = []
+    for i in range(len(signs)):
+        const kind: Kind = kind_of(&signs[i])
+        if kind not in seen and (kind == Kind.State) == categories:
+            seen.push(kind)
+            round.push(i)
+    return round
+
+# Gets signs, a text and the place of the profiles, gives the sign this text names word for word.
+# Needed because an idea that was picked must be measured as it was shown.
+manual fn idea_named(signs: &vector[Sign], text: &str, place: &str) -> Optional[Sign]:
+    for sign in signs:
+        if measured_words(sign, place) == text:
+            return sign.copy()
+    return None
+
+# Gets what somebody typed, tells if they ask Maria for ideas.
+# Needed to help at once; “no other idea” means the opposite.
+manual fn wants_ideas(text: &str) -> bool:
+    const low: str = f" {text.lower().replace("’", "'").replace(",", " ").replace("?", " ").replace(".", " ")} "
+    if len(low) > 80 or not ("idea" in low or "suggestion" in low or "suggest me" in low or "suggest something" in low):
+        return False
+    const more: bool = " other " in low or " more " in low or " else " in low
+    if " my " in low or " no other " in low or " no more " in low or " no further " in low or (more and ("n't" in low or " not " in low)):
+        return False
+    for word in [" you ", " any ", " give ", " some ", " have no idea ", " no idea ", " more ", " other ", " suggest "]:
+        if word in low:
+            return True
+    return low.strip() == "ideas"

@@ -1,7 +1,7 @@
 from answering.ask import Ask
 from answering.reply import Reply, Row
 from answering.writing import choice, plain_row, reply_with
-from calibrating.calibrating import adopt, calibrate, enough_examples
+from calibrating.calibrating import FEWEST, adopt, calibrate, enough_examples, has_enough
 from calibrating.examples import Examples
 from calibrating.outcome import Outcome
 from chaining.chain import Chain
@@ -9,6 +9,7 @@ from chaining.doubles import gather_signs
 from chaining.weight import Direction
 from answering.bench import Bench
 from answering.opening import open_bench
+from answering.profile_answers import answer_hesitate
 from common.problem import Problem
 from json import to_text
 from measuring.sign import Sign
@@ -23,6 +24,8 @@ from suggesting.suggestion import Suggestion
 # Needed because this is what turns an intuition into a measure.
 manual fn answer_calibrate(ask: &Ask) -> Reply raises Problem:
     const bench: Bench = check open_bench(&ask.chain, &ask.dataset)
+    if not has_enough(&bench.scored, &bench.answers):
+        return check ask_for_cases(ask)
     const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
     const outcome: Outcome = calibrate(&bench.scored, &examples)
     mut reply: Reply = reply_with(verdict_text(&outcome))
@@ -53,13 +56,15 @@ manual fn answer_adopt(ask: &Ask) -> Reply raises Problem:
 # Needed when the expert's own signs are not enough.
 manual fn answer_suggest(ask: &Ask) -> Reply raises Problem:
     const bench: Bench = check open_bench(&ask.chain, &ask.dataset)
+    if not has_enough(&bench.scored, &bench.answers):
+        return check ask_for_cases(ask)
     const examples: Examples = check enough_examples(&bench.scored, &bench.answers)
     mut used: vector[Sign] = []
     mut names: vector[str] = []
     check gather_signs(&bench.chains, &ask.chain, &mut used, &mut names)
     const found: vector[Suggestion] = check suggest(&bench.data, &bench.profiles, &bench.answers, &used, 5)
     if len(found) == 0:
-        return reply_with("No other sign in the data separates your cases.")
+        return reply_with("You already look at what separates your cases best: I found nothing better in the data.")
     mut reply: Reply = reply_with(f"Signs that separate your {len(examples.yes) + len(examples.no)} known cases:")
     for one in &found:
         reply.rows.push(suggestion_row(ask, &bench, one))
@@ -75,3 +80,10 @@ priv manual fn suggestion_row(ask: &Ask, bench: &Bench, one: &Suggestion) -> Row
     mut row: Row = plain_row(f"{sign_sentence(&one.sign, &bench.chains[bench.at].profiles)}: {side} among the yes cases, {share_text(one.right)} of pairs ranked correctly")
     row.choices.push(choice("propose_chain", "Add to the chain", "Add this sign to the chain.", ask, "", &to_text(&chain)))
     return row
+
+# Gets a chain, gives the profiles to judge before Maria can learn from them.
+# Needed so that a lack of cases leads somewhere.
+priv manual fn ask_for_cases(ask: &Ask) -> Reply raises Problem:
+    mut reply: Reply = check answer_hesitate(ask)
+    reply.title = f"I learn from your opinions, and I need at least {FEWEST} yes and {FEWEST} no. Here are the most useful profiles to start with."
+    return reply

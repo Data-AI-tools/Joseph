@@ -5,8 +5,8 @@ from answering.writing import chain_choices, choice, reply_with
 # Gets a question the model could not sort, tells what can be asked.
 # Needed so that nobody is left without a next step.
 manual fn not_understood(about: &Ask) -> Reply:
-    mut reply: Reply = reply_with("I did not understand what you are looking for in your data.")
-    reply.note = "Ask who stands out, why a profile stands out, or create an indicator."
+    mut reply: Reply = reply_with("I am not sure I followed you, but here is what I can do for you.")
+    reply.note = "You can also ask me who stands out, or why somebody does."
     if about.chain != "":
         reply.choices = chain_choices(about)
     reply.choices.push(choice("wish", "Create an indicator", "I want to create a new indicator.", about, "", ""))
@@ -23,7 +23,7 @@ manual fn without_model(ask: &Ask) -> Reply:
 # Tells what Maria does and what to ask her.
 # Needed when somebody asks how it works.
 manual fn about_maria(about: &Ask) -> Reply:
-    mut reply: Reply = reply_with("Tell me who or what you want to find in your data. I ask you how you recognize it, I build a chain of indicators with you, and I rank everybody with it.")
+    mut reply: Reply = reply_with("Tell me who or what you want to find in your data. I give you ideas of what to look at, I build a chain of indicators with you, and I rank everybody with it.")
     reply.note = "You can then ask who stands out and why, or give your opinion on some profiles so that I adjust the weights."
     reply.choices.push(choice("wish", "Create an indicator", "I want to create a new indicator.", about, "", ""))
     return reply

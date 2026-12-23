@@ -76,4 +76,5 @@ manual fn answer_hesitate(ask: &Ask) -> Reply raises Problem:
         row.choices.extend(judging_choices(ask, &bench.profiles.names[p]))
         reply.rows.push(row)
     reply.choices.push(choice("calibrate", "Calibrate", "Calibrate with these opinions.", ask, "", ""))
+    reply.note = "Answer those you know, I learn from each of them."
     return reply

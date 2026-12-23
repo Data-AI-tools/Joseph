@@ -3,12 +3,12 @@ from answering.ask import Ask
 from answering.aside_answers import answer_aside
 from answering.chain_answers import chain_in, save_chain
 from answering.draft_editing import edited
-from answering.measure_answers import signs_for
+from answering.building_answer import with_links
+from answering.picking_answers import answer_ideas
 from answering.reply import Reply
 from answering.writing import choice, reply_with
-from chaining.chain import Chain, ChainLink
+from chaining.chain import Chain
 from common.problem import Problem
-from thinking.drafting import links_for
 from thinking.ending import is_agreement, is_refusal
 from thinking.mind import Mind
 from thinking.phrases import phrases_of
@@ -19,6 +19,9 @@ from thinking.waking import turn_of
 # Gets a chain waiting for an agreement and the words just typed, answers according to what they do.
 # Needed so that the conversation goes on once the chain is shown.
 manual fn answer_review(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises Problem:
+    const helped: Optional[Reply] = check answer_ideas(ask, last, mind)
+    if helped is not None:
+        return helped
     if is_agreement(last):
         return check save_chain(ask)
     if is_refusal(last):
@@ -33,13 +36,13 @@ manual fn answer_review(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises 
         case Turn.Done:
             return still(ask, "Shall I save this chain?")
         case _:
-            return check with_more(ask, last, mind)
+            return check with_links(ask, &phrases_of(last), mind)
 
 # Gets a chain and a question about it, asks it.
 # Needed after a no, since the rest is worth keeping, and because nothing is saved on a guess.
 priv manual fn still(ask: &Ask, question: &str) -> Reply:
     mut reply: Reply = reply_with(question.copy())
-    reply.note = "Say yes to save it. Otherwise tell me what to add or to remove, or use the buttons next to each line."
+    reply.note = "Tell me what to add or to remove, and I take care of it. The buttons next to each line work too. If it is fine as it is, say yes and I save it."
     reply.following = ask.copy()
     return reply
 
@@ -54,18 +57,6 @@ priv manual fn without(ask: &Ask, last: &str) -> Reply raises Problem:
     if at is None or len(names) == 1:
         return still(ask, "What should I change?")
     chain.links.remove(at)
-    return check edited(&Ask(action="edited", chain=ask.chain.copy(), dataset=ask.dataset.copy(), profile="", value=to_text(&chain)))
-
-# Gets a chain and new signs, presents the chain with them.
-# Needed because seeing the chain brings ideas.
-priv manual fn with_more(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises Problem:
-    mut chain: Chain = check chain_in(&ask.value)
-    if mind.model is None:
-        return still(ask, "What should I change?")
-    const more: vector[ChainLink] = check links_for(&mind.model, &phrases_of(last), &chain.name, &check signs_for(ask, &chain), &chain.profiles)
-    if len(more) == 0:
-        raise Problem(message="I found no sign in your data that matches. Describe it in another way.")
-    chain.links.extend(more)
     return check edited(&Ask(action="edited", chain=ask.chain.copy(), dataset=ask.dataset.copy(), profile="", value=to_text(&chain)))
 
 # Gets a chain, leaves it unsaved, with a way back.

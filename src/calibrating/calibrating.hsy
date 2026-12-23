@@ -13,11 +13,17 @@ from scoring.scored import ScoredChain
 # The fewest cases of each kind that can teach anything.
 comptime FEWEST: size = 3
 
+# Gets a calculated chain and the answers, tells if its known cases can teach something.
+# Needed to ask for more of them otherwise.
+manual fn has_enough(scored: &ScoredChain, answers: &vector[Optional[Answer]]) -> bool:
+    const examples: Examples = examples_of(scored, answers)
+    return len(examples.yes) >= FEWEST and len(examples.no) >= FEWEST
+
 # Gets a calculated chain and the answers, gives its known cases, refusing when they are too few.
 # Needed because a handful of cases would teach chance.
 manual fn enough_examples(scored: &ScoredChain, answers: &vector[Optional[Answer]]) -> Examples raises Problem:
     const examples: Examples = examples_of(scored, answers)
-    if len(examples.yes) < FEWEST or len(examples.no) < FEWEST:
+    if not has_enough(scored, answers):
         raise Problem(message=f"At least {FEWEST} yes and {FEWEST} no are needed; there are {len(examples.yes)} yes and {len(examples.no)} no for “{scored.name}”.")
     return examples
 

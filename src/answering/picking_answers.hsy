@@ -1,0 +1,42 @@
+from answering.ask import Ask
+from answering.building_answer import with_links
+from answering.drafting_answers import noted
+from answering.looking import idea_words, ideas_title, offer_ideas, shown_in
+from answering.reply import Reply
+from answering.writing import reply_with
+from common.problem import Problem
+from thinking.ideas import wants_ideas
+from thinking.mind import Mind
+from thinking.phrases import phrases_of
+from thinking.picking import Picks, picks_in
+
+# Gets a conversation and new words, answers if they ask for ideas or pick some, and nothing otherwise.
+# Needed to support somebody at once, without the model having to understand them.
+manual fn answer_ideas(going: &Ask, last: &str, mind: &mut Mind) -> Optional[Reply] raises Problem:
+    if going.action == "draft" and going.value == "":
+        return None
+    if wants_ideas(last):
+        return check offer_ideas(going, &ideas_title(going))
+    const picks: Optional[Picks] = picks_in(last, shown_in(going))
+    if picks is None:
+        return None
+    const names: vector[str] = check names_of(going, &picks)
+    if len(names) == 0:
+        mut reply: Reply = reply_with(f"I have given you ideas 1 to {shown_in(going)} so far. Which ones do you like?")
+        reply.following = going.copy()
+        return reply
+    if going.action == "review":
+        return check with_links(going, &names, mind)
+    return noted(going, &names)
+
+# Gets a conversation and what was picked, gives the words of these ideas, then what else was said.
+# Needed to go on with them as if they had been described.
+priv manual fn names_of(going: &Ask, picks: &Picks) -> vector[str] raises Problem:
+    const ideas: vector[str] = check idea_words(going)
+    mut names: vector[str] = []
+    for number in &picks.numbers:
+        if number <= len(ideas):
+            names.push(ideas[number - 1].copy())
+    for said in &picks.rest:
+        names.extend(phrases_of(said))
+    return names

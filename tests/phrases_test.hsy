@@ -5,8 +5,10 @@ from answering.naming import chain_named
 from measuring.sign import Measure, Sign
 from thinking.ending import is_agreement, is_ending, is_refusal
 from thinking.fitting import best_first
+from thinking.ideas import wants_ideas
 from thinking.kind import Kind, kind_of, of_kind
 from thinking.phrases import name_in, phrases_of, weight_in
+from thinking.picking import picks_in
 from thinking.pointing import pointed
 from thinking.ways import way_said
 
@@ -86,3 +88,25 @@ managed fn chains():
     known = [Chain(name="Delay", profiles="a.b", links=[]), Chain(name="Serious delay", profiles="a.b", links=[])]
     equal(f"{chain_named("What does “serious delay” contain?", known)}", "'Serious delay'")
     expect(chain_named("Hello", known) is None)
+
+# Checks that the numbers typed after some ideas pick them, and that a description is not taken for a pick.
+# Needed because people answer a list in many ways.
+@test
+managed fn picks():
+    said = ["1 and 3", "I like the first one, and 3 please", "2-4", "all", "all but 2 and 4", "yes, number 5 and 9", "7", "none of these", "less than 5 minutes", "too short"]
+    picked = ["[1, 3]", "[1, 3]", "[2, 3, 4]", "[1, 2, 3, 4, 5]", "[1, 3, 5]", "[5]", "[]", "", "", ""]
+    for i in range(len(said)):
+        found = picks_in(said[i], 5)
+        equal(f"{found.numbers}" if found is not None else "", picked[i])
+    both = picks_in("2, too short and 1", 5)
+    equal(f"{both.numbers} {both.rest}" if both is not None else "", "[2, 1] ['too short']")
+    expect(picks_in("1", 0) is None)
+
+# Checks that somebody who asks for ideas gets some, and that “no other idea” ends the description.
+# Needed because both speak of ideas.
+@test
+managed fn asking():
+    for text in ["no, do you have any idea ?", "Give me some ideas", "I have no idea", "any other ideas?", "do you have a suggestion?", "can you suggest something?"]:
+        expect(wants_ideas(text))
+    for text in ["no other ideas", "I don't have any more ideas", "that was my last idea", "the marks are high", "no more ideas"]:
+        expect(not wants_ideas(text))

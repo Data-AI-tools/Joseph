@@ -1,6 +1,6 @@
 from answering.ask import Ask
 from answering.drafting_answers import ask_for_goal, ask_for_signs
-from answering.looking import what_to_look_at
+from answering.looking import ideas_title, offer_ideas
 from answering.question_answer import answer_aim, subject_of
 from answering.reply import Reply
 from common.problem import Problem
@@ -21,10 +21,13 @@ manual fn answer_aside(going: &Ask, text: &str, mind: &mut Mind) -> Reply raises
         return check ask_for_goal(going)
     mut about: Ask = going.copy()
     about.value = text.copy()
+    about.profile = ""
     about = check subject_of(&about)
     const known: bool = aim == Aim.Rank or aim == Aim.Why or aim == Aim.Describe
     const other: bool = about.chain != "" and known and " data" not in text.lower()
-    mut reply: Reply = check answer_aim(&about, aim) if other else check what_to_look_at(going, "Tell me in your own words what you would look at yourself. Your data can show, for example:")
+    if not other:
+        return check offer_ideas(going, &ideas_title(going))
+    mut reply: Reply = check answer_aim(&about, aim)
     reply.note = f"{reply.note} {way_back(going)}".strip()
     reply.following = going.copy()
     return reply
@@ -33,5 +36,5 @@ manual fn answer_aside(going: &Ask, text: &str, mind: &mut Mind) -> Reply raises
 # Needed so that nobody wonders whether what they said is lost.
 priv manual fn way_back(going: &Ask) -> str:
     if going.action == "draft":
-        return "We can go on: tell me what else you look at, or say no when that is all."
-    return "Your chain is still waiting: say yes to save it, or tell me what to change."
+        return "Your chain is still here: add to it whenever you like, or say no and I put it together."
+    return "Your chain is still here: say yes and I save it, or tell me what to change."

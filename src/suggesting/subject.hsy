@@ -16,5 +16,5 @@ manual fn main_subject(data: &Dataset) -> Place raises Problem:
             most = count
             best = i
     if best is None:
-        raise Problem(message=f"I do not know yet what to compare in “{data.name}”: confirm a link between its files first.")
+        raise Problem(message=f"To start, I need to know how the files of “{data.name}” go together. Click on it on the left: I show the links I found, and you only have to confirm them.")
     return Place(table=data.links[best].to_table.copy(), column=data.links[best].to_column.copy())
