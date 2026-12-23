@@ -19,7 +19,7 @@ from tables.finding import place_in
 managed fn small_data() -> Dataset:
     people = read_csv("people", "name\nana\nbob\neve\n")
     visits = read_csv("visits", "who,host,grade\nana,bob,10\nana,bob,20\nana,eve,30\nbob,ana,5\nbob,ana,\nbob,ana,7\n")
-    return Dataset(name="test", source="", tables=[people, visits], links=[Link(from_table="visits", from_column="who", to_table="people", to_column="name")])
+    return Dataset(name="test", tables=[people, visits], links=[Link(from_table="visits", from_column="who", to_table="people", to_column="name")])
 
 # Gives a sign on the visits.
 # Needed by several checks.
@@ -62,7 +62,7 @@ managed fn unconfirmed_link():
         measure_sign(d, s, profiles_of(d, place_in("people.name")))
         expect(False)
     except Problem as e:
-        expect("maria link" in e.message)
+        expect("is not confirmed" in e.message)
 
 # Checks that a chain cannot contain itself, even through another, and that doubles are told.
 # Needed because such a chain has no value.

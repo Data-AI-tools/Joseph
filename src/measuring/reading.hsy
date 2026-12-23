@@ -1,6 +1,5 @@
 from common.problem import Problem
 from measuring.filtering import rows_kept
-from measuring.condition import Condition
 from measuring.readings import Readings
 from measuring.sign import Measure, Sign
 from tables.finding import column_at

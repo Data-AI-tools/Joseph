@@ -1,21 +1,10 @@
-from io import print
+from answering.bench import Bench
 from calibrating.known_case import Answer, Case
-from calibrating.hesitating import questions
-from commands.bench import Bench
-from commands.opening import open_bench, profile_at
-from commands.ranking_commands import profile_line
 from common.problem import Problem
 from storing.library_file import load_cases, save_cases
 
-# Gets a chain, a profile and an answer, remembers the answer.
-# Needed because calibration learns from what the expert says.
-manual fn run_answer(chain: &str, profile: &str, answer: Answer, owned dataset: Optional[str]) raises Problem:
-    const bench: Bench = check open_bench(chain, dataset)
-    check profile_at(&bench, profile)
-    print(check note_answer(&bench, profile, answer))
-
 # Gets everything about a chain, a profile and an answer, saves the answer and says so.
-# Needed by the command line and by the page alike.
+# Needed because calibration learns from what the expert says.
 manual fn note_answer(bench: &Bench, profile: &str, answer: Answer) -> str raises Problem:
     const fresh: Case = Case(chain=bench.scored.name.copy(), dataset=bench.data.name.copy(), profile=profile.copy(), answer=answer)
     mut cases: vector[Case] = []
@@ -36,12 +25,3 @@ priv manual fn count_text(cases: &vector[Case], bench: &Bench) -> str:
             yes += 1 if known.answer == Answer.Yes else 0
             no += 1 if known.answer == Answer.No else 0
     return f"Known cases: {yes} yes, {no} no."
-
-# Gets a chain, shows the profiles it would be useful to judge.
-# Needed when the expert has no list of known cases.
-manual fn run_hesitate(chain: &str, owned dataset: Optional[str]) raises Problem:
-    const bench: Bench = check open_bench(chain, dataset)
-    print(f"Are these profiles cases of “{bench.scored.name}”? Answer yes, no or unsure:")
-    for p in questions(&bench.scored.scores, &bench.answers, 10):
-        print(f"- {profile_line(&bench, p)}")
-    print(f"For example: maria answer {bench.scored.name.quoted()} <profile> yes")

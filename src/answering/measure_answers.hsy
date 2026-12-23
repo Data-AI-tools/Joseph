@@ -27,7 +27,7 @@ manual fn answer_measures(ask: &Ask) -> Reply raises Problem:
 # Gets a draft, gives all the signs the data allow for it.
 # Needed to show what can be chosen.
 priv manual fn signs_for(ask: &Ask, chain: &Chain) -> vector[Sign] raises Problem:
-    const data: Dataset = check open_dataset(ask.dataset.copy())
+    const data: Dataset = check open_dataset(&ask.dataset)
     const place: Place = check place_in(&chain.profiles)
     return candidates(&data, &place)
 

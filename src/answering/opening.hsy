@@ -3,7 +3,7 @@ from calibrating.gathering import answers_for
 from chaining.chain import Chain
 from chaining.checking import check_chain
 from chaining.library import chain_at
-from commands.bench import Bench
+from answering.bench import Bench
 from common.problem import Problem
 from measuring.profiles import Profiles, profiles_of
 from scoring.scored import ScoredChain
@@ -16,7 +16,7 @@ from tables.place import Place
 
 # Gets the name of a chain and of a dataset, gives everything calculated.
 # Needed at the start of every request about a chain.
-manual fn open_bench(chain: &str, owned dataset: Optional[str]) -> Bench raises Problem:
+manual fn open_bench(chain: &str, dataset: &str) -> Bench raises Problem:
     const chains: vector[Chain] = check load_chains()
     const at: size = check chain_at(&chains, chain)
     check check_chain(&chains, chain)

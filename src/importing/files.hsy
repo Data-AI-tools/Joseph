@@ -7,10 +7,10 @@ from importing.sql_file import read_sql
 from tables.dataset import Dataset
 from tables.table import Table
 
-# Gets files, a name and where they come from, gives all the tables they hold.
-# Needed whether the files come from a folder or from the page.
-manual fn import_files(owned files: vector[SourceFile], owned name: str, owned source: str) -> Dataset raises Problem:
-    mut data: Dataset = Dataset(name=name, source=source, tables=[], links=[])
+# Gets files and a name, gives all the tables they hold.
+# Needed as the first step with Maria.
+manual fn import_files(owned files: vector[SourceFile], owned name: str) -> Dataset raises Problem:
+    mut data: Dataset = Dataset(name=name, tables=[], links=[])
     for file in files:
         if fs.extension(&file.name.lower(), "sql"):
             mut content: SqlContent = check read_sql(file.text.copy())

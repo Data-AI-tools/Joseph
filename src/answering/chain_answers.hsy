@@ -3,8 +3,8 @@ from answering.ask import Ask
 from answering.reply import Reply
 from answering.writing import chain_choices, choice, plain_row, reply_with
 from chaining.chain import Chain
-from chaining.library import chain_at, chain_position, put_chain
-from commands.chain_commands import check_all
+from chaining.library import chain_position, put_chain
+from chaining.checking import check_all
 from common.problem import Problem
 from json import JsonError
 from showing.chain_text import chain_text

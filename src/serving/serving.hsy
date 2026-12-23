@@ -21,7 +21,7 @@ manual fn listen_on(port: i32) -> Listener raises Problem:
     try:
         return check net.listen("127.0.0.1", port, timeout=PATIENCE)
     except IoError as e:
-        raise Problem(message=f"Port {port} is not free ({e.reason}). Try: maria open --port {port + 1}")
+        raise Problem(message=f"Port {port} is not free ({e.reason}). Give another one with --port, for example --port {port + 1}.")
 
 # Gets what listens, answers the page until its last tab is closed.
 # Needed as long as the page is open.

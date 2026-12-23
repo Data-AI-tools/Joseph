@@ -2,16 +2,15 @@ import csv
 import fs
 from csv import CsvError
 from io import IoError
-from common.files import read_file, read_json
+from common.files import read_json, read_text
 from common.problem import Problem
-from importing.encoding import text_of
 from storing.manifest import Manifest
 from storing.places import datasets_folder
 from tables.dataset import Dataset
 from tables.table import Table
 
 # Gives the names of the datasets already imported.
-# Needed to list them, and to choose one when there is only one.
+# Needed to list them.
 manual fn dataset_names() -> vector[str] raises Problem:
     const folder: str = check datasets_folder()
     mut names: vector[str] = []
@@ -26,27 +25,17 @@ manual fn dataset_names() -> vector[str] raises Problem:
     names.sort()
     return names
 
-# Gets a name, or none when there is a single dataset, gives that dataset.
-# Needed at the start of every calculation.
-manual fn open_dataset(owned name: Optional[str]) -> Dataset raises Problem:
-    if name is not None:
-        return check load_dataset(&name)
-    const names: vector[str] = check dataset_names()
-    if len(names) == 0:
-        raise Problem(message="No data. Import a folder or a file with: maria import <path>")
-    if len(names) > 1:
-        raise Problem(message=f"Say which data with --data. Datasets present: {", ".join(&names)}.")
-    return check load_dataset(&names[0])
-
 # Gets a name, gives the dataset copied under it.
 # Needed to work without going back to the source.
-priv manual fn load_dataset(name: &str) -> Dataset raises Problem:
+manual fn open_dataset(name: &str) -> Dataset raises Problem:
+    if name == "":
+        raise Problem(message="No data yet. Import files first.")
     const folder: str = fs.join(&check datasets_folder(), &fs.sanitize_name(name))
     const file: str = fs.join(&folder, "dataset.json")
     if not fs.exists(&file):
         raise Problem(message=f"No dataset is called “{name}”.")
     const manifest: Manifest = check read_json[Manifest](&file)
-    mut data: Dataset = Dataset(name=manifest.name.copy(), source=manifest.source.copy(), tables=[], links=manifest.links.copy())
+    mut data: Dataset = Dataset(name=manifest.name.copy(), tables=[], links=manifest.links.copy())
     for i in range(len(manifest.tables)):
         const path: str = fs.join(&folder, f"{i}.csv")
         data.tables.push(check load_table(manifest.tables[i].copy(), &path))
@@ -55,7 +44,7 @@ priv manual fn load_dataset(name: &str) -> Dataset raises Problem:
 # Gets a name and a path, gives the table written there.
 # Needed to read back exactly what was copied.
 priv manual fn load_table(owned name: str, path: &str) -> Table raises Problem:
-    const text: str = text_of(&check read_file(path))
+    const text: str = check read_text(path)
     try:
         mut rows: vector[vector[str]] = check csv.parse[vector](&text)
         const columns: vector[str] = rows.remove(0)

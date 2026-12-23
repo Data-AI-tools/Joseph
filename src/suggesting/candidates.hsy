@@ -1,7 +1,6 @@
 from linking.column_facts import ColumnFacts, facts_of
 from linking.known import is_linked
 from measuring.grouping import names_rows
-from measuring.condition import Condition, Test
 from measuring.sign import Measure, Sign
 from suggesting.shapes import blank_sign, duration_sign, is_date_column, share_sign
 from tables.dataset import Dataset

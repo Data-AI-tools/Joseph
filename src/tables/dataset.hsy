@@ -10,6 +10,5 @@ manual struct Link:
 # The tables imported together, and the links confirmed between them.
 manual struct Dataset:
     name: str
-    source: str
     tables: vector[Table]
     links: vector[Link]

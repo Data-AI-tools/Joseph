@@ -7,7 +7,7 @@ from common.files import need_folder, write_text
 from common.problem import Problem
 from storing.manifest import Manifest
 from storing.places import datasets_folder
-from tables.dataset import Dataset, Link
+from tables.dataset import Dataset
 from tables.table import Table
 
 # Gets a dataset, writes its copy in Maria's folder, in place of the one with the same name.
@@ -21,7 +21,7 @@ manual fn save_dataset(data: &Dataset) raises Problem:
     for i in range(len(data.tables)):
         names.push(data.tables[i].name.copy())
         check write_table(&fs.join(&fresh, f"{i}.csv"), &data.tables[i])
-    const manifest: Manifest = Manifest(name=data.name.copy(), source=data.source.copy(), tables=names, links=data.links.copy())
+    const manifest: Manifest = Manifest(name=data.name.copy(), tables=names, links=data.links.copy())
     check write_text(&fs.join(&fresh, "dataset.json"), &json.to_text(&manifest, indent=2))
     check remove_folder(&folder)
     try:

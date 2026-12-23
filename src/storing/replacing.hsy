@@ -6,13 +6,11 @@ from tables.dataset import Dataset
 from tables.place import Place
 
 # Gets freshly imported data, saves them and gives what is worth telling.
-# Needed so that data with a name already taken are never lost by surprise.
-manual fn store_import(data: &mut Dataset, replace: bool) -> vector[str] raises Problem:
+# Needed because new data keep the links confirmed on the old ones.
+manual fn store_import(data: &mut Dataset) -> vector[str] raises Problem:
     mut notes: vector[str] = []
     if (check dataset_names()).contains(&data.name):
-        const before: Dataset = check open_dataset(data.name.copy())
-        if (before.source != data.source or data.source == "") and not replace:
-            raise Problem(message=f"“{data.name}” already exists. Give another name with --name, or add --replace.")
+        const before: Dataset = check open_dataset(&data.name)
         check keep_links(&before, data, &mut notes)
     check save_dataset(data)
     return notes
