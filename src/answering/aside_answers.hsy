@@ -1,0 +1,37 @@
+from answering.ask import Ask
+from answering.drafting_answers import ask_for_goal, ask_for_signs
+from answering.looking import what_to_look_at
+from answering.question_answer import answer_aim, subject_of
+from answering.reply import Reply
+from common.problem import Problem
+from thinking.aim import Aim
+from thinking.mind import Mind
+from thinking.understanding import understand
+from thinking.waking import wake
+
+# Gets a conversation about a chain and a question asked in the middle, answers it, then goes on.
+# Needed because a question must not end what was started.
+manual fn answer_aside(going: &Ask, text: &str, mind: &mut Mind) -> Reply raises Problem:
+    if not check wake(mind) or mind.model is None:
+        raise Problem(message="Choose a local model in the Options first.")
+    const aim: Aim = check understand(&mind.model, text)
+    if going.action == "draft" and "\n" not in going.value and aim == Aim.NewIndicator:
+        return check ask_for_signs(going, text)
+    if going.action == "draft" and going.value == "":
+        return check ask_for_goal(going)
+    mut about: Ask = going.copy()
+    about.value = text.copy()
+    about = check subject_of(&about)
+    const known: bool = aim == Aim.Rank or aim == Aim.Why or aim == Aim.Describe
+    const other: bool = about.chain != "" and known and " data" not in text.lower()
+    mut reply: Reply = check answer_aim(&about, aim) if other else check what_to_look_at(going, "Tell me in your own words what you would look at yourself. Your data can show, for example:")
+    reply.note = f"{reply.note} {way_back(going)}".strip()
+    reply.following = going.copy()
+    return reply
+
+# Gets a conversation, tells how to go on with it.
+# Needed so that nobody wonders whether what they said is lost.
+priv manual fn way_back(going: &Ask) -> str:
+    if going.action == "draft":
+        return "We can go on: tell me what else you look at, or say no when that is all."
+    return "Your chain is still waiting: say yes to save it, or tell me what to change."

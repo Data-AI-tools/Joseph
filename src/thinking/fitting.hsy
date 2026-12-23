@@ -1,4 +1,4 @@
-from measuring.sign import Sign
+from measuring.sign import Measure, Sign
 from showing.nouns import human
 from showing.sentences import measured_words
 
@@ -31,11 +31,25 @@ priv manual fn closeness(sign: &Sign, phrase: &str, wish: &str, profiles: &str) 
         score += 4
     if names(wish, &human(&sign.link)):
         score += 3
-    return score
+    return score + receiving(sign, phrase)
+
+# Gets a sign and a phrase, gives one point if the sign looks at those who receive and the phrase does too.
+# Needed because a mark tells more about who gets it than about who gives it, unless the words say otherwise.
+priv manual fn receiving(sign: &Sign, phrase: &str) -> size:
+    const low: str = f" {phrase.lower()} "
+    const link: str = sign.link.lower()
+    const passive: bool = link.ends_with("ed") or link.ends_with("ee") or link.starts_with("to_") or "recipient" in link or "receiver" in link
+    for word in [" give", " gave ", " hand "]:
+        if word in low:
+            return 0 if passive else 1
+    for word in [" receive", " get ", " gets ", " got "]:
+        if word in low:
+            return 1 if passive else 0
+    return 1 if passive and sign.measure == Measure.Mean else 0
 
 # Gets the words of a sign and a text, gives how many words of the text start like one of them.
 # Needed because people seldom use the exact names of the data.
-priv manual fn shared(words: &str, text: &str) -> size:
+manual fn shared(words: &str, text: &str) -> size:
     const known: str = " " + words.lower()
     mut count: size = 0
     for word in text.lower().replace("'", " ").split():

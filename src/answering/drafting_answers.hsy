@@ -1,58 +1,55 @@
 from answering.ask import Ask
-from answering.building_answer import answer_build
 from answering.helping import without_model
 from answering.reply import Reply
 from answering.writing import choice, reply_with
 from common.problem import Problem
 from storing.options_file import Options, load_options
-from thinking.ending import is_ending
-from thinking.mind import Mind
-from thinking.phrases import phrases_of
+from thinking.phrases import name_in, phrases_of
 
-# Gets a wish, asks how the expert recognizes it.
-# Needed once; the next words typed come back with the wish on the line before.
-manual fn ask_for_signs(ask: &Ask) -> Reply raises Problem:
+# Asks what the expert wants to find.
+# Needed when they want a chain without saying what about.
+manual fn ask_for_goal(ask: &Ask) -> Reply raises Problem:
     const options: Options = check load_options()
     if options.model is None:
         return without_model(ask)
-    mut reply: Reply = reply_with("How do you recognize it?")
+    if ask.dataset == "":
+        raise Problem(message="Import your data first, then tell me who or what you want to find in it.")
+    mut reply: Reply = reply_with("Tell me who or what you want to find, and we will build the chain together.")
+    reply.note = "For example: I want to see the most successful students, or I want to spot late payments."
+    reply.following = draft_ask(ask, &[""])
+    return reply
+
+# Gets a wish, asks how the expert recognizes it.
+# Needed once; the next words typed come back with the wish on the line before.
+manual fn ask_for_signs(ask: &Ask, wish: &str) -> Reply raises Problem:
+    const options: Options = check load_options()
+    if options.model is None:
+        return without_model(ask)
+    const line: str = " ".join(&wish.split())
+    if line == "" or ask.dataset == "":
+        return check ask_for_goal(ask)
+    mut reply: Reply = reply_with(f"We are looking for “{name_in(&line)}”. How do you recognize it?")
     reply.note = "Describe each indicator you feel may have an impact, one after the other: too short, always the same evaluators..."
-    const wish: str = " ".join(&ask.value.split())
-    reply.following = draft_ask(ask, &wish)
+    reply.following = draft_ask(ask, &[line])
     if ask.chain != "":
         reply.choices.push(choice("rank", "Rank the profiles instead", f"Who stands out for “{ask.chain}”?", ask, "", "10"))
     return reply
 
-# Gets a wish and what was described so far, line by line, notes the last line and asks for more.
-# Needed so that the expert talks freely; the chain only shows once they are done.
-manual fn answer_draft(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
-    mut lines: vector[str] = ask.value.strip().split("\n")
-    const last: str = lines[len(lines) - 1].copy()
-    if len(lines) > 1 and is_ending(&last):
-        lines.pop()
-        mut whole: Ask = ask.copy()
-        whole.value = "\n".join(&lines)
-        return check answer_build(&whole, mind)
-    if len(lines) == 1:
-        return check ask_for_signs(ask)
-    return noted(ask, &last)
-
-# Gets the description and its last line, gives the answer that notes it.
-# Needed to keep the conversation going without a word on measures.
-priv manual fn noted(ask: &Ask, last: &str) -> Reply:
+# Gets the wish and the signs described so far, then new words, notes them and asks for more.
+# Needed so that the expert talks freely, without a word on measures.
+manual fn noted(ask: &Ask, said: &vector[str], last: &str) -> Reply:
     const phrases: vector[str] = phrases_of(last)
-    mut reply: Reply = reply_with("Tell me a little more.")
-    if len(phrases) > 0:
-        reply.title = f"Noted: {", ".join(&phrases)}."
-    reply.note = "Is there anything else that gives it away?"
-    reply.following = draft_ask(ask, &ask.value)
-    reply.choices.push(choice("build", "That's all, show me the chain", "That's all.", ask, "", &ask.value))
+    mut lines: vector[str] = said.copy()
+    lines.extend(phrases.copy())
+    mut reply: Reply = reply_with(f"Noted: {", ".join(&phrases)}." if len(phrases) > 0 else "Tell me a little more.")
+    reply.note = "Do you see anything else to add?"
+    reply.following = draft_ask(ask, &lines)
     return reply
 
-# Gets the subject and a text, gives the request that the next words typed complete.
+# Gets the subject and what was said, line by line, gives the request that the next words typed complete.
 # Needed because nothing is kept between two answers.
-priv manual fn draft_ask(ask: &Ask, text: &str) -> Ask:
+manual fn draft_ask(ask: &Ask, said: &vector[str]) -> Ask:
     mut following: Ask = ask.copy()
     following.action = "draft"
-    following.value = text.copy()
+    following.value = "\n".join(said)
     return following

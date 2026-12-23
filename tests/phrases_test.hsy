@@ -3,10 +3,12 @@ from chaining.chain import Chain
 from chaining.weight import Weight
 from answering.naming import chain_named
 from measuring.sign import Measure, Sign
-from thinking.ending import is_ending
+from thinking.ending import is_agreement, is_ending, is_refusal
 from thinking.fitting import best_first
 from thinking.kind import Kind, kind_of, of_kind
 from thinking.phrases import name_in, phrases_of, weight_in
+from thinking.pointing import pointed
+from thinking.ways import way_said
 
 # Gives three signs of two kinds.
 # Needed by several checks.
@@ -31,6 +33,9 @@ managed fn phrases():
 managed fn names():
     equal(name_in("I want to spot Zoé's students who cheat?"), "Zoé's students who cheat")
     equal(name_in("late payments."), "Late payments")
+    equal(name_in("I want to see, on the data I've provided, the most successful students"), "The most successful students")
+    equal(name_in("Create an indicator for inflated grades"), "Inflated grades")
+    equal(name_in("who are the best students?"), "The best students")
     expect(len(name_in("measure " + " ".join(["very" for _ in range(40)]))) <= 60)
 
 # Checks that signs are kept by kind, the closest to the phrase first.
@@ -52,6 +57,27 @@ managed fn partners():
     second = Sign(table="evaluations", link="evaluated", measure=Measure.Concentration, column="evaluator")
     equal(best_first([first, second], "always the same evaluators", "easy reviews", "users.login")[0].link, "evaluated")
     expect(is_ending("That’s all.") and is_ending("No") and not is_ending("no comments on the review"))
+
+# Checks that short answers and the thing they point at are recognized, and which way a sign points.
+# Needed because these need no model, and “no” must never be guessed.
+@test
+managed fn answers():
+    expect(is_agreement("Yes, save it!") and is_refusal("No.") and not is_agreement("yes but the marks are wrong"))
+    equal(f"{pointed("remove the final mark", ["too short", "the final mark is high"])}", "1")
+    equal(f"{pointed("drop the first one", ["too short", "always the same"])}", "0")
+    expect(pointed("that is wrong", ["too short"]) is None)
+    equal(f"{way_said("many projects", Kind.Count)}", "Direction.Up")
+    equal(f"{way_said("too short", Kind.Duration)}", "Direction.Down")
+    expect(way_said("not many projects", Kind.Count) is None)
+
+# Checks that a mark is looked at for those who get it, unless the words say they give it.
+# Needed because both columns name people.
+@test
+managed fn receivers():
+    given = Sign(table="evaluations", link="evaluator", measure=Measure.Mean, column="final_mark")
+    got = Sign(table="evaluations", link="evaluated", measure=Measure.Mean, column="final_mark")
+    equal(best_first([given, got], "the final mark is high", "best students", "users.login")[0].link, "evaluated")
+    equal(best_first([got, given], "they give a high final mark", "best students", "users.login")[0].link, "evaluator")
 
 # Checks that a question finds the chain it names, the longest name first.
 # Needed because a question can be about another chain than the one shown.

@@ -5,9 +5,11 @@ from io import IoError
 from common.problem import Problem
 from storing.options_file import Options, load_options, save_options
 from thinking.mind import Mind
-from thinking.prompt import aim_prompt, kind_prompt, way_prompt
+from thinking.prompt import aim_prompt, kind_prompt, turn_prompt, way_prompt
 from thinking.readings import forget_readings
 from thinking.sorting import learn
+from thinking.turn import Turn
+from thinking.understanding import turn_in
 
 # How much text the model can keep in view, in pieces of words.
 comptime VIEW: size = 1536
@@ -29,11 +31,18 @@ manual fn wake(mind: &mut Mind) -> bool raises Problem:
         mind.path = options.model.copy()
     return True
 
+# Gets an answer, gives what the person does with it.
+# Needed to go on with a conversation, which takes a model.
+manual fn turn_of(mind: &mut Mind, text: &str) -> Turn raises Problem:
+    if not check wake(mind) or mind.model is None:
+        raise Problem(message="Choose a local model in the Options first.")
+    return check turn_in(&mind.model, text)
+
 # Gets the path of a model, makes it read its instructions and remembers it.
 # Needed when somebody chooses their model, so that the long wait comes only once.
 manual fn choose_model(mind: &mut Mind, path: &str) raises Problem:
     const model: Model = check model_in(path)
-    for prompt in [aim_prompt(), kind_prompt(), way_prompt()]:
+    for prompt in [aim_prompt(), turn_prompt(), kind_prompt(), way_prompt()]:
         check forget_readings(&prompt)
         check learn(&model, &prompt)
     mind.model = model

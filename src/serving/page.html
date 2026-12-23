@@ -168,7 +168,7 @@ async function stay() {
       const reader = (await fetch('/stay', { method: 'POST', headers: { 'X-Maria': '1' } })).body.getReader();
       while (!(await reader.read()).done);
     } catch { }
-    await new Promise(r => setTimeout(r, 1000));
+    await new Promise(r => setTimeout(r, 300));
   }
 }
 stay();
@@ -176,7 +176,7 @@ refresh().then(home => {
   const start = make('div', 'said');
   const ready = home.chains.length && home.datasets.length;
   fill(start, { title: ready ? 'What do you want to know?' : home.datasets.length ? 'Tell me who or what you want to find, and we will build a chain together.' : 'Start by importing your data.',
-    rows: [], note: ready ? 'Choose a chain on the left, or give the name of a profile.' : 'Maria reads .csv and .sql files.', choices: [] });
+    rows: [], note: ready ? 'Choose a chain on the left, or give the name of a profile.' : home.datasets.length ? 'For example: I want to see the most successful students.' : 'Maria reads .csv and .sql files.', choices: [] });
   add(start);
 }).catch(e => fill(add(make('div', 'said')), { title: 'Maria cannot read its folder.', rows: [], note: e.message, choices: [] }));
 }

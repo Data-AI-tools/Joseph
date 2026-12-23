@@ -7,4 +7,6 @@ managed enum Aim:
     Calibrate
     NewSigns
     NewIndicator
+    Create
+    Help
     Other

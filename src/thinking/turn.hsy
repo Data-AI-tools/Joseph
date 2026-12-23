@@ -1,0 +1,8 @@
+# What somebody does when they answer Maria, in the order of the words of `turn_prompt`.
+managed enum Turn:
+    Sign
+    Goal
+    Done
+    Undo
+    Question
+    Stop

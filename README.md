@@ -22,7 +22,7 @@ Maria needs a version of Hesychia newer than v0.2.4, with the fixes of 23 Decemb
 
 Words after `--` go to Maria: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build`, with or without `--release`, gives the program in `target/`.
 
-Maria stops by itself about ten seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first. If the browser crashes, press Ctrl-C in the terminal.
+Maria stops by itself a few seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first. If the browser crashes, press Ctrl-C in the terminal.
 
 Maria reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
@@ -46,11 +46,13 @@ Maria also reads other Mistral, Llama and Qwen models in GGUF format. Results on
 
 The instructions are in English. On 48 similar sentences typed in French, Qwen3 4B sorts 20 of 27 requests and 19 of 21 signs correctly. Maria always answers in English.
 
+These figures date from the first version of the instructions. With the current ones, Qwen3 4B sorts 84 of 92 requests correctly, and 104 of 112 answers given in the middle of a conversation; some of these sentences were used to adjust the instructions.
+
 When Maria gets a request wrong, rephrase it or use the buttons.
 
-The model calculates nothing and writes nothing. It sorts: what a question asks, what kind of measure a sign needs (duration, count, grade...), and whether the sign means “high” or “low”. The code finds the names, picks the measure closest to your words and does all the calculations.
+The model calculates nothing and writes nothing. It sorts: what a question asks, what an answer does (describe, ask, correct, stop...), what kind of measure a sign needs (duration, count, grade...), and whether the sign means “high” or “low”. The code finds the names, picks the measure closest to your words and does all the calculations.
 
-To create a chain, describe what you look for, then each sign, one after the other. Maria only shows the chain once you say that is all. Each line says in one sentence what is compared; you can change the measure or the direction, or remove the line, and nothing is saved until you agree.
+To create a chain, tell Maria who or what you want to find, then each sign, one after the other. You can ask a question, take something back or stop at any moment: she answers and the conversation goes on. Say no when you have nothing to add, and she shows the chain; if you described nothing, she shows what your data allows. Each line says in one sentence what is compared; you can change the measure or the direction, remove the line, or go on talking to add another. Nothing is saved until you agree.
 
 ## Where your data is
 

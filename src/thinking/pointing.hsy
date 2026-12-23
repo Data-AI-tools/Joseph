@@ -1,0 +1,20 @@
+from thinking.fitting import shared
+
+# Gets a text such as “remove the second one” and what was said, gives the position of what it is about.
+# Needed to take back the right thing; the closest words win when no place is named.
+manual fn pointed(text: &str, said: &vector[str]) -> Optional[size]:
+    const low: str = f" {text.lower().replace(",", " ").replace(".", " ")} "
+    if " last " in low and len(said) > 0:
+        return len(said) - 1
+    const places: vector[str] = ["first", "second", "third", "fourth", "fifth", "sixth"]
+    for i in range(len(places)):
+        if f" {places[i]} " in low and i < len(said):
+            return i
+    mut best: Optional[size] = None
+    mut most: size = 0
+    for i in range(len(said)):
+        const score: size = shared(&said[i], text)
+        if score > most:
+            most = score
+            best = i
+    return best

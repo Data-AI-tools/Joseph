@@ -14,6 +14,9 @@ manual fn edited(ask: &Ask) -> Reply raises Problem:
     mut reply: Reply = check propose_chain(ask)
     for i in range(len(chain.links)):
         reply.rows[i].choices = line_choices(ask, &chain, i)
+    mut following: Ask = ask.copy()
+    following.action = "review"
+    reply.following = following
     return reply
 
 # Gets a chain and the position of a link, gives the buttons that change this link.

@@ -1,0 +1,46 @@
+from json import to_text
+from answering.ask import Ask
+from answering.reply import Reply, Row
+from answering.writing import choice, plain_row, reply_with
+from chaining.chain import Chain, ChainLink
+from chaining.weight import Direction, Weight
+from common.problem import Problem
+from measuring.sign import Sign
+from showing.sentences import measured_words
+from storing.dataset_reading import open_dataset
+from suggesting.candidates import candidates
+from suggesting.subject import main_subject
+from tables.dataset import Dataset
+from tables.place import Place
+from thinking.fitting import best_first
+from thinking.kind import Kind, kind_of
+from thinking.phrases import name_in
+
+# Gets a conversation and a title, tells what the data can show, with one example of each kind.
+# Needed when the expert does not know what to say; categories come last, as they say the least.
+manual fn what_to_look_at(ask: &Ask, title: &str) -> Reply raises Problem:
+    const data: Dataset = check open_dataset(&ask.dataset)
+    const subject: Place = check main_subject(&data)
+    const place: str = f"{subject.table}.{subject.column}"
+    const wish: str = ask.value.copy() if ask.action == "draft" else ""
+    const signs: vector[Sign] = best_first(&candidates(&data, &subject), &wish, &wish, &place)
+    mut reply: Reply = reply_with(title.copy())
+    mut seen: vector[Kind] = []
+    for categories in [False, True]:
+        for sign in &signs:
+            const kind: Kind = kind_of(sign)
+            if kind not in seen and (kind == Kind.State) == categories:
+                seen.push(kind)
+                reply.rows.push(example_row(ask, sign, &place))
+    return reply
+
+# Gets a conversation and a sign, gives its line, with a button to start with it if nothing was described.
+# Needed so that one click is enough for who has no idea.
+priv manual fn example_row(ask: &Ask, sign: &Sign, place: &str) -> Row:
+    const words: str = measured_words(sign, place)
+    mut row: Row = plain_row(words.copy())
+    if ask.action == "draft" and ask.value != "" and "\n" not in ask.value:
+        const link: ChainLink = ChainLink(name=words.copy(), weight=Weight.Normal, direction=Direction.Up, sign=sign.copy())
+        const chain: Chain = Chain(name=name_in(&ask.value), profiles=place.copy(), links=[link])
+        row.choices.push(choice("edited", "Start with this", f"Look at {words}.", ask, "", &to_text(&chain)))
+    return row

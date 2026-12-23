@@ -15,17 +15,15 @@ from thinking.kind import kind_of, of_kind
 from thinking.mind import Mind
 from thinking.waking import wake
 
-# Gets a wish and a description, presents the chain they make.
+# Gets a wish and the signs described after it, presents the chain they make.
 # Needed so that an indicator is born from a conversation; nothing is saved without an agreement.
-manual fn answer_build(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
+manual fn answer_build(ask: &Ask, said: &vector[str], mind: &mut Mind) -> Reply raises Problem:
     const data: Dataset = check open_dataset(&ask.dataset)
     const subject: Place = check main_subject(&data)
     const signs: vector[Sign] = candidates(&data, &subject)
     if not check wake(mind) or mind.model is None:
         raise Problem(message="Choose a local model in the Options first.")
-    const wish: str = ask.value.split("\n")[0].copy()
-    const described: str = ask.value.byte_slice(byte_len(wish), byte_len(ask.value))
-    const chain: Chain = check draft(&mind.model, &wish, &described, &signs, &subject)
+    const chain: Chain = check draft(&mind.model, &said[0], &said[1:], &signs, &subject)
     mut about: Ask = ask.copy()
     about.value = to_text(&chain)
     mut reply: Reply = check edited(&about)

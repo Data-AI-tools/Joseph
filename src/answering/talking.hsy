@@ -1,0 +1,21 @@
+from answering.ask import Ask
+from answering.draft_turns import answer_draft
+from answering.reply import Reply
+from answering.review_turns import answer_review
+from answering.writing import reply_with
+from common.problem import Problem
+from thinking.mind import Mind
+
+# Gets what was said and the words just typed on the last line, goes on with the conversation.
+# Needed so that a problem does not lose what was already said.
+manual fn answer_talk(ask: &Ask, mind: &mut Mind) -> Reply:
+    const lines: vector[str] = ask.value.split("\n")
+    const last: str = lines[len(lines) - 1].strip()
+    mut before: Ask = ask.copy()
+    before.value = "\n".join(&lines[:len(lines) - 1])
+    try:
+        return check answer_draft(&before, &last, mind) if ask.action == "draft" else check answer_review(&before, &last, mind)
+    except Problem as e:
+        mut reply: Reply = reply_with(e.message.copy())
+        reply.following = before
+        return reply

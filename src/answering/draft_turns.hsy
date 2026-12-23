@@ -1,0 +1,74 @@
+from answering.ask import Ask
+from answering.aside_answers import answer_aside
+from answering.building_answer import answer_build
+from answering.drafting_answers import ask_for_goal, ask_for_signs, draft_ask, noted
+from answering.looking import what_to_look_at
+from answering.reply import Reply
+from answering.writing import choice, reply_with
+from common.problem import Problem
+from thinking.ending import is_agreement
+from thinking.mind import Mind
+from thinking.pointing import pointed
+from thinking.turn import Turn
+from thinking.waking import turn_of
+
+# Gets the wish and the signs described so far, and new words, answers according to what they do.
+# Needed so that the expert talks freely; the chain only shows once they are done.
+manual fn answer_draft(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises Problem:
+    const said: vector[str] = ask.value.split("\n")
+    if is_agreement(last):
+        return check going_on(ask, &said, "Go ahead, tell me.")
+    match check turn_of(mind, last):
+        case Turn.Stop:
+            return left(ask) if pointed(last, &said[1:]) is None else check taken_back(ask, &said, last)
+        case Turn.Question:
+            return check answer_aside(ask, last, mind)
+        case Turn.Undo:
+            return check taken_back(ask, &said, last)
+        case Turn.Done:
+            return check finished(ask, &said, mind)
+        case Turn.Goal:
+            return check ask_for_signs(ask, last) if len(said) == 1 else noted(ask, &said, last)
+        case Turn.Sign:
+            return check ask_for_signs(ask, last) if said[0] == "" else noted(ask, &said, last)
+
+# Gets what was said, presents the chain it makes, or what the data can show if no sign was described.
+# Needed once the expert has nothing to add; Maria does not guess what they mean.
+priv manual fn finished(ask: &Ask, said: &vector[str], mind: &mut Mind) -> Reply raises Problem:
+    if said[0] == "":
+        return check ask_for_goal(ask)
+    if len(said) > 1:
+        return check answer_build(ask, said, mind)
+    mut reply: Reply = check what_to_look_at(ask, "Here is what your data can show. Which one would you start with?")
+    reply.note = "Choose one, or tell me in your own words what you would look at."
+    reply.following = ask.copy()
+    return reply
+
+# Gets what was said and a title, asks for the next words without adding anything.
+# Needed when the answer brings nothing new.
+priv manual fn going_on(ask: &Ask, said: &vector[str], title: &str) -> Reply raises Problem:
+    if said[0] == "":
+        return check ask_for_goal(ask)
+    mut reply: Reply = reply_with(title.copy())
+    reply.note = "What else do you look at? Say no when that is all."
+    reply.following = draft_ask(ask, said)
+    return reply
+
+# Gets what was said, leaves it, with a way back.
+# Needed because a sentence can be taken for a goodbye by mistake.
+priv manual fn left(ask: &Ask) -> Reply:
+    mut reply: Reply = reply_with("All right, let us leave it there. What else do you want to know?")
+    reply.choices.push(choice("draft", "Go on with it", "Let us go on.", ask, "", &(ask.value + "\nyes")))
+    return reply
+
+# Gets what was said and words that take something back, forgets it: the sign they name, or the last one.
+# Needed because people correct themselves when they talk.
+priv manual fn taken_back(ask: &Ask, said: &vector[str], last: &str) -> Reply raises Problem:
+    if len(said) == 1:
+        return check ask_for_goal(ask)
+    const signs: vector[str] = said[1:]
+    const at: Optional[size] = pointed(last, &signs)
+    const gone: size = (at if at is not None else len(signs) - 1) + 1
+    mut lines: vector[str] = said.copy()
+    const name: str = lines.remove(gone)
+    return check going_on(ask, &lines, &f"I forget “{name}”.")
