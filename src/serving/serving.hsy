@@ -1,11 +1,11 @@
+import http
 import net
+from http import Request
 from io import File, IoError
 from net import Listener
 from common.problem import Problem
 from serving.answering_page import answer_page
 from serving.office import Office
-from serving.receiving import receive
-from serving.request import Request
 from serving.tabs import is_over, no_tabs
 from thinking.waking import asleep
 from thread import atomic, mutex, scope
@@ -14,6 +14,8 @@ from thread import atomic, mutex, scope
 comptime READERS: size = 6
 # How long a silent connection is kept, in seconds.
 comptime PATIENCE: f64 = 1.0
+# The most bytes accepted at once, enough for large files.
+comptime MOST: size = 268435456
 
 # Gets a port, gives what listens there, on this computer only.
 # Needed before opening the page.
@@ -25,8 +27,8 @@ manual fn listen_on(port: i32) -> Listener raises Problem:
 
 # Gets what listens, answers the page until its last tab is closed.
 # Needed as long as the page is open.
-manual fn serve(listener: &Listener, port: i32):
-    const office: Office = Office(door=mutex(0), turn=mutex(asleep()), tabs=mutex(no_tabs()), open=atomic(True), port=port)
+manual fn serve(listener: &Listener):
+    const office: Office = Office(door=mutex(0), turn=mutex(asleep()), tabs=mutex(no_tabs()), open=atomic(True))
     with scope() as s:
         for _ in range(READERS):
             s.spawn(wait_and_answer, listener, &office)
@@ -38,7 +40,7 @@ priv manual fn wait_and_answer(listener: &Listener, office: &Office):
         try:
             const conn: Optional[File] = check next_visitor(listener, office)
             if conn is not None:
-                const request: Optional[Request] = check receive(&conn)
+                const request: Optional[Request] = check http.receive(&conn, limit=MOST)
                 if request is not None:
                     check answer_page(&conn, &request, office)
         except IoError as _e:

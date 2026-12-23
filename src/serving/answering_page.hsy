@@ -1,4 +1,6 @@
+import http
 import json
+from http import Request, Status
 from io import File, IoError
 from json import JsonError
 from answering.ask import Ask
@@ -6,7 +8,6 @@ from answering.home_answer import home_content
 from answering.routing import reply_to
 from common.problem import Problem
 from serving.office import Office
-from serving.request import Request
 from serving.sending import send
 from serving.tabs import arrive, leave
 
@@ -14,39 +15,40 @@ from serving.tabs import arrive, leave
 # Needed for everything the browser asks; another website cannot pass for Maria's page, and a tab
 # that closes cannot say it is Maria's, but only it knows its name.
 manual fn answer_page(conn: &File, request: &Request, office: &Office) raises IoError:
-    if request.host != f"127.0.0.1:{office.port}" and request.host != f"localhost:{office.port}":
-        check send(conn, "403 Forbidden", "text/plain", "Refused.")
-    elif request.line.starts_with("GET / "):
-        check send(conn, "200 OK", "text/html", &embed("page.html"))
-    elif request.line.starts_with("POST /leave "):
+    const asked: str = f"{request.verb} {request.path}"
+    if not http.is_local(request):
+        check send(conn, Status.Forbidden, "text/plain", "Refused.")
+    elif asked == "GET /":
+        check send(conn, Status.Ok, "text/html", &embed("page.html"))
+    elif asked == "POST /leave":
         with office.tabs as tabs:
-            leave(tabs, &request.body)
-        check send(conn, "200 OK", "text/plain", "")
-    elif not request.marked:
-        check send(conn, "403 Forbidden", "text/plain", "Refused.")
-    elif request.line.starts_with("POST /ask "):
+            leave(tabs, &str.from_any_bytes(&request.body))
+        check send(conn, Status.Ok, "text/plain", "")
+    elif "x-maria" not in request.headers:
+        check send(conn, Status.Forbidden, "text/plain", "Refused.")
+    elif asked == "POST /ask":
         check send_reply(conn, request, office)
-    elif request.line.starts_with("POST /home "):
+    elif asked == "POST /home":
         check send_home(conn, office)
-    elif request.line.starts_with("POST /arrive "):
+    elif asked == "POST /arrive":
         with office.tabs as tabs:
-            arrive(tabs, &request.body)
-        check send(conn, "200 OK", "text/plain", "")
+            arrive(tabs, &str.from_any_bytes(&request.body))
+        check send(conn, Status.Ok, "text/plain", "")
     else:
-        check send(conn, "404 Not Found", "text/plain", "Nothing here.")
+        check send(conn, Status.NotFound, "text/plain", "Nothing here.")
 
 # Gets a request that asks something, sends the answer.
 # Needed one at a time, as answers may change the saved files.
 priv manual fn send_reply(conn: &File, request: &Request, office: &Office) raises IoError:
     mut text: str = ""
     try:
-        const ask: Ask = check json.parse[Ask](&request.body)
+        const ask: Ask = check json.parse[Ask](&str.from_any_bytes(&request.body))
         with office.turn as mind:
             text = json.to_text(&reply_to(&ask, mind))
     except JsonError as e:
-        check send(conn, "400 Bad Request", "text/plain", &e.reason)
+        check send(conn, Status.BadRequest, "text/plain", &e.reason)
         return
-    check send(conn, "200 OK", "application/json", &text)
+    check send(conn, Status.Ok, "application/json", &text)
 
 # Sends what the left band shows.
 # Needed when the page opens and after each change.
@@ -56,6 +58,6 @@ priv manual fn send_home(conn: &File, office: &Office) raises IoError:
         with office.turn as _mind:
             text = json.to_text(&check home_content())
     except Problem as e:
-        check send(conn, "500 Internal Server Error", "text/plain", &e.message)
+        check send(conn, Status.ServerError, "text/plain", &e.message)
         return
-    check send(conn, "200 OK", "application/json", &text)
+    check send(conn, Status.Ok, "application/json", &text)

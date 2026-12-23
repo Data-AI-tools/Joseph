@@ -1,5 +1,4 @@
 import math
-from measuring.summary import total_of
 from scoring.reference import Reference
 
 # The share of the profiles brought back to a bound at each end.
@@ -35,7 +34,7 @@ priv manual fn bounded(sorted: &vector[f64]) -> vector[f64]:
 # Needed to say whether a gap is large or ordinary.
 priv manual fn plain_reference(values: &vector[f64]) -> Reference:
     const count: f64 = f64(len(values))
-    const mean: f64 = total_of(values) / count
+    const mean: f64 = sum[f64](values, start=0.0) / count
     mut squares: f64 = 0.0
     for value in values:
         squares += (value - mean) * (value - mean)

@@ -2,7 +2,6 @@ import fs
 from common.problem import Problem
 from importing.csv_file import read_csv
 from importing.source_file import SourceFile
-from importing.sql_content import SqlContent
 from importing.sql_file import read_sql
 from tables.dataset import Dataset
 from tables.table import Table
@@ -13,7 +12,7 @@ manual fn import_files(owned files: vector[SourceFile], owned name: str) -> Data
     mut data: Dataset = Dataset(name=name, tables=[], links=[])
     for file in files:
         if fs.extension(&file.name.lower(), "sql"):
-            mut content: SqlContent = check read_sql(file.text.copy())
+            mut content: Dataset = check read_sql(&file.text)
             data.links.extend(content.links.take())
             for table in content.tables.take():
                 check add_table(&mut data, table)

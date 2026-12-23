@@ -5,8 +5,7 @@ managed enum Kind:
     Text
     Symbol
 
-# One piece of an SQL file, and the line it is on.
+# One piece of an SQL file.
 manual struct Token:
     kind: Kind
     text: str
-    line: size

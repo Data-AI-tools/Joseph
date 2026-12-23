@@ -1,0 +1,6 @@
+from tables.dataset import Link
+
+# What the tables of an SQL file say of each other: the key of each one, and their links.
+manual struct Declared:
+    keys: dict[str, str]
+    links: vector[Link]

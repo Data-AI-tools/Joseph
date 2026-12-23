@@ -1,0 +1,40 @@
+from common.problem import Problem
+from importing.bytes import in_word
+from importing.cursor import Cursor
+from importing.declared import Declared
+from importing.reader import Reader
+from importing.sql_rules import read_rules
+from importing.tokenizer import statement_at
+from tables.dataset import Link
+
+# Gets the text of an SQL file, gives the links its tables declare.
+# Needed to know which columns name the rows of another table.
+manual fn links_in(text: &str) -> vector[Link]:
+    mut declared: Declared = Declared(keys=dict[str, str](), links=[])
+    mut reader: Reader = Reader(text=text.copy(), at=0)
+    for i in range(byte_len(text)):
+        if starts_create(text, i):
+            try:
+                mut cursor: Cursor = Cursor(tokens=check statement_at(&mut reader, i), at=1)
+                if cursor.eat("TABLE"):
+                    check read_rules(&mut cursor, &mut declared)
+            except Problem as _:
+                pass
+    name_missing_keys(&mut declared)
+    return declared.links.take()
+
+# Gets a text and a position, tells if the word `CREATE` is there.
+# Needed to go straight to the tables, past the rows.
+priv manual fn starts_create(text: &str, at: size) -> bool:
+    if text.byte(at) | 32 != 99 or at + 7 > byte_len(text) or (at > 0 and in_word(text.byte(at - 1))):
+        return False
+    return text.byte(at + 6) <= 32 and text.byte_slice(at, at + 6).upper() == "CREATE"
+
+# Gets what is declared, completes the links that name a table without its column.
+# Needed because SQL then means the key of that table.
+priv manual fn name_missing_keys(declared: &mut Declared):
+    for i in range(len(declared.links)):
+        if declared.links[i].to_column == "":
+            const key: Optional[str] = declared.keys.get(&declared.links[i].to_table)
+            if key is not None:
+                declared.links[i].to_column = key
