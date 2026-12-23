@@ -2,7 +2,7 @@ import io
 from io import File, IoError
 from time import Instant, elapsed, now
 
-# How long Maria waits after its last tab is closed, in seconds; reloading a page closes it for a moment.
+# How long Joseph waits after its last tab is closed, in seconds; reloading a page closes it for a moment.
 comptime GRACE: f64 = 2.0
 # How often the tabs are checked, in seconds.
 comptime PULSE: f64 = 0.5
@@ -17,7 +17,7 @@ manual struct Tabs:
     empty_since: Optional[Instant]
 
 # Gives the tabs before any is open.
-# Needed when Maria starts; it waits for the first one as long as it takes.
+# Needed when Joseph starts; it waits for the first one as long as it takes.
 manual fn no_tabs() -> Tabs:
     return Tabs(here=[], checked=now(), empty_since=None)
 

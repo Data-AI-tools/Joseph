@@ -20,7 +20,7 @@ managed fn one_good_link() -> Examples:
     return Examples(yes=yes, no=no)
 
 # Checks that a wrong instinct is corrected, and that the gain holds on cases set aside.
-# Needed because this is the heart of Maria.
+# Needed because this is the heart of Joseph.
 @test
 managed fn corrects_instinct():
     e = one_good_link()

@@ -16,7 +16,7 @@ manual fn is_model_chosen() -> bool:
         return False
 
 # Gets the mind, loads the model chosen another day.
-# Needed as soon as Maria opens, so that the first message does not wait for it.
+# Needed as soon as Joseph opens, so that the first message does not wait for it.
 manual fn wake_early(mind: &mut Mind):
     try:
         _ = check wake(mind)

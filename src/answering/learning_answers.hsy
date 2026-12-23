@@ -81,7 +81,7 @@ priv manual fn suggestion_row(ask: &Ask, bench: &Bench, one: &Suggestion) -> Row
     row.choices.push(choice("propose_chain", "Add to the chain", "Add this sign to the chain.", ask, "", &to_text(&chain)))
     return row
 
-# Gets a chain, gives the profiles to judge before Maria can learn from them.
+# Gets a chain, gives the profiles to judge before Joseph can learn from them.
 # Needed so that a lack of cases leads somewhere.
 priv manual fn ask_for_cases(ask: &Ask) -> Reply raises Problem:
     mut reply: Reply = check answer_hesitate(ask)

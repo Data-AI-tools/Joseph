@@ -10,7 +10,7 @@ from storing.places import datasets_folder
 from tables.dataset import Dataset
 from tables.table import Table
 
-# Gets a dataset, writes its copy in Maria's folder, in place of the one with the same name.
+# Gets a dataset, writes its copy in Joseph's folder, in place of the one with the same name.
 # Needed so that the data stay available if the source disappears.
 manual fn save_dataset(data: &Dataset) raises Problem:
     const folder: str = fs.join(&check datasets_folder(), &fs.sanitize_name(&data.name))
@@ -30,7 +30,7 @@ manual fn save_dataset(data: &Dataset) raises Problem:
         raise Problem(message=f"Cannot store “{data.name}”: {e.reason}.")
 
 # Gets a table and a path, writes the table there.
-# Needed because Maria keeps tables in a format any tool can open.
+# Needed because Joseph keeps tables in a format any tool can open.
 priv manual fn write_table(path: &str, table: &Table) raises Problem:
     mut rows: vector[vector[str]] = [table.columns.copy()]
     rows.extend(table.rows.copy())
@@ -39,7 +39,7 @@ priv manual fn write_table(path: &str, table: &Table) raises Problem:
     except CsvError as e:
         raise Problem(message=f"Cannot copy “{table.name}”: {e.reason}.")
 
-# Gets one of Maria's own folders, removes it if it is there.
+# Gets one of Joseph's own folders, removes it if it is there.
 # Needed to replace a copy by a newer one.
 priv manual fn remove_folder(path: &str) raises Problem:
     if not fs.exists(path):

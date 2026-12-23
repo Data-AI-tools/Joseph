@@ -1,26 +1,28 @@
-# Maria
+# Joseph
 
 Describe what your experience has taught you, check it on your cases, apply it to all the others.
 
-Maria imports your data, combines weighted indicators, ranks the profiles, explains every score and adjusts the weights to the cases you know. Everything happens on your machine. It is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
+Joseph imports your data, combines weighted indicators, ranks the profiles, explains every score and adjusts the weights to the cases you know. Everything happens on your machine. It is written in [Hesychia](https://github.com/The-Hesychia-language/Hesychia).
 
-**Status:** the engine, the local web page and the local model work. It runs on a Mac with 8 GB of memory and Qwen3 4B; the tests run on Linux.
+Joseph started on 23 December 2026 as a copy of Maria, and will become the tool that prepares the data. Both can be open at the same time: Joseph has its own address, and its own folder for what it saves.
 
-## Open Maria
+**Status:** the engine, the local web page and the local model work. The tests run on Linux; Maria, with the same code, runs on a Mac with 8 GB of memory and Qwen3 4B.
+
+## Open Joseph
 
 ```sh
-hsy run                  # in this folder; http://127.0.0.1:4747/
+hsy run                  # in this folder; http://127.0.0.1:4848/
 ```
 
-This builds Maria for speed (`release = true` in `hesychia.toml`): a debug build, `hsy run --debug`, answers questions about six times slower.
+This builds Joseph for speed (`release = true` in `hesychia.toml`): a debug build, `hsy run --debug`, answers questions about six times slower.
 
-Maria needs a version of Hesychia newer than v0.2.4, with the fixes of 23 December 2026 and `llm.prepare`. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
+Joseph needs a version of Hesychia newer than v0.2.4, with the fixes of 23 December 2026 and `llm.prepare`. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
 
-Words after `--` go to Maria: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build` gives the program in `target/release/`.
+Words after `--` go to Joseph: `hsy run -- --port 5000`, or `--no-browser` to not open the browser. `hsy build` gives the program in `target/release/`.
 
-Maria stops by itself a few seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Maria finishes that answer first; if it is only getting ready, it goes on next time. If the browser crashes, press Ctrl-C in the terminal.
+Joseph stops by itself a few seconds after you close its last tab, and frees the memory of the model. If the model is still answering, Joseph finishes that answer first; if it is only getting ready, it goes on next time. If the browser crashes, press Ctrl-C in the terminal.
 
-Maria reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
+Joseph reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
 Import your files, add the two chains in `examples/` (the smaller one, `rushed-review.json`, first), then follow the buttons. Both examples expect the tables `users` and `evaluations`. Options has a night mode, with a black page. The page is only visible from your computer, loads nothing from the internet and refuses requests from other sites.
 
@@ -28,11 +30,11 @@ Import your files, add the two chains in `examples/` (the smaller one, `rushed-r
 
 Without a model, the page answers clicks, “Why” followed by a profile, and “Who stands out?”. With a model, it understands free questions and creates a chain from your sentences.
 
-1. Download [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). It should fit on a computer with 8 GB of memory.
+1. If you already have a model for Maria, use the same file and go to step 2. Otherwise, download [Qwen3-4B-Q4_K_M.gguf](https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf) (2.5 GB, Apache 2.0 licence). It should fit on a computer with 8 GB of memory.
 2. In the page: Options, “Choose a model”, then open the folder where it is.
-3. The model reads its instructions: “The model is getting ready, please wait...” shows in the question field, which opens when it is done. This is slow, but it happens only once: the result is kept in `~/.maria/model`. Meanwhile, everything else works. Each time Maria opens, the model is loaded at once, so that the first message does not wait for it.
+3. The model reads its instructions: “The model is getting ready, please wait...” shows in the question field, which opens when it is done. This is slow, but it happens only once: the result is kept in `~/.joseph/model`. Meanwhile, everything else works. Each time Joseph opens, the model is loaded at once, so that the first message does not wait for it.
 
-Maria also reads other Mistral, Llama and Qwen models in GGUF format. Results on 48 English sentences that were not used to write the instructions, with the same method in llama.cpp:
+Joseph also reads other Mistral, Llama and Qwen models in GGUF format. Results on 48 English sentences that were not used to write the instructions, with the same method in llama.cpp:
 
 | Model | Size | Requests sorted correctly | Signs sorted correctly |
 | --- | --- | --- | --- |
@@ -40,19 +42,19 @@ Maria also reads other Mistral, Llama and Qwen models in GGUF format. Results on
 | Mistral 7B Instruct v0.3, Q4_K_M | 4.4 GB | 23 of 27 | 18 of 21 |
 | Qwen2.5 1.5B, Q4_K_M | 1.1 GB | 18 of 27 | 17 of 21 |
 
-The instructions are in English. On 48 similar sentences typed in French, Qwen3 4B sorts 20 of 27 requests and 19 of 21 signs correctly. Maria always answers in English.
+The instructions are in English. On 48 similar sentences typed in French, Qwen3 4B sorts 20 of 27 requests and 19 of 21 signs correctly. Joseph always answers in English.
 
 These figures date from the first version of the instructions. With the current ones, Qwen3 4B sorts 84 of 92 requests correctly, and 104 of 112 answers given in the middle of a conversation; some of these sentences were used to adjust the instructions.
 
-When Maria gets a request wrong, rephrase it or use the buttons.
+When Joseph gets a request wrong, rephrase it or use the buttons.
 
 The model calculates nothing and writes nothing. It sorts: what a question asks, what an answer does (describe, ask, correct, stop...), what kind of measure a sign needs (duration, count, grade...), and whether the sign means “high” or “low”. For an idea you picked, it says which way it counts for what you look for. The code finds the names, picks the measure closest to your words and does all the calculations.
 
-To create a chain, tell Maria who or what you want to find, then each sign, one after the other. You can ask a question, take something back or stop at any moment: she answers and the conversation goes on. Say no when you have nothing to add, and she shows the chain; if nothing comes to mind, ask her: she gives numbered ideas from your data, and you answer with the numbers you like, such as “1 and 3” or “all but 2”. Each line says in one sentence what is compared; you can change the measure or the direction, remove the line, or go on talking to add another. Nothing is saved until you agree.
+To create a chain, tell Joseph who or what you want to find, then each sign, one after the other. You can ask a question, take something back or stop at any moment: Joseph answers and the conversation goes on. Say no when you have nothing to add, and Joseph shows the chain; if nothing comes to mind, ask for ideas: Joseph gives numbered ones from your data, and you answer with the numbers you like, such as “1 and 3” or “all but 2”. Each line says in one sentence what is compared; you can change the measure or the direction, remove the line, or go on talking to add another. Nothing is saved until you agree.
 
 ## Where your data is
 
-The data is copied into `~/.maria` (or `MARIA_HOME`): one folder of CSV files per dataset in `data`, the chains in `chains.json`, your opinions in `cases.json`.
+The data is copied into `~/.joseph` (or `JOSEPH_HOME`): one folder of CSV files per dataset in `data`, the chains in `chains.json`, your opinions in `cases.json`.
 
 ## How the score is calculated
 
@@ -61,11 +63,11 @@ The data is copied into `~/.maria` (or `MARIA_HOME`): one folder of CSV files pe
 3. The gap to this average is counted in standard deviations, so that signs in different units can be added, and capped at 3 per link.
 4. The score is the weighted average of these gaps. Weak, normal and strong are worth 1, 2 and 4.
 
-The percentages shown are the gaps to the average; they explain the score but do not calculate it. A sign needs three rows per profile, otherwise it does not count. A negative duration is left out, and Maria says so.
+The percentages shown are the gaps to the average; they explain the score but do not calculate it. A sign needs three rows per profile, otherwise it does not count. A negative duration is left out, and Joseph says so.
 
 ## How the calibration is checked
 
-At least three yes and three no are needed. Maria sets aside one yes and one no, adjusts the weights on the other cases, then looks whether the yes comes ahead of the no. It does this again for every pair, 200 at most. It only suggests new weights if they do better than yours on these cases set aside.
+At least three yes and three no are needed. Joseph sets aside one yes and one no, adjusts the weights on the other cases, then looks whether the yes comes ahead of the no. It does this again for every pair, 200 at most. It only suggests new weights if they do better than yours on these cases set aside.
 
 ## Write a chain
 

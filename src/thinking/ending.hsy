@@ -4,7 +4,7 @@ manual fn is_ending(text: &str) -> bool:
     return is_one_of(text, &["no", "nope", "nothing", "nothing else", "nothing more", "no more", "no thanks", "no thank you", "that's all", "thats all", "that is all", "that's it", "that is it", "no that's all", "no that's it", "done", "i'm done", "i am done", "finished", "show me", "show me the chain"])
 
 # Gets what somebody typed, tells if they say yes.
-# Needed because a yes answers the question Maria just asked.
+# Needed because a yes answers the question Joseph just asked.
 manual fn is_agreement(text: &str) -> bool:
     return is_one_of(text, &["yes", "yes please", "yep", "yeah", "ok", "okay", "sure", "of course", "yes save it", "save it", "yes it does", "it does", "perfect", "it's perfect", "looks good", "it suits me", "yes it suits me", "this chain suits me"])
 

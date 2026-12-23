@@ -8,24 +8,24 @@ MODE=${1:-valgrind}
 PORT=$((20000 + $$ % 20000))
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
-export MARIA_HOME="$WORK/home"
+export JOSEPH_HOME="$WORK/home"
 D=tests/data
 FAILED=0
 COUNT=0
 
 if [ "$MODE" = asan ]; then
-    hsy build src/main.hsy --emit-c -o "$WORK/maria" || exit 1
-    cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fopenmp-simd -w "$WORK/maria.c" -o "$WORK/maria" -lm -lpthread || exit 1
+    hsy build src/main.hsy --emit-c -o "$WORK/joseph" || exit 1
+    cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fopenmp-simd -w "$WORK/joseph.c" -o "$WORK/joseph" -lm -lpthread || exit 1
     export ASAN_OPTIONS=detect_leaks=1:exitcode=99 UBSAN_OPTIONS=exitcode=99
-    RUN="$WORK/maria"
+    RUN="$WORK/joseph"
 else
-    hsy build src/main.hsy -o "$WORK/maria" || exit 1
-    RUN="valgrind -q --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all --error-exitcode=99 $WORK/maria"
+    hsy build src/main.hsy -o "$WORK/joseph" || exit 1
+    RUN="valgrind -q --leak-check=full --show-leak-kinds=all --errors-for-leak-kinds=all --error-exitcode=99 $WORK/joseph"
 fi
 $RUN --no-browser --port $PORT >"$WORK/out" 2>&1 &
 SERVER=$!
 
-web() { curl -s --noproxy '*' -H 'X-Maria: 1' "$@"; }
+web() { curl -s --noproxy '*' -H 'X-Joseph: 1' "$@"; }
 for _ in $(seq 50); do web "http://127.0.0.1:$PORT/" >/dev/null && break; sleep 0.2; done
 
 # The text expected in the answer, then what the page asks.
@@ -36,7 +36,7 @@ says() {
 }
 ask() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[1],chain=a[2],dataset=a[3],profile=a[4],value=a[5],files=[dict(name=p.split("/")[-1],text=open(p).read()) for p in a[6:]] or None)))' "$@"; }
 
-# Closes the last tab, then checks that Maria stops without any leak.
+# Closes the last tab, then checks that Joseph stops without any leak.
 finish() {
     leave
     wait $SERVER
@@ -48,7 +48,7 @@ finish() {
 }
 # A tab is a connection that stays open; leaving is cutting it.
 TABS=()
-arrive() { curl -sN --noproxy '*' -H 'X-Maria: 1' -X POST "http://127.0.0.1:$PORT/stay" >/dev/null & TABS+=($!); sleep 0.5; }
+arrive() { curl -sN --noproxy '*' -H 'X-Joseph: 1' -X POST "http://127.0.0.1:$PORT/stay" >/dev/null & TABS+=($!); sleep 0.5; }
 leave() { kill "${TABS[-1]}"; wait "${TABS[-1]}" 2>/dev/null; unset 'TABS[-1]'; }
 
 if [ -n "${2:-}" ]; then
@@ -158,10 +158,10 @@ says "Nothing was changed" "$(ask cancel "" "" "" "")"
 [ "$(web -H 'Host: elsewhere.example' "http://127.0.0.1:$PORT/")" = "Refused." ] || { echo "FAILED: other site accepted"; FAILED=$((FAILED + 1)); }
 exec 3<>/dev/tcp/127.0.0.1/$PORT
 case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *Easy*) ;; *) echo "FAILED: the page is blocked"; FAILED=$((FAILED + 1)) ;; esac
-printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Maria: 1\r\nContent-Length: 50\r\n\r\ncut' $PORT >&3
+printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Joseph: 1\r\nContent-Length: 50\r\n\r\ncut' $PORT >&3
 exec 3>&-
 
-# Reloading a tab or closing one of two changes nothing; closing the last one stops Maria.
+# Reloading a tab or closing one of two changes nothing; closing the last one stops Joseph.
 arrive; arrive; leave; leave; sleep 2; arrive
 sleep 12
 web "http://127.0.0.1:$PORT/" >/dev/null || { echo "FAILED: stopped while a tab is open"; FAILED=$((FAILED + 1)); }

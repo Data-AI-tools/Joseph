@@ -16,7 +16,7 @@ managed fn two_roles():
     equal(sign_sentence(swap, "users.login"), "Compare how often the evaluated user and the evaluator also swap roles in the evaluated user's evaluations against the average of all users")
 
 # Checks the sentences on data of another kind.
-# Needed because Maria knows no subject in advance.
+# Needed because Joseph knows no subject in advance.
 @test
 managed fn other_subjects():
     count = Sign(table="late_payments", link="customer_id", measure=Measure.Count)
@@ -30,8 +30,8 @@ managed fn other_subjects():
     big = Sign(table="orders", link="customer_id", measure=Measure.Share, matching=Condition(column="status", test=Test.Equal, value="returned"), keep=[Condition(column="price", test=Test.Above, value="100")])
     equal(sign_sentence(big, "customers.id"), "Compare how often status is returned in the customer's orders, only when price is above 100, against the average of all customers")
 
-# Checks that Maria waits for a first tab; tests/page.sh opens and closes real ones.
-# Needed because closing her too early would lose a conversation.
+# Checks that Joseph waits for a first tab; tests/page.sh opens and closes real ones.
+# Needed because closing too early would lose a conversation.
 @test
 managed fn tabs():
     open = no_tabs()

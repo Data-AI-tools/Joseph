@@ -16,7 +16,7 @@ from thinking.fitting import best_first
 from thinking.kind import kind_of, of_kind
 
 # Gets a draft and, as the profile, the position of a link, shows every measure it could use.
-# Needed when Maria did not choose the right one.
+# Needed when Joseph did not choose the right one.
 manual fn answer_measures(ask: &Ask) -> Reply raises Problem:
     const chain: Chain = check chain_in(&ask.value)
     const at: size = first_in(&ask.profile, len(chain.links))

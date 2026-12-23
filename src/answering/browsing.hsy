@@ -31,7 +31,7 @@ manual fn answer_browse(ask: &Ask) -> Reply raises Problem:
     except IoError as e:
         raise Problem(message=f"Cannot read “{ask.value}”: {e.reason}.")
     if len(reply.rows) == 0:
-        reply.note = "No .gguf model or folder here. Maria reads Mistral, Llama and Qwen models in GGUF format."
+        reply.note = "No .gguf model or folder here. Joseph reads Mistral, Llama and Qwen models in GGUF format."
     return reply
 
 # Gets a path, gives its line if it is a folder or a model.

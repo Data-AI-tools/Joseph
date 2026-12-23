@@ -1,7 +1,7 @@
 from answering.ask import Ask
 from answering.chain_answers import describe_chain
 from answering.drafting_answers import ask_for_goal, ask_for_signs
-from answering.helping import about_maria, not_understood, without_model
+from answering.helping import about_joseph, not_understood, without_model
 from answering.learning_answers import answer_calibrate, answer_suggest
 from answering.naming import chain_named, profile_named
 from answering.profile_answers import answer_hesitate, answer_rank, answer_why
@@ -40,7 +40,7 @@ manual fn answer_aim(about: &Ask, aim: Aim) -> Reply raises Problem:
     if aim == Aim.Create:
         return check ask_for_goal(about)
     if aim == Aim.Help:
-        return about_maria(about)
+        return about_joseph(about)
     if about.chain == "" or aim == Aim.Other or aim == Aim.Why:
         return not_understood(about)
     return check follow(about, aim)

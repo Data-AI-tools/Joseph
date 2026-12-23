@@ -39,7 +39,7 @@ manual fn idea_named(signs: &vector[Sign], text: &str, place: &str) -> Optional[
             return sign.copy()
     return None
 
-# Gets what somebody typed, tells if they ask Maria for ideas.
+# Gets what somebody typed, tells if they ask Joseph for ideas.
 # Needed to help at once; “no other idea” means the opposite.
 manual fn wants_ideas(text: &str) -> bool:
     const low: str = f" {text.lower().replace("’", "'").replace(",", " ").replace("?", " ").replace(".", " ")} "

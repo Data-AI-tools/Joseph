@@ -27,7 +27,7 @@ manual fn describe_data(ask: &Ask) -> Reply raises Problem:
     return reply
 
 # Gets a link nobody confirmed, gives its line with a button to confirm it.
-# Needed because Maria never links two files on its own.
+# Needed because Joseph never links two files on its own.
 priv manual fn link_row(ask: &Ask, link: &Link) -> Row:
     const start: str = f"{link.from_table}.{link.from_column}"
     const end: str = f"{link.to_table}.{link.to_column}"

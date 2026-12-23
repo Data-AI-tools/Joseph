@@ -14,7 +14,7 @@ from thinking.understanding import turn_in
 comptime VIEW: size = 1024
 
 # Gives a mind without a model.
-# Needed when Maria starts, before its model is loaded.
+# Needed when Joseph starts, before its model is loaded.
 manual fn asleep() -> Mind:
     return Mind(path="", model=None)
 
@@ -59,6 +59,6 @@ priv manual fn model_in(path: &str) -> Model raises Problem:
     try:
         return check llm.load(path, context=VIEW)
     except LlmError as e:
-        raise Problem(message=f"This model is not suitable: {e.reason}. Maria reads Mistral, Llama and Qwen models in GGUF format.")
+        raise Problem(message=f"This model is not suitable: {e.reason}. Joseph reads Mistral, Llama and Qwen models in GGUF format.")
     except IoError as e:
         raise Problem(message=f"This model cannot be read: {e.reason}.")

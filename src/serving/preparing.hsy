@@ -6,7 +6,7 @@ from time import sleep
 comptime BREATH: f64 = 0.05
 comptime REST: f64 = 0.3
 
-# Makes the model ready once the page shows, as long as Maria is open.
+# Makes the model ready once the page shows, as long as Joseph is open.
 # Needed because reading its instructions is what takes it the longest, and loading it slows the browser down.
 manual fn prepare(office: &Office):
     while office.open.load() and not office.visited.load():

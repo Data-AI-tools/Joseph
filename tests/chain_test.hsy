@@ -50,7 +50,7 @@ managed fn signs():
     equal(f"{measure_sign(d, visit_sign(Measure.Concentration, partner), p).values}", "[0.6666666666666666, 1.0, None]")
 
 # Checks that a link nobody confirmed is proposed, and refused until then.
-# Needed because Maria never links files on its own.
+# Needed because Joseph never links files on its own.
 @test
 managed fn unconfirmed_link():
     d = small_data()

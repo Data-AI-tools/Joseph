@@ -13,16 +13,16 @@ manual fn not_understood(about: &Ask) -> Reply:
     return reply
 
 # Gets a question, tells what is understood while no model is chosen.
-# Needed because Maria must stay useful without a model.
+# Needed because Joseph must stay useful without a model.
 manual fn without_model(ask: &Ask) -> Reply:
     mut reply: Reply = reply_with("To read your questions, I need a local model.")
     reply.note = "Without it, I understand “Why” followed by a profile, and “Who stands out?” for the selected chain."
     reply.choices.push(choice("options", "Choose a model", "Which local model should be used?", ask, "", ""))
     return reply
 
-# Tells what Maria does and what to ask her.
+# Tells what Joseph does and what to ask.
 # Needed when somebody asks how it works.
-manual fn about_maria(about: &Ask) -> Reply:
+manual fn about_joseph(about: &Ask) -> Reply:
     mut reply: Reply = reply_with("Tell me who or what you want to find in your data. I give you ideas of what to look at, I build a chain of indicators with you, and I rank everybody with it.")
     reply.note = "You can then ask who stands out and why, or give your opinion on some profiles so that I adjust the weights."
     reply.choices.push(choice("wish", "Create an indicator", "I want to create a new indicator.", about, "", ""))

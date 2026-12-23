@@ -53,7 +53,7 @@ priv manual fn wait_and_answer(listener: &Listener, office: &Office):
         except IoError as _e:
             pass
 
-# Gives the next connection, none once Maria is closed.
+# Gives the next connection, none once Joseph is closed.
 # Needed because two threads waiting for the same visitor would leave one waiting forever.
 priv manual fn next_visitor(listener: &Listener, office: &Office) -> Optional[File] raises IoError:
     with office.door as door:

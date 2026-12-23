@@ -15,17 +15,17 @@ from serving.sending import send
 # Gets a request, tells if a tab says that it is open.
 # Needed because its connection is kept as long as the tab.
 manual fn is_tab(request: &Request) -> bool:
-    return request.verb == "POST" and request.path == "/stay" and http.is_local(request) and "x-maria" in request.headers
+    return request.verb == "POST" and request.path == "/stay" and http.is_local(request) and "x-joseph" in request.headers
 
 # Gets a request, sends the page, an answer, or a refusal.
-# Needed for everything the browser asks; another website cannot pass for Maria's page.
+# Needed for everything the browser asks; another website cannot pass for Joseph's page.
 manual fn answer_page(conn: &File, request: &Request, office: &Office) raises IoError:
     const asked: str = f"{request.verb} {request.path}"
     if not http.is_local(request):
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "GET /":
         check send(conn, Status.Ok, "text/html", &embed("page.html"))
-    elif "x-maria" not in request.headers:
+    elif "x-joseph" not in request.headers:
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "POST /ask":
         check send_reply(conn, request, office)

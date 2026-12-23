@@ -16,7 +16,7 @@ comptime WAY_RULES: str = "An expert is looking for people to watch. They descri
 manual fn aim_prompt() -> Prompt:
     return Prompt(name="requests", rules=AIM_RULES.copy(), words=["ranking", "score", "description", "opinion", "weights", "signs", "new", "create", "help", "other"], short=True)
 
-# Gives the way to find what somebody does when they answer Maria.
+# Gives the way to find what somebody does when they answer Joseph.
 # Needed because they can ask, correct or stop at any moment, not only describe.
 manual fn turn_prompt() -> Prompt:
     return Prompt(name="turns", rules=TURN_RULES.copy(), words=["sign", "goal", "done", "undo", "question", "stop"], short=True)

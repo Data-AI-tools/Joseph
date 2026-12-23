@@ -4,14 +4,14 @@ from io import print, stderr
 from common.problem import Problem
 from serving.opening_page import run_page
 
-# Maria: describe what your experience has taught you, check it, apply it.
+# Joseph: describe what your experience has taught you, check it, apply it.
 manual struct Settings:
     # The port of the page
-    port: i64 = 4747
+    port: i64 = 4848
     # Does not open the browser
     no_browser: bool = False
 
-# Opens Maria, and ends with an error code when her page could not be opened.
+# Opens Joseph, and ends with an error code when its page could not be opened.
 # Needed as the way in; everything is released before the program stops.
 managed fn main():
     if not opened(args.from_command_line[Settings]()):

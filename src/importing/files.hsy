@@ -7,7 +7,7 @@ from tables.dataset import Dataset
 from tables.table import Table
 
 # Gets files and a name, gives all the tables they hold.
-# Needed as the first step with Maria.
+# Needed as the first step with Joseph.
 manual fn import_files(owned files: vector[SourceFile], owned name: str) -> Dataset raises Problem:
     mut data: Dataset = Dataset(name=name, tables=[], links=[])
     for file in files:
@@ -20,7 +20,7 @@ manual fn import_files(owned files: vector[SourceFile], owned name: str) -> Data
             const table: Table = check read_csv(fs.stem(&file.name), &file.text)
             check add_table(&mut data, table)
     if len(data.tables) == 0:
-        raise Problem(message=f"No table found in “{data.name}”. Maria reads .csv and .sql files.")
+        raise Problem(message=f"No table found in “{data.name}”. Joseph reads .csv and .sql files.")
     return data
 
 # Gets a dataset and a table, adds the table unless its name is taken.
