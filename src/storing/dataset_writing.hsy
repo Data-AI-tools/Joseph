@@ -39,7 +39,7 @@ manual fn save_changes(data: &Dataset) raises Problem:
 # Gets a folder, a dataset and the names of its tables, writes all that is not in the tables.
 # Needed to read them back together.
 priv manual fn write_manifest(folder: &str, data: &Dataset, owned names: vector[str]) raises Problem:
-    const manifest: Manifest = Manifest(name=data.name.copy(), tables=names, links=data.links.copy(), decisions=data.decisions.copy(), additions=data.additions.copy())
+    const manifest: Manifest = Manifest(name=data.name.copy(), tables=names, links=data.links.copy(), decisions=data.decisions.copy(), additions=data.additions.copy(), fetched=data.fetched.copy())
     check write_text(&fs.join(folder, "dataset.json"), &json.to_text(&manifest, indent=2))
 
 # Gets a table and a path, writes the table there.

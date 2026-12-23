@@ -1,4 +1,0 @@
-{"name": "Double", "profiles": "students.name", "links": [
-  {"name": "Easy", "weight": "strong", "direction": "up", "chain": "Easy"},
-  {"name": "Grades again", "weight": "weak", "direction": "up", "sign": {"table": "grades", "link": "student", "measure": "mean", "column": "grade"}}
-]}

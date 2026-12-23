@@ -1,0 +1,26 @@
+import json
+from json import JsonError
+from answering.ask import Ask
+from calling.action import Action
+from common.problem import Problem
+
+# Gets a text, gives the action written in it.
+# Needed for a conversation that goes on, and for a file somebody shares.
+manual fn read_action(text: &str) -> Action raises Problem:
+    try:
+        return check json.parse[Action](text)
+    except JsonError as e:
+        raise Problem(message=f"This file does not describe an action (line {e.line}): {e.reason}.")
+
+# Gets a request and the action described so far, gives the request that the next words typed complete.
+# Needed because nothing is kept between two answers.
+manual fn acting_ask(ask: &Ask, action: &Action) -> Ask:
+    return Ask(action="acting", route=ask.route.copy(), dataset=ask.dataset.copy(), profile="", value=json.to_text(action))
+
+# Gets a conversation, gives it without the words just typed.
+# Needed to go on from there when they lead nowhere.
+manual fn without_last(ask: &Ask) -> Ask:
+    const lines: vector[str] = ask.value.split("\n")
+    mut before: Ask = ask.copy()
+    before.value = "\n".join(&lines[:len(lines) - 1])
+    return before

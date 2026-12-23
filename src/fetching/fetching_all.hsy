@@ -1,0 +1,76 @@
+import http
+from http import Response, Session
+from calling.action import Action
+from calling.address import origin_of
+from calling.filling import full_address
+from calling.key import Key
+from common.problem import Problem
+from fetching.calling_once import call, joined
+from fetching.fetched import Fetched, Piece
+from fetching.reading_answer import read_piece
+from fetching.refusal import Refusal
+from fetching.refusing import refusal_for
+from fetching.stacking import stack, told
+from tables.table import Table
+from thread import atomic
+from time import sleep
+
+# The pause between two pieces, in seconds, so as not to disturb the service.
+comptime PAUSE: f64 = 0.2
+
+# Gets an action, a key, how many pieces to read and whether to go on, gives what the service holds.
+# Needed for the sample and for the whole; what comes back is never half of it without saying so.
+manual fn fetch(action: &Action, key: &Optional[Key], pieces: size, open: &atomic[bool]) -> Fetched:
+    mut fetched: Fetched = Fetched(table=Table(name=action.table.copy(), columns=[], rows=[]))
+    try:
+        check fetch_pieces(action, key, pieces, open, &mut fetched)
+    except Refusal as e:
+        fetched.trouble = e.message.copy()
+        fetched.wants_key = e.wants_key
+    except Problem as e:
+        fetched.trouble = e.message.copy()
+    return fetched
+
+# Gets the same and what was read so far, adds each piece to it until the last one.
+# Needed because long lists come piece by piece, each one naming the next.
+priv manual fn fetch_pieces(action: &Action, key: &Optional[Key], pieces: size, open: &atomic[bool], fetched: &mut Fetched) raises Problem | Refusal:
+    mut session: Session = Session()
+    mut here: str = full_address(action)
+    mut seen: vector[str] = []
+    mut left_out: vector[str] = []
+    while here != "" and len(seen) < pieces and open.load():
+        if len(seen) > 0:
+            sleep(PAUSE)
+        seen.push(here.copy())
+        const piece: Piece = check one_piece(&mut session, &here, key, &action.table)
+        for name in &piece.left_out:
+            if name not in left_out:
+                left_out.push(name.copy())
+        const none_left: bool = len(piece.table.rows) == 0
+        fetched.total = piece.total
+        stack(&mut fetched.table, &piece.table)
+        here = "" if piece.next == "" or none_left or pieces == 1 else check next_address(&here, &piece.next)
+        if here in seen:
+            here = ""
+    if not open.load():
+        raise Refusal(message="Joseph is closing, so I stopped there.")
+    fetched.notes = told(&fetched.table, fetched.total, &left_out, here != "", pieces == 1)
+
+# Gets an address and a key, gives the rows found there.
+# Needed for each piece, the first one included.
+priv manual fn one_piece(session: &mut Session, address: &str, key: &Optional[Key], name: &str) -> Piece raises Problem | Refusal:
+    const answer: Response = check call(session, address, key)
+    const code: i64 = http.code(&answer.status)
+    if code < 200 or code > 299:
+        raise refusal_for(code, key is not None)
+    return check read_piece(&answer, name)
+
+# Gets where we are and the next address a service gives, gives it whole.
+# Needed because it must stay on the same service, where the key belongs; some forget that they are behind https.
+priv manual fn next_address(here: &str, next: &str) -> str raises Problem | Refusal:
+    mut whole: str = check joined(here, next)
+    if here.starts_with("https://") and whole.starts_with("http://"):
+        whole = "https://" + whole.byte_slice(7, byte_len(whole))
+    if check origin_of(&whole) != check origin_of(here):
+        raise Refusal(message="The rest of this answer is on another service, so I stopped there and kept nothing.")
+    return whole

@@ -1,8 +1,0 @@
-from chaining.weight import Direction
-from measuring.sign import Sign
-
-# A sign that separates the known cases, and how often it orders a pair of them well.
-manual struct Suggestion:
-    sign: Sign
-    direction: Direction
-    right: f64

@@ -1,4 +1,0 @@
-# What is usual among the profiles: the mean, and how far from it they usually are.
-manual struct Reference:
-    mean: f64
-    spread: f64

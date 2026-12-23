@@ -1,0 +1,55 @@
+from answering.ask import Ask, Choice
+from answering.conversing import acting_ask
+from answering.describing_action import go_on
+from answering.errand import Errand
+from answering.reply import Reply
+from answering.travelling import saving_trip, told, trip_for
+from answering.writing import choice, reply_with
+from calling.action import Action, Setting
+from calling.changing import changes_in
+from calling.placing import new_name_in, place_said
+from calling.setting_values import with_values
+from calling.wording import is_question
+from common.problem import Problem
+from storing.dataset_reading import dataset_names
+from thinking.ending import is_agreement, is_refusal
+from thinking.short_answers import is_running
+
+# Gets a request, a complete action and new words, saves it, changes it or runs it, or gives nothing if they are about something else.
+# Needed once the person has seen what the action brings.
+manual fn refine(ask: &Ask, action: &Action, last: &str) -> Errand raises Problem:
+    if is_agreement(last):
+        return check saving_trip(ask, action)
+    if is_running(last):
+        return check trip_for(ask, action, "trial")
+    if is_refusal(last):
+        mut reply: Reply = reply_with("What should I change?")
+        reply.note = "Its name, a setting such as the year, the address, or where the result goes."
+        reply.following = acting_ask(ask, action)
+        return told(reply)
+    mut next: Action = action.copy()
+    const name: str = new_name_in(last)
+    const place: Optional[str] = place_said(last, action, &check dataset_names())
+    if name != "" or place is not None:
+        next.name = name if name != "" else action.name.copy()
+        next.dataset = place if place is not None else action.dataset.copy()
+        return told(confirm(ask, &next))
+    const changes: vector[Setting] = changes_in(action, last)
+    if is_question(last) or len(changes) == 0:
+        return Errand()
+    return check go_on(ask, &with_values(action, &changes))
+
+# Gets a request and an action, says its name and where it goes, and offers to save it.
+# Needed when nothing has to be fetched again.
+priv manual fn confirm(ask: &Ask, action: &Action) -> Reply:
+    mut reply: Reply = reply_with(f"It will be called “{action.name}”, and its result will go to “{action.dataset}”.")
+    reply.note = "Shall I save it?"
+    reply.choices = saving_choices(ask, action)
+    reply.following = acting_ask(ask, action)
+    return reply
+
+# Gets a request and an action, gives the buttons to save it or not.
+# Needed each time the action is shown.
+manual fn saving_choices(ask: &Ask, action: &Action) -> vector[Choice]:
+    const value: str = acting_ask(ask, action).value
+    return [choice("save_action", "Yes, save it", "This action suits me.", ask, "", &value), choice("cancel", "No", "Do not save it.", ask, "", "")]

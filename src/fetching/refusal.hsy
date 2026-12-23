@@ -1,0 +1,4 @@
+# Why a service gave nothing, told to the person, and whether a key could change that.
+manual struct Refusal:
+    message: str
+    wants_key: bool = False

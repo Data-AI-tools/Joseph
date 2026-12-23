@@ -1,8 +1,0 @@
-# What somebody does when they answer Joseph, in the order of the words of `turn_prompt`.
-managed enum Turn:
-    Sign
-    Goal
-    Done
-    Undo
-    Question
-    Stop

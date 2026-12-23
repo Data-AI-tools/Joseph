@@ -1,0 +1,43 @@
+import csv
+import http
+import json
+from csv import CsvError
+from http import Response
+from json import JsonError, Value
+from fetching.fetched import Piece
+from fetching.finding_rows import Found, rows_in
+from fetching.flattening import table_of
+from fetching.long_numbers import keep_long_numbers
+from fetching.paging import next_in, total_in
+from fetching.refusal import Refusal
+from tables.table import Table
+
+# Gets an answer and the name of the table, gives the rows it holds and what it says of the rest.
+# Needed because services answer in JSON, and some in CSV.
+manual fn read_piece(answer: &Response, name: &str) -> Piece raises Refusal:
+    const kind: str = http.media_type(answer)
+    const text: str = csv.decode(&answer.body)
+    if text.strip() == "":
+        return Piece(table=Table(name=name.copy(), columns=[], rows=[]))
+    if "csv" in kind:
+        return Piece(table=check csv_table(answer, name), next=next_in(answer, &Value.Null), total=total_in(answer, &Value.Null))
+    if "html" in kind or text.strip().starts_with("<"):
+        raise Refusal(message="This address gives a page made for people, not data. Look for the address of its API in the documentation of the service.")
+    try:
+        const value: Value = check json.parse(&keep_long_numbers(&text))
+        const found: Found = rows_in(&value)
+        mut left_out: vector[str] = found.others.copy()
+        const table: Table = table_of(name, &found.rows, &mut left_out)
+        return Piece(table=table, left_out=left_out, total=total_in(answer, &value), next=next_in(answer, &value))
+    except JsonError as e:
+        raise Refusal(message=f"I cannot read this answer: it is neither JSON nor CSV ({e.reason}).")
+
+# Gets an answer in CSV and a name, gives its table.
+# Needed because some services give files as a spreadsheet writes them.
+priv manual fn csv_table(answer: &Response, name: &str) -> Table raises Refusal:
+    try:
+        mut rows: vector[vector[str]] = check csv.tidy(&answer.body)
+        const columns: vector[str] = rows.remove(0) if len(rows) > 0 else []
+        return Table(name=name.copy(), columns=columns, rows=rows)
+    except CsvError as e:
+        raise Refusal(message=f"I cannot read this answer, line {e.line}: {e.reason}.")

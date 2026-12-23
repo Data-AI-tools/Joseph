@@ -1,4 +1,5 @@
-from thinking.fitting import shared
+# How many letters two words must share at their start to be seen as the same.
+comptime ROOT: size = 4
 
 # Gets a text such as “remove the second one” and what was said, gives the position of what it is about.
 # Needed to take back the right thing; the closest words win when no place is named.
@@ -18,3 +19,13 @@ manual fn pointed(text: &str, said: &vector[str]) -> Optional[size]:
             most = score
             best = i
     return best
+
+# Gets the words of a thing and a text, gives how many words of the text start like one of them.
+# Needed because people seldom use the exact names.
+priv manual fn shared(words: &str, text: &str) -> size:
+    const known: str = " " + words.lower()
+    mut count: size = 0
+    for word in text.lower().replace("'", " ").split():
+        if len(word) >= ROOT and f" {word[:ROOT]}" in known:
+            count += 1
+    return count

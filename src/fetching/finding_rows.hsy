@@ -1,0 +1,64 @@
+from json import Value
+from fetching.shapes_of_answers import dated_rows, is_dated, is_thing, wrapper_in
+
+# The names under which services put their rows, and those that only wrap them.
+comptime USUAL: str = " data results items records rows value values entries content "
+
+# The rows found in an answer, and the names of the other lists beside them.
+manual struct Found:
+    rows: vector[Value]
+    others: vector[str] = []
+
+# Gets an answer, gives its rows, wherever the service put them.
+# Needed because one service answers with a list, another wraps it with counts and links.
+manual fn rows_in(answer: &Value) -> Found:
+    match answer:
+        case Value.List(items):
+            return Found(rows=items.copy())
+        case Value.Object(fields):
+            const lists: vector[str] = lists_of(fields)
+            const best: Optional[str] = best_of(&lists, fields)
+            if best is not None:
+                mut found: Found = rows_in(&fields[best])
+                for name in lists:
+                    if name != best:
+                        found.others.push(name)
+                return found
+            const wrapped: Optional[str] = wrapper_in(fields)
+            if wrapped is not None:
+                return rows_in(&fields[wrapped])
+            return Found(rows=dated_rows(fields) if is_dated(fields) else [answer.copy()])
+        case Value.Null:
+            return Found(rows=[])
+        case _:
+            return Found(rows=[answer.copy()])
+
+# Gets the parts of an answer, gives the names of its lists of things; one thing with lists of its own has an id and is a row.
+# Needed to tell a wrapped list from a single thing.
+priv manual fn lists_of(fields: &dict[str, Value]) -> vector[str]:
+    mut names: vector[str] = []
+    for name in fields.keys():
+        match &fields[name]:
+            case Value.List(items):
+                const usual: bool = f" {name.lower()} " in USUAL
+                if usual or ("id" not in fields and (len(items) == 0 or is_thing(&items[0]))):
+                    names.push(name.copy())
+            case _:
+                pass
+    return names
+
+# Gets the names of some lists, gives the one that holds the rows: one with a usual name, or the longest.
+# Needed because an answer can hold several.
+priv manual fn best_of(names: &vector[str], fields: &dict[str, Value]) -> Optional[str]:
+    mut best: Optional[str] = None
+    mut most: size = 0
+    for name in names:
+        match &fields[name]:
+            case Value.List(items):
+                const weight: size = len(items) + (size(1000000000) if f" {name.lower()} " in USUAL else size(1))
+                if weight > most:
+                    most = weight
+                    best = name.copy()
+            case _:
+                pass
+    return best

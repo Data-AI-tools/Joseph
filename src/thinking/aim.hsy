@@ -1,12 +1,10 @@
 # What a question asks for, in the order of the words of `aim_prompt`.
 managed enum Aim:
-    Rank
-    Why
+    Fetch
+    Actions
+    Add
+    Check
+    Export
     Describe
-    Judge
-    Calibrate
-    NewSigns
-    NewIndicator
-    Create
     Help
     Other

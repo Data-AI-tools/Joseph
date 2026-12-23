@@ -1,0 +1,50 @@
+import url
+from calling.action import Action, Setting
+from calling.address import origin_of, parts_of
+from calling.blanks import blanks_of, with_blanks
+from calling.key import Key, Spot
+from common.problem import Problem
+
+# The names under which services take a key in an address, without signs or capitals.
+comptime SECRETS: str = " key apikey accesskey accesstoken token authtoken authorization auth secret clientsecret password passwd pwd signature sig subscriptionkey appkey apitoken privatekey sessionid jwt bearer "
+
+# What was read in an address: the action, and the key that was written in it, kept apart.
+manual struct Reading:
+    action: Action
+    key: Optional[Key] = None
+
+# Gets a name and an address, gives the action they make; what looks like a key is taken out of it.
+# Needed because an address copied from a service holds everything at once.
+manual fn read_address(name: &str, address: &str) -> Reading raises Problem:
+    if (check parts_of(address)).user != "":
+        raise Problem(message="This address holds a password, before the @ sign. Give it to me without that part, and I will ask for the key apart.")
+    const origin: str = check origin_of(address)
+    const whole: str = address.split("#")[0].copy()
+    const base: str = whole.split("?")[0].copy()
+    mut read: Reading = Reading(action=Action(name=name.copy(), address=with_blanks(&base)))
+    for blank in blanks_of(&read.action.address):
+        read.action.settings.push(Setting(name=blank, value=""))
+    for setting in settings_of(&whole.byte_slice(byte_len(base), byte_len(whole))):
+        if not is_secret(&setting.name):
+            read.action.settings.push(setting)
+        elif setting.value != "":
+            read.key = Key(origin=origin.copy(), spot=Spot.Address, name=setting.name.copy(), value=setting.value.copy())
+    return read
+
+# Gets the end of an address, gives the settings written there.
+# Needed to show and change them one by one.
+manual fn settings_of(text: &str) -> vector[Setting]:
+    mut settings: vector[Setting] = []
+    for part in text.replace("?", "&").replace("+", " ").split("&"):
+        const at: Optional[size] = part.find("=")
+        const cut: size = at if at is not None else len(part)
+        const value: str = url.decode(&part[cut + 1:]) if at is not None else ""
+        if cut > 0:
+            settings.push(Setting(name=url.decode(&part[:cut]), value=value))
+    return settings
+
+# Gets the name of a setting, tells if its value must stay private.
+# Needed so that a key is never shown, saved or shared with an action.
+manual fn is_secret(name: &str) -> bool:
+    const plain: str = name.lower().replace("_", "").replace("-", "").replace(".", "").replace("x-", "")
+    return f" {plain} " in SECRETS or plain.ends_with("apikey") or plain.ends_with("token") and not plain.ends_with("pagetoken") or plain.ends_with("secret") or plain.ends_with("password")

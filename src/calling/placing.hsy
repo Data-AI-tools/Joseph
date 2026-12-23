@@ -1,0 +1,47 @@
+from calling.action import Action
+from calling.address import parts_of
+from calling.wording import ended
+from common.problem import Problem
+
+# Gets what somebody typed, gives the new name in it, or nothing.
+# Needed because the name Joseph finds may not be the right one.
+manual fn new_name_in(text: &str) -> str:
+    const low: str = text.lower()
+    if byte_len(low) != byte_len(text):
+        return ""
+    for mark in ["call it ", "name it ", "rename it to ", "rename it ", "change the name to ", "the name should be ", "it should be called "]:
+        const at: size = byte_len(low.split(&mark)[0])
+        if at < byte_len(low) and at <= 12:
+            const name: str = ended(&text.byte_slice(at + byte_len(mark), byte_len(text)).replace("“", "").replace("”", "").replace("\"", "").strip())
+            return name[:1].upper() + name[1:]
+    return ""
+
+# Gets what somebody typed, an action and the names of the datasets, gives the dataset the result should go to, or nothing.
+# Needed because the open dataset is only a suggestion.
+manual fn place_said(text: &str, action: &Action, datasets: &vector[str]) -> Optional[str]:
+    const low: str = f" {ended(&text.lower().replace("“", "").replace("”", "").replace("\"", ""))} "
+    if not (" in " in low or " into " in low or " to " in low or " separate" in low):
+        return None
+    for name in datasets:
+        for mark in [" in ", " into ", " to ", " in the dataset ", " into the dataset "]:
+            if low.ends_with(&f"{mark}{name.lower()} "):
+                return name.copy()
+    for mark in [" dataset called ", " dataset named "]:
+        const parts: vector[str] = text.replace("“", "").replace("”", "").replace("\"", "").split(&mark)
+        if len(parts) == 2:
+            return ended(&parts[1].strip())
+    for mark in [" separate", " its own", " new dataset", " another dataset"]:
+        if mark in low:
+            return action.name.copy()
+    return None
+
+# Gets an action and the open dataset, gives the action with somewhere to put its result.
+# Needed because nobody should have to choose; without any data, the service gives its name.
+manual fn placed(action: &Action, dataset: &str, table: &str) -> Action raises Problem:
+    mut next: Action = action.copy()
+    if next.dataset == "":
+        const host: str = (check parts_of(&action.address)).host.lower()
+        next.dataset = dataset.copy() if dataset != "" else host.replace("www.", "").replace("api.", "")
+    if next.table == "":
+        next.table = table.copy()
+    return next

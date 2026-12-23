@@ -20,10 +20,10 @@ manual fn order_in(text: &str) -> Order:
     return Order.Nothing
 
 # Gets what somebody typed, tells if it asks to add something to the data.
-# Needed to tell it from a question about a chain.
+# Needed to tell it from any other question.
 manual fn asks_to_add(text: &str) -> bool:
     const low: str = f" {text.lower().replace("’", "'").replace("?", " ").replace(".", " ").replace(",", " ")} "
-    if " chain" in low or " indicator" in low or " sign" in low or len(low) > 200:
+    if len(low) > 200:
         return False
     return holds(&low, " add | calculate | compute | work out | new column | average | mean | median | total | sum of | number of | how many | duration | lowest | highest ")
 

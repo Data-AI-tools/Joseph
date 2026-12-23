@@ -1,0 +1,38 @@
+import url
+from calling.action import Action
+from calling.key import Key, Spot
+
+# Gets an action, gives its whole address, settings included, without any key.
+# Needed to call the service, and to show exactly what is asked.
+manual fn full_address(action: &Action) -> str:
+    mut address: str = action.address.copy()
+    mut mark: str = "?"
+    for setting in &action.settings:
+        const blank: str = "{" + setting.name + "}"
+        if blank in action.address:
+            address = address.replace(&blank, &url.encode(&setting.value))
+        else:
+            address += f"{mark}{url.encode(&setting.name)}={url.encode(&setting.value)}"
+            mark = "&"
+    return address
+
+# Gets an action, gives the name of the first thing its address needs and nobody gave.
+# Needed because the service cannot be called without it.
+manual fn missing_in(action: &Action) -> Optional[str]:
+    for setting in &action.settings:
+        if setting.value == "" and "{" + setting.name + "}" in action.address:
+            return setting.name.copy()
+    return None
+
+# Gets a whole address and a key, gives the address with the key in it when the service wants it there.
+# Needed at the last moment only, so that the key shows nowhere; an older one gives way.
+manual fn with_key(address: &str, key: &Key) -> str:
+    if key.spot != Spot.Address:
+        return address.copy()
+    const halves: vector[str] = address.split("?")
+    mut kept: vector[str] = []
+    for part in "?".join(&halves[1:]).split("&"):
+        if part != "" and url.decode(&part.split("=")[0]) != key.name:
+            kept.push(part.copy())
+    kept.push(f"{url.encode(&key.name)}={url.encode(&key.value)}")
+    return f"{halves[0]}?{"&".join(&kept)}"

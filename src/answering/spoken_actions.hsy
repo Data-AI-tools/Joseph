@@ -1,0 +1,60 @@
+from answering.action_answers import remove_action
+from answering.ask import Ask
+from answering.describing_action import go_on, take_address
+from answering.errand import Errand
+from answering.reply import Reply, Row
+from answering.travelling import told, trip_for
+from answering.writing import choice, plain_row, reply_with
+from calling.action import Action
+from calling.address import address_in
+from calling.asking_actions import Wanted, wanted_in
+from calling.finding_action import Named, action_named
+from calling.naming import name_from
+from calling.setting_values import with_values
+from common.problem import Problem
+from storing.actions_file import load_actions
+
+# Gets a request and words typed at any moment, runs the action they name or starts a new one, and gives nothing if they are about something else.
+# Needed without the model: names and addresses are found by the code.
+manual fn answer_spoken(ask: &Ask, last: &str) -> Errand raises Problem:
+    const actions: vector[Action] = check load_actions()
+    if address_in(last) is not None and ask.action != "cleaning":
+        return check take_address(ask, &Action(name=name_from(last), address=""), last)
+    const named: Optional[Named] = action_named(last, &actions)
+    if named is not None:
+        mut about: Ask = ask.copy()
+        about.route = actions[named.at].name.copy()
+        return check trip_for(&about, &with_values(&actions[named.at], &named.changes), "run")
+    match wanted_in(last):
+        case Wanted.Remove:
+            return check removed(ask, &actions, last)
+        case Wanted.Explain:
+            return told(about_actions(ask, &actions))
+        case Wanted.New:
+            return check go_on(ask, &Action(name=name_from(last), address=""))
+        case Wanted.Nothing:
+            return Errand()
+
+# Gets words that remove an action, removes the one they name, or shows them all.
+# Needed because removing the wrong one would be a loss.
+priv manual fn removed(ask: &Ask, actions: &vector[Action], last: &str) -> Errand raises Problem:
+    for action in actions:
+        if action.name.lower() in last.lower():
+            mut about: Ask = ask.copy()
+            about.route = action.name.copy()
+            return told(check remove_action(&about))
+    return told(about_actions(ask, actions))
+
+# Gets the saved actions, tells what an action is and shows them.
+# Needed when somebody asks about them.
+manual fn about_actions(ask: &Ask, actions: &vector[Action]) -> Reply:
+    mut reply: Reply = reply_with("An action fetches data from a service, and I keep it under a name so that you can run it again.")
+    reply.note = "Tell me what you want to fetch, such as “fetch the students of 2026”, and I will ask you for the address."
+    for action in actions:
+        mut about: Ask = ask.copy()
+        about.route = action.name.copy()
+        mut row: Row = plain_row(action.name.copy())
+        row.choices.push(choice("run", "Run it", f"Run “{action.name}”.", &about, "", ""))
+        reply.rows.push(row)
+    reply.choices.push(choice("new_action", "New action", "I want to create an action.", ask, "", ""))
+    return reply

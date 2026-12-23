@@ -1,0 +1,19 @@
+# Gets an address, gives it with every blank written between braces.
+# Needed because some services write `:id` and others `{id}`.
+manual fn with_blanks(base: &str) -> str:
+    mut parts: vector[str] = base.replace("%7B", "{").replace("%7D", "}").replace("%7b", "{").replace("%7d", "}").split("/")
+    for i in range(3, len(parts)):
+        if parts[i].starts_with(":") and len(parts[i]) > 1:
+            parts[i] = "{" + parts[i][1:] + "}"
+    return "/".join(&parts)
+
+# Gets an address, gives the names written between braces in it.
+# Needed to ask for what is missing.
+manual fn blanks_of(address: &str) -> vector[str]:
+    mut names: vector[str] = []
+    const parts: vector[str] = address.split("{")
+    for i in range(1, len(parts)):
+        const inside: vector[str] = parts[i].split("}")
+        if len(inside) > 1 and inside[0] != "" and inside[0] not in names:
+            names.push(inside[0].copy())
+    return names

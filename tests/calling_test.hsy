@@ -1,0 +1,88 @@
+from testing import equal, expect
+from calling.action import Action, Setting
+from calling.address import address_in, is_private, origin_of
+from calling.changing import changes_in
+from calling.filling import full_address, missing_in, with_key
+from calling.finding_action import action_named
+from calling.key import Spot
+from calling.reading_address import is_secret, read_address
+from calling.reading_key import read_key
+from calling.setting_values import with_values
+from common.problem import Problem
+
+# Gives an action for the students of a year.
+# Needed by several checks.
+managed fn students() -> Action:
+    return Action(name="Fetch students of 2026", address="https://api.school.example/students", settings=[Setting(name="year", value="2026"), Setting(name="filter[class]", value="B")])
+
+# Checks that an address is found among words, and that only its own service gets its key.
+# Needed because a key sent elsewhere is a key lost.
+@test
+managed fn addresses():
+    found = address_in("try “https://a.example/x?y=1”.")
+    equal(found if found is not None else "", "https://a.example/x?y=1")
+    expect(address_in("no address here") is None)
+    equal(origin_of("https://API.example.com:443/a"), "https://api.example.com")
+    equal(origin_of("http://127.0.0.1:80/a"), "http://127.0.0.1")
+    expect(origin_of("https://a.example") != origin_of("http://a.example") and origin_of("https://a.example") != origin_of("https://a.example:8443"))
+    expect(is_private("https://a.example/") and is_private("http://127.0.0.1:9/") and is_private("http://localhost/"))
+    expect(not is_private("http://a.example/") and not is_private("http://127.evil.example/") and not is_private("http://localhost.evil.example/"))
+
+# Checks that settings are read, that blanks are asked for, and that a key never stays in an action.
+# Needed because actions are saved, shown and shared.
+@test
+managed fn settings():
+    read = read_address("X", "https://a.example/users/:id/orders?from=2026-01-01&note=a+b%26c&api_key=hush#top")
+    equal(full_address(read.action), "https://a.example/users//orders?from=2026-01-01&note=a%20b%26c")
+    missing = missing_in(read.action)
+    equal(missing if missing is not None else "", "id")
+    expect(read.key is not None and read.key.value == "hush" and read.key.spot == Spot.Address)
+    equal(full_address(with_values(read.action, [Setting(name="id", value="4 2")])), "https://a.example/users/4%202/orders?from=2026-01-01&note=a%20b%26c")
+    for name in ["token", "access_token", "X-API-Key", "apikey", "client_secret", "password"]:
+        expect(is_secret(name))
+    for name in ["year", "page_token", "keyword", "author", "id"]:
+        expect(not is_secret(name))
+    if read.key is not None:
+        equal(with_key("https://a.example/x?api_key=old&y=1", read.key), "https://a.example/x?y=1&api_key=hush")
+
+# Checks that a key is understood however it is pasted.
+# Needed because each service expects it elsewhere.
+@test
+managed fn keys():
+    said = ["abc", "Bearer abc", "X-API-Key: abc", "Authorization: Basic abc==", "api_key=abc", "abc=="]
+    understood = ["Bearer Authorization abc", "Bearer Authorization abc", "Header X-API-Key abc", "Header Authorization Basic abc==", "Address api_key abc", "Bearer Authorization abc=="]
+    for i in range(len(said)):
+        key = read_key("https://a.example", said[i])
+        equal(f"{key.spot} {key.name} {key.value}".replace("Spot.", ""), understood[i])
+    for wrong in ["", "two words", "a\nb"]:
+        try:
+            read_key("https://a.example", wrong)
+            expect(False)
+        except Problem as _e:
+            pass
+
+# Checks that plain words change the right setting, and that the name follows.
+# Needed because nobody should have to write an address again.
+@test
+managed fn changes():
+    for text in ["change the year to 2025", "2025 instead", "year=2025", "what about 2025?", "the year should be 2025."]:
+        equal(with_values(students(), changes_in(students(), text)).name, "Fetch students of 2025")
+    equal(changes_in(students(), "filter class C")[0].value, "C")
+    equal(changes_in(students(), "status=open")[0].name, "status")
+    equal(len(changes_in(students(), "that looks good to me")), 0)
+
+# Checks that an action is run by its name, for other values too, and that other sentences leave it alone.
+# Needed because running the wrong thing is worse than asking.
+@test
+managed fn names_said():
+    known = [students(), Action(name="Students", address="https://a.example/s", settings=[Setting(name="year", value="2026")])]
+    said = ["fetch students of 2026", "Run “Fetch students of 2026” again, please", "Fetch students of 2025", "students", "run the students for 2024", "average age per students", "remove students", "how do students work?", "students and teachers"]
+    found = ["0", "0", "0 year 2025", "1", "1 year 2024", "", "", "", ""]
+    for i in range(len(said)):
+        named = action_named(said[i], known)
+        got = ""
+        if named is not None:
+            got = f"{named.at}"
+            for change in named.changes:
+                got += f" {change.name} {change.value}"
+        equal(got, found[i])

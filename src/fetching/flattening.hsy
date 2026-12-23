@@ -1,0 +1,73 @@
+import json
+from json import Value
+from fetching.shapes_of_answers import is_single
+from fetching.stacking import widen
+from tables.table import Table
+
+# How deep the parts of a row are looked at.
+comptime DEEPEST: size = 4
+
+# Gets rows as a service writes them and the name of the table, gives the table; `left_out` receives the names of
+# the lists that do not fit in a cell. Needed because a table has one value per cell.
+manual fn table_of(name: &str, rows: &vector[Value], left_out: &mut vector[str]) -> Table:
+    mut table: Table = Table(name=name.copy(), columns=[], rows=[])
+    mut places: dict[str, size] = dict()
+    for row in rows:
+        mut cells: vector[str] = []
+        put(&mut table, &mut places, &mut cells, "", row, 0, left_out)
+        table.rows.push(cells)
+    for i in range(len(table.rows)):
+        widen(&mut table.rows[i], len(table.columns))
+    return table
+
+# Gets the cells of a row, a name and a value, writes the value there, each of its parts in its own column.
+# Needed because `{"city": {"name": "Lyon"}}` reads best as `city_name`.
+priv manual fn put(table: &mut Table, places: &mut dict[str, size], cells: &mut vector[str], name: &str, value: &Value, depth: size, left_out: &mut vector[str]):
+    match value:
+        case Value.Object(fields):
+            if depth >= DEEPEST:
+                note(left_out, name)
+                return
+            for part in fields.keys():
+                const label: str = part.copy() if name == "" else f"{name}_{part}"
+                put(table, places, cells, &label, &fields[part], depth + 1, left_out)
+        case Value.List(items):
+            mut words: vector[str] = []
+            for item in items:
+                if not is_single(item):
+                    note(left_out, &(name.copy() if name != "" else "a list"))
+                    return
+                words.push(cell_of(item))
+            write(table, places, cells, name, ", ".join(&words))
+        case _:
+            write(table, places, cells, name, cell_of(value))
+
+# Gets the cells of a row, a name and a text, writes the text in the column of this name, new if needed.
+# Needed because a service leaves out what a row does not have.
+priv manual fn write(table: &mut Table, places: &mut dict[str, size], cells: &mut vector[str], name: &str, owned text: str):
+    const label: str = name.copy() if name != "" else "value"
+    if label not in places:
+        places[label.copy()] = len(table.columns)
+        table.columns.push(label.copy())
+    widen(cells, len(table.columns))
+    if cells[places[label]] != "" and cells[places[label]] != text:
+        write(table, places, cells, &(label + "_2"), text)
+    else:
+        cells[places[label]] = text
+
+# Gets a single value, gives it as a cell.
+# Needed because cells are kept as text, an empty one being a missing value.
+priv manual fn cell_of(value: &Value) -> str:
+    match value:
+        case Value.Text(text):
+            return text.copy()
+        case Value.Null:
+            return ""
+        case _:
+            return json.to_text(value)
+
+# Gets the names already noted and another one, adds it once.
+# Needed to tell what was left out without repeating it for each row.
+priv manual fn note(names: &mut vector[str], name: &str):
+    if name not in names:
+        names.push(name.copy())

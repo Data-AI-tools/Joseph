@@ -8,7 +8,8 @@ manual struct Row:
     choices: vector[Choice] = []
 
 # An answer: a title, lines, a remark, what can be done next, and what the
-# next words typed complete, if anything, and the files to hand over.
+# next words typed complete, if anything, the files to hand over, and the request to send
+# again with a key, which the page then asks for in a private field.
 manual struct Reply:
     title: str
     rows: vector[Row] = []
@@ -16,3 +17,4 @@ manual struct Reply:
     choices: vector[Choice] = []
     following: Optional[Ask] = None
     files: vector[SourceFile] = []
+    private: Optional[Ask] = None

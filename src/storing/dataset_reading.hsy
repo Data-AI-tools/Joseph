@@ -35,7 +35,7 @@ manual fn open_dataset(name: &str) -> Dataset raises Problem:
     if not fs.exists(&file):
         raise Problem(message=f"No dataset is called “{name}”.")
     const manifest: Manifest = check read_json[Manifest](&file)
-    mut data: Dataset = Dataset(name=manifest.name.copy(), tables=[], links=manifest.links.copy(), decisions=manifest.decisions.copy(), additions=manifest.additions.copy())
+    mut data: Dataset = Dataset(name=manifest.name.copy(), tables=[], links=manifest.links.copy(), decisions=manifest.decisions.copy(), additions=manifest.additions.copy(), fetched=manifest.fetched.copy())
     for i in range(len(manifest.tables)):
         const path: str = fs.join(&folder, f"{i}.csv")
         data.tables.push(check load_table(manifest.tables[i].copy(), &path))

@@ -1,0 +1,67 @@
+from calling.action import Action, Setting
+
+# The words that ask for an action without saying what it brings, the longest first.
+comptime LEADS: str = "i want to|i would like to|i'd like to|i need to|can you|could you|please|create an action that|create an action to|create an action called|create an action for|create an action|add an action that|add an action to|add an action called|add an action for|add an action|make an action to|make an action that|make an action|new action|let us|let's|to|:"
+
+# The settings that say how to answer rather than what to give.
+comptime PLUMBING: str = " page per_page perpage limit size page_size pagesize offset sort order order_by orderby format fields lang locale "
+
+# What can come before an address without naming anything.
+comptime ALONE: str = " get fetch run try use from curl call it is this "
+
+# Gets what somebody wants, gives the name of the action that brings it.
+# Needed because an action is recognized by the words of the person.
+manual fn name_from(wish: &str) -> str:
+    if wish.lower().starts_with("curl ") or f" {wish.lower().split("http")[0].strip()} " in ALONE:
+        return ""
+    mut kept: vector[str] = []
+    for word in wish.replace(": ", " : ").split():
+        if "://" not in word:
+            kept.push(word.copy())
+    mut name: str = " ".join(&kept)
+    mut before: str = ""
+    while before != name:
+        before = name.copy()
+        for lead in LEADS.split("|"):
+            if f"{name.lower()} ".starts_with(&(lead + " ")):
+                name = name[len(lead):].strip()
+    for end in ["?", ".", ":", " from", " at", " with", " using", " instead"]:
+        if name.ends_with(&end):
+            name = name[:len(name) - len(end)].strip()
+    name = name.replace(" : ", ": ").replace("“", "").replace("”", "").replace("\"", "")
+    name = name[:80].strip() if len(name) > 80 else name
+    return name[:1].upper() + name[1:]
+
+# Gets an action without a name, gives it one from its address and its settings.
+# Needed when somebody only pastes an address.
+manual fn name_of_address(action: &Action) -> str:
+    mut details: vector[str] = []
+    for setting in &action.settings:
+        if setting.value != "" and len(details) < 3 and len(setting.value) <= 20 and f" {setting.name.lower()} " not in PLUMBING:
+            details.push(f"{setting.name} {setting.value}")
+    const what: str = table_for(action).replace("_", " ")
+    return f"Fetch {what} ({", ".join(&details)})" if len(details) > 0 else f"Fetch {what}"
+
+# Gets an action, gives the name of the table its answer goes to.
+# Needed because an address ends with what it gives, such as `/students`.
+manual fn table_for(action: &Action) -> str:
+    const parts: vector[str] = action.address.split("/")
+    mut name: str = ""
+    for i in range(3, len(parts)):
+        const plain: str = plain_name(&parts[i])
+        const first: u8 = plain.byte(0) if plain != "" else 48
+        if "{" not in parts[i] and (first < 48 or first > 57):
+            name = plain
+    return name if name != "" else "answer"
+
+# Gets a part of an address, gives it with nothing but small letters, digits and `_`.
+# Needed because the name of a table is typed and exported.
+manual fn plain_name(text: &str) -> str:
+    mut plain: str = ""
+    const low: str = text.lower().replace(".json", "").replace(".csv", "")
+    for b in low.bytes():
+        const kept: bool = (b >= 97 and b <= 122) or (b >= 48 and b <= 57)
+        plain += str.from_any_bytes(&[b if kept else u8(95)])
+    while "__" in plain:
+        plain = plain.replace("__", "_")
+    return "_".join(&plain.replace("_", " ").split())

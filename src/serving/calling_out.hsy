@@ -1,0 +1,35 @@
+from answering.ask import Ask
+from answering.errand import Errand, Trip
+from answering.errand_routing import errand_for
+from answering.fetched_answers import arrived
+from answering.reply import Reply
+from answering.writing import reply_with
+from common.problem import Problem
+from fetching.fetched import Fetched
+from fetching.fetching_all import fetch
+from serving.office import Office
+
+# How many pieces of an answer make a sample, and a whole.
+comptime SAMPLE: size = 1
+comptime WHOLE: size = 500
+
+# Gets what the page asks, answers it when it is about an action, and gives nothing otherwise.
+# Needed so that the saved files stay free for the page while a service is slow to answer.
+manual fn answer_errand(ask: &Ask, office: &Office) -> Optional[Reply]:
+    mut errand: Errand = Errand()
+    with office.files as _files:
+        errand = errand_for(ask)
+    if errand.trip is None:
+        return errand.reply.copy()
+    const trip: Trip = errand.trip.copy()
+    const fetched: Fetched = fetch(&trip.action, &trip.key, SAMPLE if trip.sample else WHOLE, &office.open)
+    with office.files as _files:
+        return told_of(&trip, &fetched)
+
+# Gets a call and what it brought, gives the answer, whatever happens.
+# Needed so that a problem is told like any other answer.
+priv manual fn told_of(trip: &Trip, fetched: &Fetched) -> Reply:
+    try:
+        return check arrived(trip, fetched)
+    except Problem as e:
+        return reply_with(e.message.copy())

@@ -1,0 +1,57 @@
+from calling.action import Action, Setting
+from calling.wording import ended, is_digits
+
+# The words between the name of a setting and its new value.
+comptime LINKS: str = " to is = : should be must equal equals as at instead of the now "
+
+# Gets an action and a sentence, gives the settings the sentence changes, with their new values.
+# Needed for “change the year to 2025”, “status=open” and “2025 instead”.
+manual fn changes_in(action: &Action, text: &str) -> vector[Setting]:
+    mut changes: vector[Setting] = []
+    const words: vector[str] = text.replace(",", " ").replace("“", "").replace("”", "").replace("\"", "").replace("?", " ").split()
+    for word in &words:
+        const at: Optional[size] = word.find("=")
+        if at is not None and at > 0 and at + 1 < len(word) and "://" not in word:
+            changes.push(Setting(name=word[:at], value=ended(&word[at + 1:])))
+    if len(changes) > 0:
+        return changes
+    for setting in &action.settings:
+        const value: str = value_after(&words, &setting.name)
+        if value != "" and value != setting.value:
+            changes.push(Setting(name=setting.name.copy(), value=value))
+    if len(changes) == 0 and len(words) <= 8:
+        for word in &words:
+            const twin: Optional[Setting] = twin_of(action, &ended(word))
+            if twin is not None:
+                changes.push(twin)
+    return changes
+
+# Gets words and the name of a setting, gives the value said after this name, if any.
+# Needed because people write “filter year” for `filter[year]`.
+priv manual fn value_after(words: &vector[str], name: &str) -> str:
+    const said: vector[str] = plain_words(name)
+    for i in range(len(words)):
+        mut same: bool = len(said) > 0 and i + len(said) <= len(words)
+        for k in range(len(said)):
+            same = same and words[i + k].lower() == said[k]
+        if same:
+            for j in range(i + len(said), len(words)):
+                if f" {words[j].lower()} " not in LINKS:
+                    return ended(&words[j])
+    return ""
+
+# Gets the name of a setting, gives the words somebody would say for it.
+# Needed because names are written for programs.
+manual fn plain_words(name: &str) -> vector[str]:
+    return name.lower().replace("[", " ").replace("]", " ").replace("_", " ").replace("-", " ").replace(".", " ").split()
+
+# Gets an action and a word, gives the only setting it could be a new value of: a number as long as the old one.
+# Needed because after “students of 2026”, “2025” speaks of the year.
+priv manual fn twin_of(action: &Action, word: &str) -> Optional[Setting]:
+    mut twin: Optional[Setting] = None
+    mut count: size = 0
+    for setting in &action.settings:
+        if is_digits(word) and is_digits(&setting.value) and len(word) == len(setting.value) and len(word) >= 4 and word != setting.value:
+            twin = Setting(name=setting.name.copy(), value=word.copy())
+            count += 1
+    return twin if count == 1 else None

@@ -1,0 +1,41 @@
+from tables.table import Table
+
+# Gets a table and more rows, adds them under its own, column by column.
+# Needed because two pieces of an answer may not name the same columns in the same order.
+manual fn stack(table: &mut Table, more: &Table):
+    mut places: vector[size] = []
+    const before: size = len(table.columns)
+    for column in &more.columns:
+        const at: Optional[size] = table.columns.find(column)
+        places.push(at if at is not None else len(table.columns))
+        if at is None:
+            table.columns.push(column.copy())
+    if len(table.columns) > before:
+        for i in range(len(table.rows)):
+            widen(&mut table.rows[i], len(table.columns))
+    for row in &more.rows:
+        mut cells: vector[str] = []
+        widen(&mut cells, len(table.columns))
+        for i in range(min(&len(row), len(places))):
+            cells[places[i]] = row[i].copy()
+        table.rows.push(cells)
+
+# Gets the cells of a row and how many there must be, adds empty ones up to there.
+# Needed because every row of a table has a cell for each column.
+manual fn widen(cells: &mut vector[str], count: size):
+    while len(cells) < count:
+        cells.push("")
+
+# Gets what was read, how many rows the service counts, what was left out and whether some is left to read, tells it.
+# Needed because nobody should work on a part while believing it is the whole.
+manual fn told(table: &Table, total: Optional[size], left_out: &vector[str], unread: bool, sample: bool) -> vector[str]:
+    mut notes: vector[str] = []
+    if len(left_out) > 0:
+        notes.push(f"I left out {", ".join(left_out)}: a list inside a row does not fit in a table.")
+    if sample:
+        return notes
+    if unread:
+        notes.push(f"There is more: I stopped after {len(table.rows)} rows. A setting that narrows the request would bring the rest.")
+    elif total is not None and total > len(table.rows):
+        notes.push(f"The service counts {total} rows and gave {len(table.rows)}. A setting such as per_page or limit may bring them all.")
+    return notes

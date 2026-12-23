@@ -13,14 +13,16 @@ from thinking.waking import wake
 # What is said when the data does not hold what was asked.
 comptime NOT_HELD: str = "I cannot find that in your data, but here is what I could add. Give me the numbers of the ones you like."
 
-# Gets a conversation about the data and new words, answers them, with the help of the model for what is not a request to add.
-# Needed because people change the subject when they talk.
+# Gets a conversation and new words, answers them, with the help of the model for what is not a request to add.
+# Needed because people change the subject when they talk; an action being described waits for them.
 manual fn answer_data_talk(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises Problem:
-    const plain: Optional[Reply] = check answer_data_turn(ask, last)
-    if plain is not None:
-        return plain
-    if asks_to_add(last) or not check wake(mind):
-        return check give_ideas(&adding_ask(ask, ""), &NOT_HELD)
+    const going: Ask = adding_ask(ask, "") if ask.action == "acting" else ask.copy()
+    if ask.dataset != "":
+        const plain: Optional[Reply] = check answer_data_turn(&going, last)
+        if plain is not None:
+            return plain
+        if asks_to_add(last) or (ask.action != "acting" and not check wake(mind)):
+            return check give_ideas(&adding_ask(ask, ""), &NOT_HELD)
     mut about: Ask = adding_ask(ask, last)
     about.action = "question"
     mut reply: Reply = check answer_question(&about, mind)

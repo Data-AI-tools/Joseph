@@ -1,0 +1,50 @@
+import json
+from testing import equal, expect
+from fetching.finding_rows import rows_in
+from fetching.flattening import table_of
+from fetching.long_numbers import keep_long_numbers
+from fetching.refusing import refusal_for
+from fetching.stacking import stack, told
+from tables.table import Table
+
+# Gets an answer in JSON, gives the columns and the rows found in it, and what was left out.
+# Needed to check many answers.
+managed fn read(text: str) -> str:
+    mut left_out: vector[str] = []
+    found = rows_in(json.parse(keep_long_numbers(text)))
+    table = table_of("t", found.rows, left_out)
+    return f"{table.columns} {table.rows} {left_out}"
+
+# Checks that rows are found wherever services put them.
+# Needed because each service has its own way.
+@test
+managed fn answers():
+    equal(read("[{\"a\": 1, \"b\": null}, {\"b\": \"x\", \"c\": true}]"), "['a', 'b', 'c'] [['1', '', ''], ['', 'x', 'true']] []")
+    equal(read("{\"count\": 1, \"results\": [{\"a\": 1}]}"), "['a'] [['1']] []")
+    equal(read("{\"data\": {\"total\": 2, \"cases\": [{\"a\": 1}]}}"), "['a'] [['1']] []")
+    equal(read("{\"id\": 1, \"name\": \"Ana\", \"grades\": [{\"x\": 1}]}"), "['id', 'name'] [['1', 'Ana']] ['grades']")
+    equal(read("{\"2026-01\": 5, \"2026-02\": 6}"), "['date', 'value'] [['2026-01', '5'], ['2026-02', '6']] []")
+    equal(read("[1, 2]"), "['value'] [['1'], ['2']] []")
+    equal(read("[]"), "[] [] []")
+    equal(read("null"), "[] [] []")
+
+# Checks that the parts of a row get their own columns, without losing a value or a digit.
+# Needed because a lost value would go unnoticed.
+@test
+managed fn cells():
+    equal(read("[{\"user\": {\"id\": 7, \"city\": {\"name\": \"Lyon\"}}, \"tags\": [\"a\", 2], \"none\": []}]"), "['user_id', 'user_city_name', 'tags', 'none'] [['7', 'Lyon', 'a, 2', '']] []")
+    equal(read("[{\"user_id\": 1, \"user\": {\"id\": 1}}]"), "['user_id'] [['1']] []")
+    equal(read("[{\"user_id\": 1, \"user\": {\"id\": 2}}]"), "['user_id', 'user_id_2'] [['1', '2']] []")
+    equal(read("[{\"id\": 12345678901234567, \"n\": -0.25, \"s\": \"1\\\"2345678901234567890\"}]"), "['id', 'n', 's'] [['12345678901234567', '-0.25', '1\"2345678901234567890']] []")
+
+# Checks that the pieces of a long answer are put together, and that what is missing is told.
+# Needed because nobody should take a part for the whole.
+@test
+managed fn pieces():
+    table = Table(name="t", columns=["a", "b"], rows=[["1", "2"]])
+    stack(table, Table(name="t", columns=["b", "c"], rows=[["3", "4"]]))
+    equal(f"{table.columns} {table.rows}", "['a', 'b', 'c'] [['1', '2', ''], ['', '3', '4']]")
+    equal(len(told(table, 2, [], False, False)), 0)
+    expect("counts 9 rows and gave 2" in told(table, 9, [], False, False)[0])
+    expect("There is more" in told(table, None, [], True, False)[0])
+    expect(refusal_for(401, False).wants_key and refusal_for(403, True).wants_key and not refusal_for(404, True).wants_key)

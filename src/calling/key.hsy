@@ -1,0 +1,13 @@
+# Where a service expects its key: after “Bearer”, in a header of its own, or in the address.
+managed enum Spot:
+    Bearer
+    Header
+    Address
+
+# What proves to a service who asks. It only goes to the origin it was given for,
+# and is only written in Joseph's own folder.
+manual struct Key:
+    origin: str
+    spot: Spot
+    name: str
+    value: str

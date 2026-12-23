@@ -1,0 +1,31 @@
+# Gets a word, tells if it is written with digits only.
+# Needed to tell a year from a name.
+manual fn is_digits(word: &str) -> bool:
+    for b in word.bytes():
+        if b < 48 or b > 57:
+            return False
+    return word != ""
+
+# Gets a word, gives it without the mark that ends a sentence.
+# Needed because “2025.” means 2025.
+manual fn ended(word: &str) -> str:
+    return word.byte_slice(0, byte_len(word) - 1) if len(word) > 1 and (word.ends_with(".") or word.ends_with("!")) else word.copy()
+
+# Gets a text around an address, tells if it asks to change something on the service.
+# Needed because Joseph only fetches: what is sent to a service cannot be taken back.
+manual fn changes_things(text: &str) -> bool:
+    const low: str = f" {text.lower().split("://")[0]} "
+    const all: str = f" {text.lower()} "
+    for verb in ["post", "put", "patch", "delete"]:
+        if low.strip() == verb or low.starts_with(&f" {verb} http") or f"-x {verb} " in all or f"--request {verb} " in all:
+            return True
+    return " curl " in low and (" -d " in all or " --data" in all or " -f " in all)
+
+# Gets what somebody typed, tells if they ask something rather than answer.
+# Needed because “what about 2025?” is a change, and “what is a route?” is not.
+manual fn is_question(text: &str) -> bool:
+    const low: str = f" {text.lower().replace("’", "'")} "
+    for start in [" how ", " what ", " what's ", " why ", " where ", " who ", " can ", " could ", " do ", " does ", " is ", " are ", " which "]:
+        if low.starts_with(&start) and not low.starts_with(" what about ") and not low.starts_with(" how about "):
+            return True
+    return False

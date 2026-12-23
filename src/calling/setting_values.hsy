@@ -1,0 +1,35 @@
+from calling.action import Action, Setting
+
+# Gets an action and new values, gives the action with them; its name follows when it held an old value.
+# Needed because “students of 2026” must not stay the name of those of 2025.
+manual fn with_values(action: &Action, changes: &vector[Setting]) -> Action:
+    mut next: Action = action.copy()
+    for change in changes:
+        mut known: bool = False
+        for i in range(len(next.settings)):
+            if next.settings[i].name == change.name:
+                next.name = renamed(&next.name, &next.settings[i].value, &change.value)
+                next.settings[i].value = change.value.copy()
+                known = True
+        if not known:
+            next.settings.push(change.copy())
+    return next
+
+# Gets a name, an old value and a new one, gives the name with the new one in its place.
+# Needed for whole words only: changing 1 must not touch 2015.
+priv manual fn renamed(name: &str, old: &str, value: &str) -> str:
+    if len(old) < 2:
+        return name.copy()
+    mut words: vector[str] = name.split(" ")
+    for i in range(len(words)):
+        if words[i].replace("(", "").replace(")", "").replace(",", "").lower() == old.lower():
+            words[i] = words[i].lower().replace(&old.lower(), value)
+    return " ".join(&words)
+
+# Gets an action, tells in a few words what its settings are, or nothing without any.
+# Needed to read them without reading the address.
+manual fn settings_text(action: &Action) -> str:
+    mut parts: vector[str] = []
+    for setting in &action.settings:
+        parts.push(f"{setting.name} is {setting.value.copy() if setting.value != "" else "not set"}")
+    return ", ".join(&parts)

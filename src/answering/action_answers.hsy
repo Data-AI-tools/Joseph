@@ -1,0 +1,74 @@
+import json
+from answering.ask import Ask
+from answering.conversing import acting_ask, read_action
+from answering.reply import Reply, Row
+from answering.writing import choice, plain_row, reply_with
+from calling.action import Action
+from calling.address import origin_of
+from calling.filling import full_address
+from calling.naming import plain_name, name_of_address
+from calling.reading_address import Reading, read_address
+from common.problem import Problem
+from importing.source_file import SourceFile
+from storing.actions_file import action_position, load_actions, open_action, save_actions
+from storing.keys_file import key_for
+
+# Gets a saved action, tells what it asks for, with its settings and where its result goes.
+# Needed when somebody clicks on an action; the next words typed change it.
+manual fn describe_action(ask: &Ask) -> Reply raises Problem:
+    const action: Action = check open_action(&ask.route)
+    const origin: str = check origin_of(&action.address)
+    mut reply: Reply = reply_with(action.name.copy())
+    reply.rows.push(plain_row(f"It asks for {full_address(&action)}"))
+    for setting in &action.settings:
+        reply.rows.push(plain_row(f"{setting.name}: {setting.value}"))
+    reply.rows.push(plain_row(f"The result goes to “{action.dataset}”, in the table “{action.table}”."))
+    if check key_for(&origin) is not None:
+        mut row: Row = plain_row(f"I use the key you gave me for {origin}.")
+        row.choices.push(choice("forget_key", "Forget this key", f"Forget my key for {origin}.", ask, "", &origin))
+        reply.rows.push(row)
+    reply.note = "To use other settings, just say so, such as “2025 instead”." if len(action.settings) > 0 else ""
+    reply.choices.push(choice("run", "Run it", f"Run “{action.name}”.", ask, "", ""))
+    reply.choices.push(choice("share_action", "Share", f"Share “{action.name}”.", ask, "", ""))
+    reply.choices.push(choice("remove_action", "Remove", f"Remove “{action.name}”.", ask, "", ""))
+    reply.following = acting_ask(ask, &action)
+    return reply
+
+# Gets a saved action, hands it over as a file.
+# Needed to give it to somebody else; an action never holds a key, nor where its result goes here.
+manual fn share_action(ask: &Ask) -> Reply raises Problem:
+    mut action: Action = check open_action(&ask.route)
+    action.dataset = ""
+    mut reply: Reply = reply_with(f"Here is “{action.name}”, in a file.")
+    reply.note = "Your key is not in it: whoever receives it uses their own."
+    reply.files = [SourceFile(name=f"{plain_name(&action.name)}.json", text=json.to_text(&action, indent=2))]
+    return reply
+
+# Gets a saved action, removes it, with a way back.
+# Needed because actions pile up; what it brought stays in the data.
+manual fn remove_action(ask: &Ask) -> Reply raises Problem:
+    const action: Action = check open_action(&ask.route)
+    mut actions: vector[Action] = check load_actions()
+    const at: Optional[size] = action_position(&actions, &action.name)
+    if at is not None:
+        actions.remove(at)
+    check save_actions(&actions)
+    mut reply: Reply = reply_with(f"Done, “{action.name}” is removed.")
+    reply.note = "What it brought is still in your data."
+    reply.choices.push(choice("restore_action", "Put it back", f"Put “{action.name}” back.", ask, "", &json.to_text(&action)))
+    return reply
+
+# Gets an action written in a file, tells what it asks for and offers to try it.
+# Needed to use what somebody shares; nothing is sent before the person has read the address.
+manual fn propose_action(ask: &Ask) -> Reply raises Problem:
+    const given: Action = check read_action(&ask.value)
+    mut read: Reading = check read_address(&given.name, &full_address(&given))
+    read.action.table = plain_name(&given.table)
+    if read.action.name == "":
+        read.action.name = name_of_address(&read.action)
+    mut reply: Reply = reply_with(f"“{read.action.name}” asks for {full_address(&read.action)}")
+    reply.note = "If you know this service, I can try it and show you what comes back."
+    reply.choices.push(choice("trial", "Try it", "Try it.", ask, "", &json.to_text(&read.action)))
+    reply.choices.push(choice("cancel", "No", "Do not try it.", ask, "", ""))
+    reply.following = acting_ask(ask, &read.action)
+    return reply

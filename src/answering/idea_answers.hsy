@@ -1,6 +1,5 @@
 from answering.adding_answers import add_offers, adding_ask
 from answering.ask import Ask
-from answering.looking import shown_in
 from answering.reply import Reply, Row
 from answering.writing import choice, plain_row, reply_with
 from common.problem import Problem
@@ -11,6 +10,7 @@ from offering.reading_wish import read_wish
 from offering.wish import Wish
 from storing.dataset_reading import open_dataset
 from tables.dataset import Dataset
+from thinking.numbering import digits_of
 
 # How many ideas are given at a time.
 comptime FEW: size = 5
@@ -57,3 +57,9 @@ manual fn add_ideas(ask: &Ask, numbers: &vector[size]) -> Reply raises Problem:
         reply.following = ask.copy()
         return reply
     return check add_offers(ask, &picked, &picked[len(picked) - 1].words)
+
+# Gets a conversation, gives how many ideas were already given in it.
+# Needed to go on from there; it travels with the conversation.
+manual fn shown_in(going: &Ask) -> size:
+    const shown: Optional[size] = digits_of(&going.profile)
+    return shown if shown is not None else 0

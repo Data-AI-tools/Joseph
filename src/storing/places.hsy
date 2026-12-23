@@ -4,7 +4,7 @@ from common.files import need_folder
 from common.problem import Problem
 
 # Gives the folder where Joseph keeps everything.
-# Needed because data, chains and cases must be found again next time.
+# Needed because data, actions and keys must be found again next time.
 manual fn home() -> str raises Problem:
     const chosen: Optional[str] = os.env("JOSEPH_HOME")
     if chosen is not None and chosen != "":
@@ -22,7 +22,7 @@ manual fn datasets_folder() -> str raises Problem:
     return path
 
 # Gets the name of a file, gives its path in Joseph's folder.
-# Needed for the chains and the cases.
+# Needed for the actions and the options.
 manual fn home_file(name: &str) -> str raises Problem:
     const folder: str = check home()
     check need_folder(&folder)

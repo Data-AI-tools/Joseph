@@ -1,5 +1,6 @@
 from cleaning.decision import Decision
 from enriching.addition import Addition
+from tables.origin import Origin
 from tables.table import Table
 
 # A column whose values name the rows of another table.
@@ -9,11 +10,12 @@ manual struct Link:
     to_table: str
     to_column: str
 
-# The tables imported together, the links confirmed between them, what the person
-# decided about their doubtful values, and what is to be added to them.
+# The tables kept together, the links confirmed between them, what the person decided about their
+# doubtful values, what is to be added to them, and the tables that actions fetched.
 manual struct Dataset:
     name: str
     tables: vector[Table]
     links: vector[Link]
     decisions: vector[Decision] = []
     additions: vector[Addition] = []
+    fetched: vector[Origin] = []

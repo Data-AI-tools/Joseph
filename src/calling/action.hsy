@@ -1,0 +1,15 @@
+# One thing an address asks for, such as the year; empty while its value is not known.
+@derive(Equal)
+manual struct Setting:
+    name: str
+    value: str
+
+# An address of a service and its settings, saved under a name, with the dataset and the table
+# its answer goes to. A setting named between braces in the address takes its place there, the others follow it.
+# No key is ever written here: an action can be shared.
+manual struct Action:
+    name: str
+    address: str
+    settings: vector[Setting] = []
+    dataset: str = ""
+    table: str = ""
