@@ -16,7 +16,7 @@ hsy run                  # in this folder; http://127.0.0.1:4848/
 
 This builds Joseph for speed (`release = true` in `hesychia.toml`): a debug build, `hsy run --debug`, answers questions about six times slower.
 
-Joseph needs a version of Hesychia newer than v0.2.4, with the fixes of 23 December 2026 and `llm.prepare`. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
+Joseph needs a version of Hesychia newer than v0.2.5, with the memory fixes of 24 December 2026. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
 
 Joseph talks to services over HTTPS, so building it needs the development files of OpenSSL: `sudo apt install libssl-dev` on Debian or Ubuntu. On a Mac, with [Homebrew](https://brew.sh):
 
