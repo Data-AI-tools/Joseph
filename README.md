@@ -33,7 +33,7 @@ Joseph stops by itself a few seconds after you close its last tab, and frees the
 
 Joseph reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
-To try Joseph under Alpine, in containers, see [`alpine/` in Maria's repository](https://github.com/My-sidequests/Maria/tree/main/alpine).
+To run Joseph in containers, with his model and everything he needs, use [Cephas](https://github.com/My-sidequests/Cephas).
 
 ## Work on your data
 
