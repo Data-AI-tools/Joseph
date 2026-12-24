@@ -4,7 +4,7 @@ from fetching.refusal import Refusal
 # Needed because “403” helps nobody.
 manual fn refusal_for(code: i64, had_key: bool) -> Refusal:
     if code == 401 and had_key:
-        return Refusal(message="The service does not accept this key. It may be too old, or expected under another name.", wants_key=True)
+        return Refusal(message="The service does not accept this key. It may be too old, or expected under another name.", wants_key=True, key_refused=True)
     if code == 401 or (code == 403 and not had_key):
         return Refusal(message="The service wants to know who is asking: it needs a key.", wants_key=True)
     if code == 403:

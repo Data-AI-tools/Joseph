@@ -1,13 +1,15 @@
 from tables.table import Table
 
 # What a service gave: its rows as a table, what is worth telling about them, how many rows it says
-# it has, and, when it gave nothing, why, with whether a key could change that.
+# it has, and, when it gave nothing, why, with what could change that, as in a `Refusal`.
 manual struct Fetched:
     table: Table
     notes: vector[str] = []
     total: Optional[size] = None
     trouble: str = ""
     wants_key: bool = False
+    wants_sign_in: bool = False
+    key_refused: bool = False
 
 # One piece of an answer: its rows, how many the service says there are in all, and where the next piece is.
 manual struct Piece:

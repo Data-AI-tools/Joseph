@@ -12,6 +12,7 @@ from common.problem import Problem
 from serving.calling_out import answer_errand
 from serving.office import Office
 from serving.sending import send
+from serving.signed_in import signed_in_page
 
 # Gets a request, tells if a tab says that it is open.
 # Needed because its connection is kept as long as the tab.
@@ -26,6 +27,8 @@ manual fn answer_page(conn: &File, request: &Request, office: &Office) raises Io
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "GET /":
         check send(conn, Status.Ok, "text/html", &embed("page.html"))
+    elif asked == "GET /signed-in":
+        check send(conn, Status.Ok, "text/html", &signed_in_page(request, office))
     elif "x-joseph" not in request.headers:
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "POST /ask":

@@ -4,6 +4,7 @@ from answering.describing_action import go_on, take_address
 from answering.errand import Errand
 from answering.refining_action import refine
 from answering.reply import Reply
+from answering.signing_answers import ask_for_id
 from answering.travelling import told
 from answering.writing import choice, reply_with
 from calling.action import Action, Setting
@@ -13,6 +14,7 @@ from calling.filling import missing_in
 from calling.naming import name_from
 from calling.setting_values import with_values
 from calling.wording import ended, is_question
+from signing.speaking_of_id import speaks_of_id
 from common.problem import Problem
 from thinking.ending import is_agreement, is_ending, is_leaving, is_refusal
 from thinking.short_answers import is_lost, is_running
@@ -22,6 +24,8 @@ from thinking.short_answers import is_lost, is_running
 manual fn answer_acting(ask: &Ask, action: &Action, last: &str) -> Errand raises Problem:
     if address_in(last) is not None:
         return check take_address(ask, action, last)
+    if action.address != "" and speaks_of_id(last):
+        return told(check ask_for_id(ask, action))
     if is_leaving(last) or (action.address == "" and is_ending(last)):
         return told(left(ask, action))
     if action.address == "":

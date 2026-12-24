@@ -1,0 +1,76 @@
+from testing import equal, expect
+from common.problem import Problem
+from signing.access import Access, Registration
+from signing.base64 import to_base64, to_base64_url
+from signing.reading_token import refused_token
+from signing.registering import read_registration, without_secret
+from signing.renewing import is_fresh
+from signing.signing_in import sign_in_address, start_sign_in
+from signing.speaking_of_id import speaks_of_id
+from signing.token_text import is_sendable, number_in
+
+# Gets a sign-in address and a secret, gives a registration.
+# Needed by several checks.
+managed fn typed(sign_in: str, secret: str) -> Registration:
+    return Registration(token_address=" https://a.example/oauth/token ", client="my id", secret=secret, sign_in=sign_in, back="http://127.0.0.1:4848/signed-in")
+
+# Gets what was typed, tells if it is refused.
+# Needed to check what must never be sent.
+managed fn is_refused(given: Registration) -> bool:
+    try:
+        read_registration("https://a.example", given, None)
+    except Problem as _e:
+        return True
+    return False
+
+# Checks base64 with the examples of its standard, and the proof with the one of the sign-in standard.
+# Needed because a service refuses anything else.
+@test
+managed fn writing():
+    equal([to_base64("".bytes()), to_base64("f".bytes()), to_base64("fo".bytes()), to_base64("foo".bytes()), to_base64("foobar".bytes())], ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYmFy"])
+    equal([to_base64("~~?>".bytes()), to_base64_url("~~?>".bytes())], ["fn4/Pg==", "fn4_Pg"])
+    access = Access(origin="https://a.example", given=typed("https://a.example/in", ""), state="s", verifier="dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
+    expect("code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&" in sign_in_address(access))
+
+# Checks what is accepted in a registration, and that a secret stays with its own id and place.
+# Needed because a secret sent elsewhere is a secret lost.
+@test
+managed fn registrations():
+    access = read_registration("https://a.example", typed("", "hush"), None)
+    equal(access.given.token_address, "https://a.example/oauth/token")
+    equal(without_secret(access.given).secret, "")
+    mut known: Optional[Access] = access
+    equal(read_registration("https://a.example", typed("", ""), known).given.secret, "hush")
+    other = typed("", "")
+    other.token_address = "https://evil.example/oauth/token"
+    expect(is_refused(other) and is_refused(typed("", "")) and not is_refused(typed("https://a.example/in", "")))
+    expect(is_refused(typed("http://a.example/in", "hush")) and is_refused(typed("javascript:alert(1)", "hush")))
+    other = typed("", "hush")
+    other.token_address = "http://a.example/oauth/token"
+    expect(is_refused(other))
+
+# Checks the address where the person signs in: older values give way, and the secret is not in it.
+# Needed because the whole address is often pasted.
+@test
+managed fn signing_in():
+    access = start_sign_in(read_registration("https://a.example", typed("https://a.example/in?client_id=old&scope=public&prompt=consent&state=old", "hush"), None))
+    address = sign_in_address(access)
+    expect(address.starts_with("https://a.example/in?scope=public&prompt=consent&response_type=code&client_id=my%20id&"))
+    expect("old" not in address and "hush" not in address and access.verifier not in address)
+    expect(access.state != start_sign_in(access).state and len(access.verifier) == 64)
+
+# Checks when a key can still serve, what a refusal means, and what is read in an answer.
+# Needed to renew a key at the right moment, and to ask for a sign-in only when nothing else works.
+@test
+managed fn keys():
+    access = Access(origin="https://a.example", given=typed("", "hush"))
+    expect(not is_fresh(access))
+    access.token = "t"
+    expect(is_fresh(access))
+    access.until = 1.0
+    expect(not is_fresh(access))
+    expect(refused_token(400, "invalid_grant", "refresh_token").wants_sign_in and not refused_token(503, "invalid_grant", "refresh_token").wants_sign_in)
+    expect(refused_token(401, "invalid_client", "refresh_token").wants_key and not refused_token(401, "invalid_client", "refresh_token").wants_sign_in)
+    expect(is_sendable("ab.c-1") and not is_sendable("a\r\nb") and not is_sendable("a b"))
+    equal([number_in("7200.0"), number_in("7200"), number_in("soon"), number_in("-1"), number_in("nan")], [7200.0, 7200.0, 0.0, 0.0, 0.0])
+    expect(speaks_of_id("I have a client_id and a secret") and speaks_of_id("it uses OAuth") and not speaks_of_id("call it clients in time"))

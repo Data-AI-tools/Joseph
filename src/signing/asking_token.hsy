@@ -1,0 +1,44 @@
+import http
+import url
+from http import HttpError, Response, Session
+from fetching.refusal import Refusal
+from signing.access import Access
+from signing.base64 import to_base64
+from signing.reading_token import error_in, read_token, refused_token
+
+# How long the service is waited for, in seconds, and the largest answer read, in bytes.
+comptime PATIENCE: f64 = 30.0
+comptime MOST: size = 1048576
+
+# Gets a way to get keys and what to ask, gives the way with its new key.
+# Needed for every kind of request; some services want the id and the secret in a header, which is tried next.
+manual fn ask_token(access: &Access, fields: &dict[str, str]) -> Access raises Refusal:
+    mut whole: dict[str, str] = fields.copy()
+    whole["client_id"] = access.given.client.copy()
+    if access.given.secret != "":
+        whole["client_secret"] = access.given.secret.copy()
+    mut answer: Response = check post_form(access, &whole, "")
+    if access.given.secret != "" and is_unknown(&answer):
+        const pair: str = f"{url.encode(&access.given.client)}:{url.encode(&access.given.secret)}"
+        answer = check post_form(access, fields, &f"Basic {to_base64(&pair.bytes())}")
+    const code: i64 = http.code(&answer.status)
+    if code < 200 or code > 299 or error_in(&answer) != "":
+        raise refused_token(code, &error_in(&answer), &fields["grant_type"])
+    return check read_token(access, &answer)
+
+# Gets an answer, tells if the service did not recognise who asks.
+# Needed to know when the other way of asking is worth trying.
+priv manual fn is_unknown(answer: &Response) -> bool:
+    return http.code(&answer.status) == 401 or error_in(answer) == "invalid_client"
+
+# Gets where to ask, the form and what goes in the header, sends them.
+# Needed to say in plain words why nothing came back; the secret follows no redirection.
+priv manual fn post_form(access: &Access, fields: &dict[str, str], proof: &str) -> Response raises Refusal:
+    mut headers: dict[str, str] = {"User-Agent": "Joseph", "Accept": "application/json"}
+    if proof != "":
+        headers["Authorization"] = proof.copy()
+    try:
+        mut session: Session = Session()
+        return check session.post(&access.given.token_address, &url.encode_form(fields).bytes(), headers=&headers, timeout=PATIENCE, redirects=0, limit=MOST)
+    except HttpError as e:
+        raise Refusal(message=f"I cannot reach the token address ({e.reason}). Check it, and that you are online.", wants_key=True)

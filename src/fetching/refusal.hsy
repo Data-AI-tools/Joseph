@@ -1,4 +1,7 @@
-# Why a service gave nothing, told to the person, and whether a key could change that.
+# Why a service gave nothing, told to the person, whether a key could change that,
+# whether the person must sign in again, and whether the key was refused, maybe because it is too old.
 manual struct Refusal:
     message: str
     wants_key: bool = False
+    wants_sign_in: bool = False
+    key_refused: bool = False

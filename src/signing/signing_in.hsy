@@ -1,0 +1,51 @@
+import binary
+import crypto
+import random
+import url
+from crypto import Algo
+from io import IoError
+from calling.action import Setting
+from calling.reading_address import settings_of
+from common.problem import Problem
+from signing.access import Access
+from signing.base64 import to_base64_url
+
+# Gets a way to get keys, gives it with new proofs for one sign-in.
+# Needed so that nobody can pass off their own sign-in, or use ours.
+manual fn start_sign_in(access: &Access) -> Access raises Problem:
+    mut begun: Access = access.copy()
+    try:
+        begun.state = binary.to_hex(&check random.sys_bytes(16))
+        begun.verifier = binary.to_hex(&check random.sys_bytes(32))
+    except IoError as _e:
+        raise Problem(message="This computer could not give me a random number, so I cannot sign you in safely.")
+    return begun
+
+# Gets a sign-in under way, gives the address where the person signs in.
+# Needed for the link in the page; it holds the id and a proof, never the secret.
+manual fn sign_in_address(access: &Access) -> str:
+    const halves: vector[str] = access.given.sign_in.split("#")[0].split("?")
+    mut parts: vector[str] = []
+    for setting in settings_of(&"?".join(&halves[1:])):
+        const ours: bool = f" {setting.name} " in " response_type client_id redirect_uri state code_challenge code_challenge_method "
+        if not ours and (setting.name != "scope" or access.given.scope == ""):
+            parts.push(f"{url.encode(&setting.name)}={url.encode(&setting.value)}")
+    for setting in asked_of(access):
+        parts.push(f"{setting.name}={url.encode(&setting.value)}")
+    return f"{halves[0]}?{"&".join(&parts)}"
+
+# Gets a sign-in under way, gives what the service must know about it.
+# Needed because the whole address may have been pasted, with older values.
+priv manual fn asked_of(access: &Access) -> vector[Setting]:
+    const challenge: str = to_base64_url(&crypto.hash(&access.verifier.bytes(), Algo.Sha256))
+    mut asked: vector[Setting] = [
+        Setting(name="response_type", value="code"),
+        Setting(name="client_id", value=access.given.client.copy()),
+        Setting(name="redirect_uri", value=access.given.back.copy()),
+        Setting(name="state", value=access.state.copy()),
+        Setting(name="code_challenge", value=challenge),
+        Setting(name="code_challenge_method", value="S256"),
+    ]
+    if access.given.scope != "":
+        asked.push(Setting(name="scope", value=access.given.scope.copy()))
+    return asked

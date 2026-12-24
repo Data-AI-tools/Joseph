@@ -2,12 +2,14 @@ from answering.ask import Ask
 from answering.reply import Reply
 from calling.action import Action
 from calling.key import Key
+from signing.access import Access
 
-# A call to make: the action, the key of its service, whether a sample is enough, and the request
+# A call to make: the action, the key of its service or the way to get one, whether a sample is enough, and the request
 # that started it, to be made again once a key is given.
 manual struct Trip:
     action: Action
     key: Optional[Key]
+    access: Optional[Access]
     sample: bool
     about: Ask
 

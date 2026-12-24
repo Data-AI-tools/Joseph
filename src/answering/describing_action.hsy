@@ -11,7 +11,7 @@ from calling.naming import name_of_address
 from calling.reading_address import Reading, read_address
 from calling.wording import changes_things
 from common.problem import Problem
-from storing.keys_file import put_key
+from storing.ways_in import use_key
 
 # Gets a request and what is known of an action, asks for what is missing, or calls the service once nothing is.
 # Needed so that an action is born from a conversation, one thing at a time.
@@ -54,7 +54,7 @@ manual fn take_address(ask: &Ask, action: &Action, text: &str) -> Errand raises 
     const address: str = said if said is not None else ""
     mut read: Reading = check read_address(&action.name, &address)
     if read.key is not None:
-        check put_key(&read.key)
+        check use_key(&read.key)
     if read.action.name == "":
         read.action.name = name_of_address(&read.action)
     read.action.dataset = action.dataset.copy()

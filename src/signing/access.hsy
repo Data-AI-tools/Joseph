@@ -1,0 +1,20 @@
+# What a service gives to who registers with it: where to ask for temporary keys, an id, a secret and
+# the rights to ask for; and, when one signs in with an account, where to, and where to come back.
+manual struct Registration:
+    token_address: str
+    client: str
+    secret: str = ""
+    scope: str = ""
+    sign_in: str = ""
+    back: str = ""
+
+# A way to get temporary keys for a service: the registration, the key in use with the moment it ends (0 if
+# unknown), what renews it, and what proves that a sign-in under way is ours. Only written in Joseph's own folder.
+manual struct Access:
+    origin: str
+    given: Registration
+    token: str = ""
+    until: f64 = 0.0
+    refresh: str = ""
+    state: str = ""
+    verifier: str = ""

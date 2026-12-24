@@ -1,0 +1,32 @@
+import time
+from calling.key import Key, Spot
+from fetching.refusal import Refusal
+from signing.access import Access
+from signing.asking_token import ask_token
+
+# Gets a way to get keys, tells if the key in use can still serve.
+# Needed to renew it before the service refuses it.
+manual fn is_fresh(access: &Access) -> bool:
+    return access.token != "" and (access.until == 0.0 or time.timestamp() < access.until)
+
+# Gets a way to get keys, asks the service for a new one.
+# Needed when there is none yet, or when it is too old; without anything to renew it, the person signs in again.
+manual fn renew(access: &Access) -> Access raises Refusal:
+    if access.given.sign_in == "":
+        mut fields: dict[str, str] = {"grant_type": "client_credentials"}
+        if access.given.scope != "":
+            fields["scope"] = access.given.scope.copy()
+        return check ask_token(access, &fields)
+    if access.refresh == "":
+        raise Refusal(message="The service lets you in with your own account." if access.token == "" else "Your last sign-in is over.", wants_sign_in=True)
+    return check ask_token(access, &{"grant_type": "refresh_token", "refresh_token": access.refresh.copy()})
+
+# Gets a sign-in under way and the code the service gave, asks for the key.
+# Needed once the person has signed in; the code serves only once.
+manual fn exchange(access: &Access, code: &str) -> Access raises Refusal:
+    return check ask_token(access, &{"grant_type": "authorization_code", "code": code.copy(), "redirect_uri": access.given.back.copy(), "code_verifier": access.verifier.copy()})
+
+# Gets a way to get keys, gives the key in use.
+# Needed to call the service it opens, and no other.
+manual fn key_of(access: &Access) -> Optional[Key]:
+    return Key(origin=access.origin.copy(), spot=Spot.Bearer, name="Authorization", value=access.token.copy())

@@ -11,6 +11,7 @@ from calling.reading_address import Reading, read_address
 from common.problem import Problem
 from importing.source_file import SourceFile
 from storing.actions_file import action_position, load_actions, open_action, save_actions
+from storing.access_file import access_for
 from storing.keys_file import key_for
 
 # Gets a saved action, tells what it asks for, with its settings and where its result goes.
@@ -23,9 +24,10 @@ manual fn describe_action(ask: &Ask) -> Reply raises Problem:
     for setting in &action.settings:
         reply.rows.push(plain_row(f"{setting.name}: {setting.value}"))
     reply.rows.push(plain_row(f"The result goes to “{action.dataset}”, in the table “{action.table}”."))
-    if check key_for(&origin) is not None:
-        mut row: Row = plain_row(f"I use the key you gave me for {origin}.")
-        row.choices.push(choice("forget_key", "Forget this key", f"Forget my key for {origin}.", ask, "", &origin))
+    const own_key: bool = check key_for(&origin) is not None
+    if own_key or check access_for(&origin) is not None:
+        mut row: Row = plain_row(f"I use the key you gave me for {origin}." if own_key else f"I get temporary keys from {origin} with the id you gave me.")
+        row.choices.push(choice("forget_key", "Forget this key" if own_key else "Forget this id", f"Forget my {"key" if own_key else "id"} for {origin}.", ask, "", &origin))
         reply.rows.push(row)
     reply.note = "To use other settings, just say so, such as “2025 instead”." if len(action.settings) > 0 else ""
     reply.choices.push(choice("run", "Run it", f"Run “{action.name}”.", ask, "", ""))

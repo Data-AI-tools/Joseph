@@ -7,6 +7,7 @@ from answering.writing import reply_with
 from common.problem import Problem
 from fetching.fetched import Fetched
 from fetching.fetching_all import fetch
+from serving.fetching_with_access import fetch_with_access
 from serving.office import Office
 
 # How many pieces of an answer make a sample, and a whole.
@@ -22,7 +23,8 @@ manual fn answer_errand(ask: &Ask, office: &Office) -> Optional[Reply]:
     if errand.trip is None:
         return errand.reply.copy()
     const trip: Trip = errand.trip.copy()
-    const fetched: Fetched = fetch(&trip.action, &trip.key, SAMPLE if trip.sample else WHOLE, &office.open)
+    const pieces: size = SAMPLE if trip.sample else WHOLE
+    const fetched: Fetched = fetch(&trip.action, &trip.key, pieces, &office.open) if trip.access is None else fetch_with_access(&trip, pieces, office)
     with office.files as _files:
         return told_of(&trip, &fetched)
 

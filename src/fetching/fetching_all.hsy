@@ -25,11 +25,15 @@ manual fn fetch(action: &Action, key: &Optional[Key], pieces: size, open: &atomi
     try:
         check fetch_pieces(action, key, pieces, open, &mut fetched)
     except Refusal as e:
-        fetched.trouble = e.message.copy()
-        fetched.wants_key = e.wants_key
+        return nothing_from(&action.table, &e)
     except Problem as e:
         fetched.trouble = e.message.copy()
     return fetched
+
+# Gets the name of a table and why nothing came, tells it.
+# Needed so that every reason is told in the same way, wherever it comes from.
+manual fn nothing_from(table: &str, why: &Refusal) -> Fetched:
+    return Fetched(table=Table(name=table.copy(), columns=[], rows=[]), trouble=why.message.copy(), wants_key=why.wants_key, wants_sign_in=why.wants_sign_in, key_refused=why.key_refused)
 
 # Gets the same and what was read so far, adds each piece to it until the last one.
 # Needed because long lists come piece by piece, each one naming the next.

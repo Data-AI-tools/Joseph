@@ -9,13 +9,15 @@ from calling.naming import table_for
 from calling.placing import placed
 from common.problem import Problem
 from storing.actions_file import open_action, put_action
+from storing.access_file import access_for
 from storing.keys_file import key_for
 
 # Gets a request, an action and what to do with it (`trial`, `run` or `save_action`), gives the call to make.
 # Needed because the saved files are free for others while a service is waited for.
 manual fn trip_for(ask: &Ask, action: &Action, doing: &str) -> Errand raises Problem:
     const about: Ask = Ask(action=doing.copy(), route=ask.route.copy(), dataset=ask.dataset.copy(), profile="", value=json.to_text(action))
-    return Errand(trip=Trip(action=action.copy(), key=check key_for(&check origin_of(&action.address)), sample=doing == "trial", about=about))
+    const origin: str = check origin_of(&action.address)
+    return Errand(trip=Trip(action=action.copy(), key=check key_for(&origin), access=check access_for(&origin), sample=doing == "trial", about=about))
 
 # Gets an answer, gives it as the end of the errand.
 # Needed when there is nothing to fetch.

@@ -1,0 +1,8 @@
+# Gets what somebody typed, tells if they speak of an id and a secret, or of signing in.
+# Needed to show the fields made for it, whatever the service answers.
+manual fn speaks_of_id(text: &str) -> bool:
+    const low: str = " " + text.lower().replace("_", " ").replace("-", " ").replace("’", "'") + " "
+    for words in [" client id", " client secret", "oauth", "an id and a secret", "id and secret", "sign in with my", "log in with my", "temporary key", "temporary token"]:
+        if words in low:
+            return True
+    return False

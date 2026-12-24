@@ -4,34 +4,31 @@ from answering.ask import Ask
 from answering.conversing import without_last
 from answering.describing_action import ask_for_wish
 from answering.errand import Errand
+from answering.giving_keys import ask_again, gives_something, take_given
 from answering.reply import Reply
 from answering.spoken_actions import answer_spoken
 from answering.travelling import action_of, saving_trip, told, trip_for
 from answering.writing import reply_with
-from calling.address import origin_of
-from calling.reading_key import read_key
 from common.problem import Problem
 from storing.actions_file import put_action
-from storing.keys_file import forget_key, put_key
+from storing.ways_in import forget_way_in
 
 # Gets what the page asks, gives an answer or a call to make when it is about an action, and nothing otherwise.
 # Needed before anything else; a problem is told like any other answer, without losing what was said.
 manual fn errand_for(ask: &Ask) -> Errand:
     try:
-        if ask.key is not None:
-            check put_key(&check read_key(&check origin_of(&(check action_of(ask)).address), &ask.key))
+        check take_given(ask)
         if f" {ask.action} " in " acting question adding cleaning ":
             return check answer_words(ask)
         if f" {ask.action} " in " trial run save_action ":
             return check answer_call(ask)
         return check answer_click(ask)
     except Problem as e:
+        if gives_something(ask):
+            return told(ask_again(ask, &e.message))
         mut reply: Reply = reply_with(e.message.copy())
-        reply.private = ask_again(ask)
-        if ask.action == "acting" and ask.key is None:
+        if ask.action == "acting":
             reply.following = without_last(ask)
-        elif ask.key is not None:
-            reply.following = Ask(action="acting", route=ask.route.copy(), dataset=ask.dataset.copy(), profile="", value=ask.value.copy())
         return told(reply)
 
 # Gets a request made with words, gives what they lead to.
@@ -69,15 +66,6 @@ priv manual fn answer_click(ask: &Ask) -> Errand raises Problem:
         check put_action(&check action_of(ask))
         return told(reply_with("It is back."))
     if ask.action == "forget_key":
-        check forget_key(&ask.value)
-        return told(reply_with("Done, I no longer have this key."))
+        check forget_way_in(&ask.value)
+        return told(reply_with("Done, I no longer have it."))
     return Errand()
-
-# Gets a request that came with a key, gives it without the key, to ask for it again, and nothing otherwise.
-# Needed because a key is easily cut when it is copied.
-priv manual fn ask_again(ask: &Ask) -> Optional[Ask]:
-    if ask.key is None:
-        return None
-    mut again: Ask = ask.copy()
-    again.key = None
-    return again

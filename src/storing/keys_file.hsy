@@ -5,17 +5,17 @@ from common.files import need_folder, read_json, write_text
 from common.problem import Problem
 from storing.places import home_file
 
-# Gives the file of the keys, in a folder that only its owner can open.
+# Gets the name of a file, gives its place in a folder that only its owner can open.
 # Needed because a key is as private as a password.
-priv manual fn keys_path() -> str raises Problem:
+manual fn keys_path(name: &str) -> str raises Problem:
     const folder: str = check home_file("keys")
     check need_folder(&folder)
-    return fs.join(&folder, "keys.json")
+    return fs.join(&folder, name)
 
 # Gives the keys saved so far.
 # Needed so that nobody types a key twice.
 priv manual fn load_keys() -> vector[Key] raises Problem:
-    const path: str = check keys_path()
+    const path: str = check keys_path("keys.json")
     if not fs.exists(&path):
         return []
     return check read_json[vector[Key]](&path)
@@ -34,7 +34,7 @@ manual fn put_key(key: &Key) raises Problem:
     check forget_key(&key.origin)
     mut keys: vector[Key] = check load_keys()
     keys.push(key.copy())
-    check write_text(&check keys_path(), &json.to_text(&keys, indent=2))
+    check write_text(&check keys_path("keys.json"), &json.to_text(&keys, indent=2))
 
 # Gets a service, removes its key.
 # Needed when somebody takes their key back.
@@ -43,4 +43,4 @@ manual fn forget_key(origin: &str) raises Problem:
     for key in check load_keys():
         if key.origin != origin:
             kept.push(key)
-    check write_text(&check keys_path(), &json.to_text(&kept, indent=2))
+    check write_text(&check keys_path("keys.json"), &json.to_text(&kept, indent=2))

@@ -1,0 +1,39 @@
+from answering.ask import Ask
+from answering.reply import Reply
+from answering.travelling import action_of
+from answering.writing import reply_with
+from calling.address import origin_of
+from calling.reading_key import read_key
+from common.problem import Problem
+from signing.registering import read_registration, without_secret
+from storing.access_file import access_for
+from storing.ways_in import use_access, use_key
+
+# Gets a request, tells if a key or a registration came with it.
+# Needed because what is private is never in the words themselves.
+manual fn gives_something(ask: &Ask) -> bool:
+    return ask.key is not None or ask.registration is not None
+
+# Gets a request, saves the key or the registration that came with it, for the service of its action.
+# Needed before the service is called.
+manual fn take_given(ask: &Ask) raises Problem:
+    if not gives_something(ask):
+        return
+    const origin: str = check origin_of(&(check action_of(ask)).address)
+    if ask.key is not None:
+        check use_key(&check read_key(&origin, &ask.key))
+    elif ask.registration is not None:
+        check use_access(&check read_registration(&origin, &ask.registration, &check access_for(&origin)))
+
+# Gets a request whose key or registration cannot be used and why, asks for it again.
+# Needed because they are easily cut when they are copied; only the secret must be pasted again.
+manual fn ask_again(ask: &Ask, why: &str) -> Reply:
+    mut again: Ask = ask.copy()
+    again.key = None
+    again.registration = None
+    mut reply: Reply = reply_with(why.copy())
+    reply.private = again
+    if ask.registration is not None:
+        reply.registration = without_secret(&ask.registration)
+    reply.following = Ask(action="acting", route=ask.route.copy(), dataset=ask.dataset.copy(), profile="", value=ask.value.copy())
+    return reply

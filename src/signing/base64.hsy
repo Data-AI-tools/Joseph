@@ -1,0 +1,34 @@
+# The signs of base64, without the last two, which change in an address.
+comptime SIGNS: str = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789"
+
+# Gets bytes, gives them in base64, with the marks at the end.
+# Needed to send an id and a secret in a header.
+manual fn to_base64(data: &vector[u8]) -> str:
+    mut text: str = written(data, "+/")
+    while byte_len(text) % 4 != 0:
+        text += "="
+    return text
+
+# Gets bytes, gives them in the base64 made for addresses, without marks at the end.
+# Needed to sign in: the proof travels in an address.
+manual fn to_base64_url(data: &vector[u8]) -> str:
+    return written(data, "-_")
+
+# Gets bytes and the last two signs, gives the bytes three by three, as four signs.
+# Needed by both ways of writing.
+priv manual fn written(data: &vector[u8], last: &str) -> str:
+    const signs: str = SIGNS + last
+    mut text: str = ""
+    mut held: u32 = 0
+    mut bits: u32 = 0
+    for b in data:
+        held = ((held << 8) | u32(b)) & 0xFFFF
+        bits += 8
+        while bits >= 6:
+            bits -= 6
+            const at: size = size((held >> bits) & 63)
+            text += signs.byte_slice(at, at + 1)
+    if bits > 0:
+        const at: size = size((held << (6 - bits)) & 63)
+        text += signs.byte_slice(at, at + 1)
+    return text

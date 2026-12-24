@@ -167,10 +167,57 @@ case "$ANSWER" in *s3cret*) echo "FAILED: the key is in the answer"; FAILED=$((F
 says "It works" "$(ask trial "" school "" "$(act Address "$SVC/in-address")")"
 says "is saved" "$(ask save_action "" school "" "$(act Away "http://a.example/x")")"
 says "anybody on the way could read" "$(with_key trial "$(act Away "http://a.example/x")" "s3cret-key")"
-says "no longer have this key" "$(ask forget_key "" school "" "$SVC")"
+says "no longer have it" "$(ask forget_key "" school "" "$SVC")"
 says '"private":{' "$(ask trial "" school "" "$PRIVATE")"
 if grep -rl s3cret "$JOSEPH_HOME" | grep -v "/keys/"; then echo "FAILED: the key is outside its folder"; FAILED=$((FAILED + 1)); fi
 [ "$(stat -c %a "$JOSEPH_HOME/keys")" = 700 ] || { echo "FAILED: the folder of the keys is open"; FAILED=$((FAILED + 1)); }
+
+# Temporary keys: with an id and a secret, or by signing in; renewed without a word, and never given back.
+TEMP=$(act Temporary "$SVC/temporary/students" "$YEAR")
+with_id() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[1],route="",dataset="school",profile="",value=a[2],files=None,registration=dict(token_address=a[3],client="app id",secret=a[4],scope=a[5],sign_in=a[6],back=a[7]))))' "$1" "$2" "$SVC$3" "$4" "${5:-}" "${6:-}" "http://127.0.0.1:$PORT/signed-in"; }
+service() { curl -s --noproxy '*' "$SVC$1" >/dev/null; }
+# The text expected in the page a service sends back to, then the address opened.
+opens() {
+    COUNT=$((COUNT + 1))
+    ANSWER=$(curl -sL --noproxy '*' "$2")
+    case "$ANSWER" in *"$1"*) ;; *) FAILED=$((FAILED + 1)); echo "FAILED: “$1” missing from: $ANSWER" ;; esac
+}
+sign_in() { printf '%s' "$ANSWER" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sign_in"])'; }
+says '"private":{' "$(ask trial "" school "" "$TEMP")"
+says "get the temporary keys" "$(ask acting "" school "" "$(printf '%s\nI have a client id' "$TEMP")")"
+says "does not accept this id" "$(with_id trial "$TEMP" /oauth/token wrong)"
+says "The secret is missing" "$(with_id trial "$TEMP" /other/token "")"
+says "refused (404)" "$(with_id trial "$TEMP" /lost "s3cret:app")"
+says "does not know the rights" "$(with_id trial "$TEMP" /oauth/token "s3cret:app" everything)"
+says "refused (302)" "$(with_id trial "$TEMP" /moved/token "s3cret:app")"
+says "without a key" "$(with_id trial "$TEMP" /odd/token "s3cret:app")"
+says "right now (503)" "$(with_id trial "$TEMP" /busy/token "s3cret:app")"
+says "It works" "$(with_id trial "$TEMP" /header/token "s3cret:app")"
+says "It works" "$(with_id trial "$TEMP" /oauth/token "s3cret:app" public)"
+case "$ANSWER" in *s3cret*) echo "FAILED: the key is in the answer"; FAILED=$((FAILED + 1)) ;; esac
+says "brought 7 rows" "$(ask save_action "" school "" "$TEMP")"
+service /end-tokens
+says "brought 7 rows" "$(ask run Temporary school "" "")"
+says "with the id you gave me" "$(ask action Temporary school "" "")"
+says "with more rights" "$(ask trial "" school "" "$(act Staff "$SVC/temporary/staff")")"
+says "Sign in, and I will do the rest" "$(with_id trial "$TEMP" /oauth/token "" never "$SVC/oauth/authorize")"
+opens "did not let you in" "$(sign_in)"
+says "lets you in with your own account" "$(with_id trial "$TEMP" /oauth/token "" "" "$SVC/oauth/authorize?client_id=old")"
+LINK=$(sign_in)
+opens "did not confirm" "http://127.0.0.1:$PORT/signed-in?code=x&state=$(printf '%s' "$LINK" | sed 's/.*state=\([0-9a-f]*\).*/\1/')"
+opens "not started here" "$LINK"
+opens "not started here" "http://127.0.0.1:$PORT/signed-in?code=x&state="
+says "Your action is saved. Sign in" "$(ask save_action "" school "" "$TEMP")"
+opens "You are signed in" "$(sign_in)"
+case "$ANSWER" in *s3cret*) echo "FAILED: the key is in the page"; FAILED=$((FAILED + 1)) ;; esac
+says "brought 7 rows" "$(ask run Temporary school "" "")"
+service /end-tokens
+says "brought 7 rows" "$(ask run Temporary school "" "")"
+service /end-all
+says "last sign-in is over" "$(ask run Temporary school "" "")"
+if grep -rl s3cret "$JOSEPH_HOME" | grep -v "/keys/"; then echo "FAILED: a key is outside its folder"; FAILED=$((FAILED + 1)); fi
+says "no longer have it" "$(ask forget_key "" school "" "$SVC")"
+if grep -q s3cret "$JOSEPH_HOME/keys/access.json"; then echo "FAILED: a forgotten key is still there"; FAILED=$((FAILED + 1)); fi
 
 # The ways a service answers, the good ones and the others.
 says "brought 4 rows" "$(ask save_action "" school "" "$(act Wrapped "$SVC/wrapped")")"

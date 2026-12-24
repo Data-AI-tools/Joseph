@@ -61,7 +61,14 @@ To run it again, click on it or say its name. Its table is brought up to date, a
 
 **Keys.** When a service asks for a key, a private field appears. Paste the key alone, or with its name (`X-API-Key: 1234`). It is kept in `~/.joseph/keys`, a folder only you can open, but not encrypted. It is only sent to the service it was given for, never over plain `http://` to another computer, and never shown, written in an action or shared. A key found in an address you paste is taken out of it.
 
-**Limits.** Joseph only fetches: he never changes anything on a service. He does not ask a service for a temporary key by himself (OAuth): paste one while it is valid.
+**Temporary keys (OAuth).** Some services only give keys that end after an hour or two, to an application you register with them. Click “I have an id and a secret”, or say “I have a client id”, and fill in what the service gave you. Joseph gets the key, and renews it when it ends.
+
+- With an id and a secret alone, the service lets the application in (client credentials).
+- With a sign-in address as well, you sign in with your own account, in a new tab, on the page of the service: Joseph never sees your password. When you register, the service asks for a return address (redirect URI): give it `http://127.0.0.1:4848/signed-in`, or the one the page shows if you open Joseph on another port. When the service no longer renews the key, Joseph asks you to sign in again.
+
+The id, the secret and the keys are kept and protected like any other key. The secret is only sent to the token address, over `https://`. “Forget this id”, in the action, removes all of it.
+
+**Limits.** Joseph only fetches: he never changes anything on a service. Services that want requests signed one by one are not supported.
 
 “Share” gives an action as a file, without your key; “Import an action” reads one, and calls nothing before you agree.
 

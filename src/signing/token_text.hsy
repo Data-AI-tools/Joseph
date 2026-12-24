@@ -1,0 +1,16 @@
+# Gets a key, tells if it can go in a header as it is.
+# Needed because a broken one would change the request.
+manual fn is_sendable(token: &str) -> bool:
+    for b in token.bytes():
+        if b < 33 or b > 126:
+            return False
+    return True
+
+# Gets a text, gives the number written in it, 0 if there is none.
+# Needed because a service may not say how long its key serves.
+manual fn number_in(text: &str) -> f64:
+    try:
+        const number: f64 = check f64(text)
+        return number if number > 0.0 and number < 1e10 else 0.0
+    except ParseError as _e:
+        return 0.0

@@ -44,6 +44,14 @@ li span{flex:1 1 260px}
 .key input{flex:1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none}
 .key button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:none}
 .key button:hover{background:var(--side)}
+.keys>button,.id button,.sign{display:inline-block;min-height:44px;padding:9px 14px;border:1px solid var(--line);border-radius:8px;background:none;color:inherit;text-decoration:none}
+.keys>button:hover,.id button:hover{background:var(--side)}
+.keys,.id{margin:0 0 10px}
+.id{max-width:520px}
+.id label{display:block;margin:0 0 10px;font-size:15px}
+.id input{display:block;width:100%;min-height:44px;margin-top:3px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none;font-size:16px}
+.id .note{overflow-wrap:anywhere}
+.said .sign{margin:4px 0 14px;padding:9px 20px;background:var(--ink);color:var(--bg);border:0;font-weight:600}
 form{display:flex;gap:10px;padding:14px max(4vw,16px) 20px}
 form>*{min-height:46px;border-radius:10px;border:1px solid var(--line)}
 #question{flex:1;padding:0 14px;background:none}
@@ -83,7 +91,7 @@ html.night{color-scheme:dark;--bg:#000;--side:#0f0f0f;--hover:#1c1c1c;--picked:#
 const $ = id => document.getElementById(id);
 const make = (tag, name, text) => { const e = document.createElement(tag); if (name) e.className = name; if (text) e.textContent = text; return e; };
 const now = { route: '', dataset: '' };
-let lastFiles = [], busy = false, following = null, preparing = false;
+let lastFiles = [], busy = false, following = null, preparing = false, signing = null;
 const send = (path, body) => fetch(path, { method: 'POST', headers: { 'X-Joseph': '1' }, body: body ? JSON.stringify(body) : '' });
 const ask = (action, more = {}) => ({ action, route: now.route, dataset: now.dataset, profile: '', value: '', files: null, ...more });
 
@@ -104,7 +112,11 @@ function fill(box, reply) {
     box.append(list);
   }
   if (reply.note) box.append(make('p', 'note', reply.note));
-  if (reply.private) box.append(keyField(reply.private));
+  if (reply.private) box.append(reply.registration ? idFields(reply.private, reply.registration) : keyField(reply.private));
+  if (reply.sign_in) {
+    const link = make('a', 'sign', 'Sign in'); link.href = reply.sign_in; link.target = '_blank'; link.rel = 'noopener noreferrer';
+    signing = reply.choices[0]; box.append(link);
+  }
   if (reply.choices.length) box.append(buttons(reply.choices));
 }
 // The key goes from this field to Joseph, and shows nowhere else.
@@ -113,8 +125,35 @@ function keyField(request) {
   key.type = 'password'; key.autocomplete = 'off'; key.placeholder = 'Your key'; key.setAttribute('aria-label', 'Your key');
   const go = () => { const value = key.value.trim(); if (!value || busy) return; key.value = ''; key.disabled = use.disabled = true; say('Here is my key.', { ...request, key: value }); };
   use.onclick = go; key.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
-  line.append(key, use); return line;
+  const other = make('button', '', 'I have an id and a secret');
+  other.onclick = () => { if (busy) return; const form = idFields(request, null); box.replaceWith(form); form.scrollIntoView({ block: 'nearest' }); form.querySelector('input').focus({ preventScroll: true }); };
+  const box = make('div'); line.append(key, use); box.append(line, other); box.className = 'keys'; return box;
 }
+// What a service gives to who registers an application there; the secret goes the same way as a key.
+function idFields(request, known) {
+  const box = make('div', 'id'), fields = {}, back = location.origin + '/signed-in';
+  const start = known || { token_address: usual(request), client: '', scope: '', sign_in: '' };
+  for (const [name, label] of [['client', 'Id (client id)'], ['secret', 'Secret (client secret)'], ['token_address', 'Token address'], ['scope', 'Rights (scope), if the service asks for them'], ['sign_in', 'Sign-in address (authorize), only to use your own account']]) {
+    const line = make('label', '', label), field = fields[name] = make('input');
+    field.type = name === 'secret' ? 'password' : 'text'; field.autocomplete = 'off'; field.spellcheck = false; field.value = start[name] || '';
+    field.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); go(); } };
+    line.append(field); box.append(line);
+  }
+  const use = make('button', '', 'Use this id');
+  const go = () => {
+    if (busy) return;
+    const registration = { back }; for (const name in fields) registration[name] = fields[name].value.trim();
+    fields.secret.value = ''; for (const name in fields) fields[name].disabled = true; use.disabled = true;
+    say('Here is my id.', { ...request, registration });
+  };
+  use.onclick = go; box.append(make('p', 'note', `If the service asks for a return address (redirect URI), give it ${back}`), use); return box;
+}
+// Most services give their keys at the same place.
+function usual(request) {
+  try { return new URL(JSON.parse(request.value.split('\n')[0]).address).origin + '/oauth/token'; } catch { return ''; }
+}
+// The tab where the person signed in tells it here, and the action goes on.
+new BroadcastChannel('joseph').onmessage = () => { if (signing && !busy) say(signing.question, signing.ask); };
 // An address can hold a key: it is hidden in what stays on the screen.
 const hidden = text => text.replace(/([?&][^=&\s]*(?:key|token|secret|password|passwd|pwd|auth|signature|sig|jwt)=)[^&\s"']+/gi, '$1•••').replace(/(authorization|x-[a-z-]*(?:key|token))(\s*:\s*)(bearer\s+)?[^\s"']+/gi, '$1$2$3•••');
 // Nobody writes to a model that is not ready.
@@ -133,7 +172,7 @@ function hand(files) {
 }
 async function say(question, request) {
   if (busy) return;
-  busy = true; field();
+  busy = true; signing = null; field();
   if (request.action === 'replace') request.files = lastFiles;
   const mine = add(make('p', 'mine', hidden(question)));
   const box = make('div', 'said'); const waiting = make('p', 'note', 'Working…'); box.append(waiting); $('talk').append(box);

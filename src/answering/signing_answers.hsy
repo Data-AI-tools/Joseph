@@ -1,0 +1,54 @@
+from answering.ask import Ask
+from answering.conversing import acting_ask
+from answering.errand import Trip
+from answering.reply import Reply
+from answering.writing import choice, reply_with
+from calling.action import Action
+from calling.address import origin_of
+from common.problem import Problem
+from fetching.fetched import Fetched
+from signing.access import Access, Registration
+from signing.registering import usual_registration, without_secret
+from signing.signing_in import sign_in_address, start_sign_in
+from storing.access_file import access_for, put_access
+
+# Gets a call that a service refused, completes its answer with what lets the person in: a key, or an id and a secret.
+# Needed so that nothing private is typed in the conversation.
+manual fn ask_for_key(trip: &Trip, reply: &mut Reply):
+    reply.private = trip.about.copy()
+    if trip.access is not None:
+        reply.note += " Correct below what is wrong; the secret stays the same if you leave it empty."
+        reply.registration = without_secret(&trip.access.given)
+        return
+    if trip.key is None:
+        reply.title = "This service needs a key."
+    reply.note += " Paste it below: it stays on your computer, and only goes to this service. If the documentation gives it a name, paste both, such as X-API-Key: 1234."
+
+# Gets a call that waits for a sign-in, gives the link to sign in, and what goes on afterwards.
+# Needed because the password is typed on the page of the service, never here.
+manual fn sign_in_reply(trip: &Trip, fetched: &Fetched) -> Reply raises Problem:
+    const known: Optional[Access] = check access_for(&check origin_of(&trip.action.address))
+    if known is None:
+        raise Problem(message="I no longer have the id of this service.")
+    const begun: Access = check start_sign_in(&known)
+    check put_access(&begun)
+    const saved: bool = trip.about.action == "save_action"
+    mut reply: Reply = reply_with("Your action is saved. Sign in, and I will fetch the rest." if saved else "Sign in, and I will do the rest.")
+    reply.note = f"{fetched.trouble} The page of the service opens in a new tab, and I go on as soon as you are back."
+    reply.sign_in = sign_in_address(&begun)
+    reply.choices.push(choice(&trip.about.action, "I am signed in", "I am signed in.", &trip.about, "", &trip.about.value))
+    reply.following = acting_ask(&trip.about, &trip.action)
+    return reply
+
+# Gets a request and an action, asks for the id and the secret of its service.
+# Needed when somebody speaks of them first.
+manual fn ask_for_id(ask: &Ask, action: &Action) -> Reply raises Problem:
+    const origin: str = check origin_of(&action.address)
+    const known: Optional[Access] = check access_for(&origin)
+    const shown: Registration = without_secret(&known.given) if known is not None else usual_registration(&origin)
+    mut reply: Reply = reply_with("Good, I can get the temporary keys by myself.")
+    reply.note = "Fill this in once: it stays on your computer, and only goes to this service."
+    reply.private = Ask(action="trial", route=ask.route.copy(), dataset=ask.dataset.copy(), profile="", value=acting_ask(ask, action).value)
+    reply.registration = shown
+    reply.following = acting_ask(ask, action)
+    return reply
