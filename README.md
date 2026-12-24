@@ -33,6 +33,8 @@ Joseph stops by itself a few seconds after you close its last tab, and frees the
 
 Joseph reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
+To try Joseph under Alpine, in containers, see [`alpine/` in Maria's repository](https://github.com/My-sidequests/Maria/tree/main/alpine).
+
 ## Work on your data
 
 **Cleaning.** When you import files, Joseph corrects what is only badly written: dates in several forms, commas and spaces in numbers, extra spaces, a name spelled with other capitals, “N/A” in place of nothing. He tells what he corrected, and “Check the values” puts any of it back.
