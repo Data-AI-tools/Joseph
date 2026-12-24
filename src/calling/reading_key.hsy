@@ -1,0 +1,31 @@
+from calling.key import Key, Spot
+from calling.reading_address import is_secret
+from common.problem import Problem
+
+# Gets a service and a key as it was pasted, gives the key and where the service expects it.
+# Needed because a key comes alone, or with the name the service gives it.
+manual fn read_key(origin: &str, text: &str) -> Key raises Problem:
+    const line: str = text.strip()
+    if line == "" or "\n" in line or "\r" in line:
+        raise Problem(message="A key is a single line. Paste it again, please.")
+    const colon: vector[str] = line.split(":")
+    const equal: vector[str] = line.split("=")
+    const header: str = colon[0].strip()
+    if len(colon) > 1 and is_name(&header) and (is_secret(&header) or header.lower().starts_with("x-")):
+        return Key(origin=origin.copy(), spot=Spot.Header, name=header, value=":".join(&colon[1:]).strip())
+    if len(equal) > 1 and is_name(&equal[0]) and is_secret(&equal[0]):
+        return Key(origin=origin.copy(), spot=Spot.Address, name=equal[0].copy(), value="=".join(&equal[1:]))
+    const value: str = line[7:].strip() if line.lower().starts_with("bearer ") else line.copy()
+    if " " in value:
+        raise Problem(message="A key has no space in it. If the service gives it a name, paste both, such as X-API-Key: 1234.")
+    return Key(origin=origin.copy(), spot=Spot.Bearer, name="Authorization", value=value)
+
+# Gets a word, tells if a service could name its key so.
+# Needed because a key can hold the same signs as a name and its value.
+priv manual fn is_name(word: &str) -> bool:
+    if word == "" or byte_len(word) > 40:
+        return False
+    for b in word.lower().bytes():
+        if not ((b >= 97 and b <= 122) or (b >= 48 and b <= 57) or b == 45 or b == 95):
+            return False
+    return True

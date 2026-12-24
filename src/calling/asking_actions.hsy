@@ -1,0 +1,33 @@
+from calling.wording import is_question
+
+# What somebody wants to do about actions.
+managed enum Wanted:
+    New
+    Remove
+    Explain
+    Nothing
+
+# The words that start a new action, and those that speak of actions.
+comptime STARTS: str = " fetch | go fetch | please fetch | i want to fetch | i would like to fetch | i'd like to fetch | i need to fetch | can you fetch | could you fetch | let's fetch | let us fetch | new action | create an action | add an action | make an action | i want to create an action | i want an action "
+comptime SPEAKS: str = " an action | the action | my action | my actions | the actions | this action | new action | saved actions | saved action "
+
+# Gets what somebody typed, tells what it asks about actions.
+# Needed to answer at once, without the model.
+manual fn wanted_in(text: &str) -> Wanted:
+    const low: str = f" {" ".join(&text.lower().replace("’", "'").replace("?", " ").replace("!", " ").replace(",", " ").replace(":", " ").split())} "
+    const speaks: bool = holds_word(&low, &SPEAKS, False)
+    if speaks and holds_word(&low, " remove | delete | forget ", True):
+        return Wanted.Remove
+    if holds_word(&low, &STARTS, True):
+        return Wanted.New
+    if speaks and (is_question(text) or low.starts_with(" show ") or low.starts_with(" list ")):
+        return Wanted.Explain
+    return Wanted.Nothing
+
+# Gets words between spaces and words between bars, tells if they hold one of them, or start with one.
+# Needed to recognize several ways to say the same thing.
+priv manual fn holds_word(low: &str, words: &str, first: bool) -> bool:
+    for word in words.split("|"):
+        if low.starts_with(&word) or (not first and word in low):
+            return True
+    return False

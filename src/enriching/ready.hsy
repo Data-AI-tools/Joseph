@@ -1,9 +1,0 @@
-from common.problem import Problem
-from enriching.enriching import enrich
-from storing.dataset_reading import open_dataset
-from tables.dataset import Dataset
-
-# Gets a name, gives the dataset copied under it, clean and with its additions.
-# Needed by everything that calculates; what was imported stays as it was in its own files.
-manual fn open_ready(name: &str) -> Dataset raises Problem:
-    return enrich(&check open_dataset(name)).data.copy()

@@ -1,0 +1,47 @@
+import fs
+import json
+from calling.action import Action
+from common.files import read_json, write_text
+from common.problem import Problem
+from storing.places import home_file
+
+# Gives the actions saved so far.
+# Needed because they are run again another day.
+manual fn load_actions() -> vector[Action] raises Problem:
+    const path: str = check home_file("actions.json")
+    if not fs.exists(&path):
+        return []
+    return check read_json[vector[Action]](&path)
+
+# Gets the actions, saves them.
+# Needed each time one is added, changed or removed.
+manual fn save_actions(actions: &vector[Action]) raises Problem:
+    check write_text(&check home_file("actions.json"), &json.to_text(actions, indent=2))
+
+# Gets an action, saves it in place of the one with the same name, or after the others.
+# Needed because a name must point to one action only.
+manual fn put_action(action: &Action) raises Problem:
+    mut actions: vector[Action] = check load_actions()
+    const at: Optional[size] = action_position(&actions, &action.name)
+    if at is not None:
+        actions[at] = action.copy()
+    else:
+        actions.push(action.copy())
+    check save_actions(&actions)
+
+# Gets the actions and a name, gives where the action with this name is, however it is typed.
+# Needed because capitals do not make another action.
+manual fn action_position(actions: &vector[Action], name: &str) -> Optional[size]:
+    for i in range(len(actions)):
+        if actions[i].name.lower() == name.lower():
+            return i
+    return None
+
+# Gets a name, gives the action saved under it.
+# Needed when somebody clicks on one.
+manual fn open_action(name: &str) -> Action raises Problem:
+    const actions: vector[Action] = check load_actions()
+    const at: Optional[size] = action_position(&actions, name)
+    if at is None:
+        raise Problem(message=f"No action is called “{name}”.")
+    return actions[at].copy()

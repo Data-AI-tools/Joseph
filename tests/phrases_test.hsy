@@ -1,93 +1,31 @@
 from testing import equal, expect
-from chaining.chain import Chain
-from chaining.weight import Weight
-from answering.naming import chain_named
-from measuring.sign import Measure, Sign
-from thinking.ending import is_agreement, is_ending, is_refusal
-from thinking.fitting import best_first
+from calling.asking_actions import wanted_in
+from thinking.ending import is_agreement, is_ending, is_leaving, is_refusal
 from thinking.ideas import wants_ideas
-from thinking.kind import Kind, kind_of, of_kind
-from thinking.phrases import name_in, phrases_of, weight_in
 from thinking.picking import picks_in
 from thinking.pointing import pointed
-from thinking.ways import way_said
 
-# Gives three signs of two kinds.
-# Needed by several checks.
-managed fn some_signs() -> vector[Sign]:
-    start = "start"
-    end = "end"
-    return [Sign(table="visits", link="who", measure=Measure.Mean, column=start, until=end), Sign(table="exam_attempts", link="who", measure=Measure.Mean, column=start, until=end), Sign(table="visits", link="who", measure=Measure.Count)]
-
-# Checks that a description is cut into signs, and that the words tell the weights.
-# Needed because a small model reads one idea at a time.
-@test
-managed fn phrases():
-    equal(phrases_of("too short, especially always the same and a bit expensive."), ["too short", "especially always the same", "a bit expensive"])
-    equal(len(phrases_of(" , ; \n")), 0)
-    equal(weight_in("Especially always the same"), Weight.Strong)
-    equal(weight_in("a bit expensive"), Weight.Weak)
-    equal(weight_in("too short"), Weight.Normal)
-
-# Checks that a wish gives a name with the words of the expert.
-# Needed because nobody types a name.
-@test
-managed fn names():
-    equal(name_in("I want to spot Zoé's students who cheat?"), "Zoé's students who cheat")
-    equal(name_in("late payments."), "Late payments")
-    equal(name_in("I want to see, on the data I've provided, the most successful students"), "The most successful students")
-    equal(name_in("Create an indicator for inflated grades"), "Inflated grades")
-    equal(name_in("who are the best students?"), "The best students")
-    expect(len(name_in("measure " + " ".join(["very" for _ in range(40)]))) <= 60)
-
-# Checks that signs are kept by kind, the closest to the phrase first.
-# Needed to show few measures, in a useful order.
-@test
-managed fn measures():
-    signs = some_signs()
-    equal(kind_of(signs[2]), Kind.Count)
-    times = of_kind(signs, Kind.Duration)
-    equal(len(times), 2)
-    equal(best_first(times, "the exam is too short", "", "people.name")[0].table, "exam_attempts")
-    equal(best_first(times, "too short", "", "people.name")[0].table, "visits")
-
-# Checks that “always the same evaluators” is measured on evaluators, not on the people they evaluate.
-# Needed because both columns name people and start alike.
-@test
-managed fn partners():
-    first = Sign(table="evaluations", link="evaluator", measure=Measure.Concentration, column="evaluated")
-    second = Sign(table="evaluations", link="evaluated", measure=Measure.Concentration, column="evaluator")
-    equal(best_first([first, second], "always the same evaluators", "easy reviews", "users.login")[0].link, "evaluated")
-    expect(is_ending("That’s all.") and is_ending("No") and not is_ending("no comments on the review"))
-
-# Checks that short answers and the thing they point at are recognized, and which way a sign points.
+# Checks that short answers and the thing they point at are recognized.
 # Needed because these need no model, and “no” must never be guessed.
 @test
 managed fn answers():
     expect(is_agreement("Yes, save it!") and is_refusal("No.") and not is_agreement("yes but the marks are wrong"))
+    expect(is_ending("That’s all.") and is_ending("No") and not is_ending("no comments on the review"))
+    expect(is_leaving("Never mind.") and not is_leaving("stop at 2025"))
     equal(f"{pointed("remove the final mark", ["too short", "the final mark is high"])}", "1")
     equal(f"{pointed("drop the first one", ["too short", "always the same"])}", "0")
     expect(pointed("that is wrong", ["too short"]) is None)
-    equal(f"{way_said("many projects", Kind.Count)}", "Direction.Up")
-    equal(f"{way_said("too short", Kind.Duration)}", "Direction.Down")
-    expect(way_said("not many projects", Kind.Count) is None)
 
-# Checks that a mark is looked at for those who get it, unless the words say they give it.
-# Needed because both columns name people.
+# Checks what is taken for a wish to fetch, and what is left to others.
+# Needed because “the average per student” must not start an action.
 @test
-managed fn receivers():
-    given = Sign(table="evaluations", link="evaluator", measure=Measure.Mean, column="final_mark")
-    got = Sign(table="evaluations", link="evaluated", measure=Measure.Mean, column="final_mark")
-    equal(best_first([given, got], "the final mark is high", "best students", "users.login")[0].link, "evaluated")
-    equal(best_first([got, given], "they give a high final mark", "best students", "users.login")[0].link, "evaluator")
-
-# Checks that a question finds the chain it names, the longest name first.
-# Needed because a question can be about another chain than the one shown.
-@test
-managed fn chains():
-    known = [Chain(name="Delay", profiles="a.b", links=[]), Chain(name="Serious delay", profiles="a.b", links=[])]
-    equal(f"{chain_named("What does “serious delay” contain?", known)}", "'Serious delay'")
-    expect(chain_named("Hello", known) is None)
+managed fn wishes():
+    for text in ["fetch the students of 2026", "I want to fetch the open cases", "Create an action: overdue invoices", "New action"]:
+        equal(f"{wanted_in(text)}", "Wanted.New")
+    equal(f"{wanted_in("delete the action Students")}", "Wanted.Remove")
+    equal(f"{wanted_in("How do I add an action?")}", "Wanted.Explain")
+    for text in ["the average grade per student", "remove the last one", "hello", "average actions per user"]:
+        equal(f"{wanted_in(text)}", "Wanted.Nothing")
 
 # Checks that the numbers typed after some ideas pick them, and that a description is not taken for a pick.
 # Needed because people answer a list in many ways.

@@ -30,7 +30,7 @@ manual fn listen_on(port: i32) -> Listener raises Problem:
 # Gets what listens, answers the page until its last tab is closed.
 # Needed as long as the page is open.
 manual fn serve(listener: &Listener):
-    const office: Office = Office(door=mutex(0), mind=mutex(asleep()), files=mutex(0), tabs=mutex(no_tabs()), visited=atomic(False), preparing=atomic(is_model_chosen()), open=atomic(True))
+    const office: Office = Office(door=mutex(0), mind=mutex(asleep()), renewing=mutex(0), files=mutex(0), tabs=mutex(no_tabs()), visited=atomic(False), preparing=atomic(is_model_chosen()), open=atomic(True))
     with scope() as s:
         s.spawn(prepare, &office)
         for _ in range(READERS):

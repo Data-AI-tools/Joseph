@@ -1,9 +1,6 @@
 from answering.ask import Ask
-from answering.chain_answers import describe_chain, propose_chain, save_chain
 from answering.data_answers import confirm_link, describe_data
 from answering.importing_answers import receive_files
-from answering.learning_answers import answer_adopt, answer_calibrate, answer_suggest
-from answering.profile_answers import answer_hesitate, answer_judge, answer_rank, answer_why
 from answering.reply import Reply
 from answering.steady_routing import reply_on_work, reply_without_mind
 from answering.writing import reply_with
@@ -15,12 +12,6 @@ manual fn reply_to(ask: &Ask) -> Reply:
     try:
         if ask.action == "data" or ask.action == "link" or ask.action == "import" or ask.action == "replace":
             return check reply_on_data(ask)
-        if ask.action == "calibrate" or ask.action == "adopt" or ask.action == "suggest":
-            return check reply_on_learning(ask)
-        if ask.action == "chain" or ask.action == "propose_chain" or ask.action == "save_chain":
-            return check reply_on_chains(ask)
-        if ask.action == "rank" or ask.action == "why" or ask.action == "judge" or ask.action == "hesitate":
-            return check reply_on_profiles(ask)
         if f" {ask.action} " in " check decide ideas add_idea take_out export ":
             return check reply_on_work(ask)
         return check reply_without_mind(ask)
@@ -35,32 +26,3 @@ priv manual fn reply_on_data(ask: &Ask) -> Reply raises Problem:
     if ask.action == "link":
         return check confirm_link(ask)
     return check receive_files(ask, ask.action == "replace")
-
-# Gets a request about the weights or the signs, gives the answer.
-# Needed to keep each subject apart.
-priv manual fn reply_on_learning(ask: &Ask) -> Reply raises Problem:
-    if ask.action == "calibrate":
-        return check answer_calibrate(ask)
-    if ask.action == "adopt":
-        return check answer_adopt(ask)
-    return check answer_suggest(ask)
-
-# Gets a request about a chain itself, gives the answer.
-# Needed to keep each subject apart.
-priv manual fn reply_on_chains(ask: &Ask) -> Reply raises Problem:
-    if ask.action == "chain":
-        return check describe_chain(ask)
-    if ask.action == "propose_chain":
-        return check propose_chain(ask)
-    return check save_chain(ask)
-
-# Gets a request about profiles, gives the answer.
-# Needed to keep each subject apart.
-priv manual fn reply_on_profiles(ask: &Ask) -> Reply raises Problem:
-    if ask.action == "rank":
-        return check answer_rank(ask)
-    if ask.action == "why":
-        return check answer_why(ask)
-    if ask.action == "judge":
-        return check answer_judge(ask)
-    return check answer_hesitate(ask)

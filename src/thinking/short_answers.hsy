@@ -1,0 +1,16 @@
+from thinking.ending import is_one_of
+
+# Gets what somebody typed, tells if they do not know what was asked.
+# Needed to help them rather than take their words for an answer.
+manual fn is_lost(text: &str) -> bool:
+    return is_one_of(text, &["i don't know", "i dont know", "i do not know", "no idea", "i have no idea", "not sure", "i'm not sure", "i am not sure", "i don't have it", "i dont have it", "i do not have it", "i don't have one", "help", "help me", "?", "what", "what?"])
+
+# Gets what somebody typed, tells if they want the action in front of them to run.
+# Needed because its name was just said.
+manual fn is_running(text: &str) -> bool:
+    return is_one_of(text, &["run", "run it", "run it again", "again", "try", "try it", "try again", "go", "go on", "launch it", "fetch it", "fetch it again", "refresh", "refresh it", "update it", "retry"])
+
+# Gets what somebody typed, tells if they ask what Joseph can do.
+# Needed to answer even without a model.
+manual fn is_asking_help(text: &str) -> bool:
+    return is_one_of(&text.replace("?", " "), &["help", "help me", "what can you do", "what can you do for me", "what do you do", "who are you", "how does it work", "how does this work", "how do you work", "what are you for"])

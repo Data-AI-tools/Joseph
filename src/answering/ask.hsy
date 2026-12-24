@@ -1,13 +1,17 @@
 from importing.source_file import SourceFile
+from signing.access import Registration
 
-# What the page asks: an action, what it is about, and the files given with it.
+# What the page asks: what to do, the saved action and the dataset it is about, and the files,
+# the key or the registration given with it. What is secret only passes here on its way to Joseph's folder: no answer ever holds one.
 manual struct Ask:
     action: str
-    chain: str
+    route: str
     dataset: str
     profile: str
     value: str
     files: Optional[vector[SourceFile]] = None
+    key: Optional[str] = None
+    registration: Optional[Registration] = None
 
 # Something the person can click next: its words, the question it stands for and what it asks.
 manual struct Choice:

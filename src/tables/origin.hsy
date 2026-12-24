@@ -1,0 +1,6 @@
+# Where a fetched table comes from: the name of the action, and the exact address, without any key.
+@derive(Equal)
+manual struct Origin:
+    table: str
+    action: str
+    address: str

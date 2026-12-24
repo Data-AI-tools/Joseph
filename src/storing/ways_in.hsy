@@ -1,0 +1,30 @@
+from calling.key import Key
+from common.problem import Problem
+from signing.access import Access
+from storing.access_file import access_for, forget_access, put_access
+from storing.keys_file import forget_key, put_key
+
+# Gets a key, saves it as the only way into its service.
+# Needed because the last thing the person gives is the one to use.
+manual fn use_key(key: &Key) raises Problem:
+    check forget_access(&key.origin)
+    check put_key(key)
+
+# Gets a way to get temporary keys, saves it as the only way into its service.
+# Needed for the same reason.
+manual fn use_access(access: &Access) raises Problem:
+    check forget_key(&access.origin)
+    check put_access(access)
+
+# Gets a service, forgets every way into it.
+# Needed when somebody takes back what they gave.
+manual fn forget_way_in(origin: &str) raises Problem:
+    check forget_key(origin)
+    check forget_access(origin)
+
+# Gets a way to get keys that just changed, saves it unless it was replaced or forgotten meanwhile.
+# Needed because the service is called while the saved files are free for others.
+manual fn keep_access(access: &Access) raises Problem:
+    const now: Optional[Access] = check access_for(&access.origin)
+    if now is not None and now.given.client == access.given.client and now.given.token_address == access.given.token_address and now.given.secret == access.given.secret:
+        check put_access(access)

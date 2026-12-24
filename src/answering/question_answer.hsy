@@ -1,85 +1,50 @@
 from answering.ask import Ask
-from answering.chain_answers import describe_chain
-from answering.drafting_answers import ask_for_goal, ask_for_signs
+from answering.cleaning_answers import answer_check
+from answering.data_answers import describe_data
+from answering.export_answers import answer_export
 from answering.helping import about_joseph, not_understood, without_model
-from answering.learning_answers import answer_calibrate, answer_suggest
-from answering.naming import chain_named, profile_named
-from answering.profile_answers import answer_hesitate, answer_rank, answer_why
+from answering.idea_answers import give_ideas
 from answering.reply import Reply
-from answering.writing import choice, judging_choices, reply_with
-from chaining.chain import Chain
-from chaining.library import chain_position
+from answering.spoken_actions import about_actions
+from answering.describing_action import ask_for_address
+from calling.action import Action
+from calling.naming import name_from
 from common.problem import Problem
-from storing.library_file import load_chains
+from storing.actions_file import load_actions
 from thinking.aim import Aim
 from thinking.mind import Mind
+from thinking.short_answers import is_asking_help
 from thinking.understanding import understand
 from thinking.waking import wake
 
-# Gets a question typed by hand, answers it, with the help of the model if it is not obvious.
+# Gets a question typed by hand, answers it, with the help of the model to know what it asks.
 # Needed because people do not speak in commands.
 manual fn answer_question(ask: &Ask, mind: &mut Mind) -> Reply raises Problem:
-    const about: Ask = check subject_of(ask)
-    const low: str = ask.value.lower()
-    if about.chain != "" and about.profile != "" and ("why" in low or "expl" in low or "score" in low):
-        return check answer_why(&about)
-    if about.chain != "" and low.replace("?", "").strip() == "who stands out":
-        return check answer_rank(&about)
+    if is_asking_help(&ask.value):
+        return about_joseph(ask)
     if not check wake(mind) or mind.model is None:
         return without_model(ask)
-    const aim: Aim = check understand(&mind.model, &ask.value)
-    return check answer_aim(&about, aim)
+    return check answer_aim(ask, check understand(&mind.model, &ask.value))
 
-# Gets a question with the names found in it and what it aims at, gives its answer.
-# Needed at any moment of a conversation.
-manual fn answer_aim(about: &Ask, aim: Aim) -> Reply raises Problem:
-    if about.profile != "":
-        return which_opinion(about) if aim == Aim.Judge else check answer_why(about)
-    if aim == Aim.NewIndicator or (about.chain == "" and aim == Aim.Rank):
-        return check ask_for_signs(about, &about.value)
-    if aim == Aim.Create:
-        return check ask_for_goal(about)
-    if aim == Aim.Help:
-        return about_joseph(about)
-    if about.chain == "" or aim == Aim.Other or aim == Aim.Why:
-        return not_understood(about)
-    return check follow(about, aim)
-
-# Gets a question, gives what it is about: the chain and the profile it names.
-# Needed because names are found by the code, never by the model.
-manual fn subject_of(ask: &Ask) -> Ask raises Problem:
-    const chains: vector[Chain] = check load_chains()
-    mut about: Ask = ask.copy()
-    const named: Optional[str] = chain_named(&ask.value, &chains)
-    if named is not None:
-        about.chain = named
-    const at: Optional[size] = chain_position(&chains, &about.chain)
-    if at is None:
-        about.chain = ""
-    elif about.dataset != "":
-        const profile: Optional[str] = check profile_named(&ask.value, &chains[at], &about.dataset)
-        if profile is not None:
-            about.profile = profile
-    return about
-
-# Gets a request and what it aims at, gives the answer the code calculates.
+# Gets a question and what it aims at, gives its answer; without any data, most of them have none yet.
 # Needed because the model never answers by itself.
-priv manual fn follow(about: &Ask, aim: Aim) -> Reply raises Problem:
-    if aim == Aim.Describe:
-        return check describe_chain(about)
-    if aim == Aim.Judge:
-        return check answer_hesitate(about)
-    if aim == Aim.Calibrate:
-        return check answer_calibrate(about)
-    if aim == Aim.NewSigns:
-        return check answer_suggest(about)
-    mut reply: Reply = check answer_rank(about)
-    reply.choices.push(choice("wish", "I am looking for something else", "I want to create a new indicator.", about, "", &about.value))
-    return reply
-
-# Gets a profile, asks for an opinion about it.
-# Needed because an opinion is never guessed from a sentence.
-priv manual fn which_opinion(about: &Ask) -> Reply:
-    mut reply: Reply = reply_with(f"In your opinion, is {about.profile} a case of “{about.chain}”?")
-    reply.choices = judging_choices(about, &about.profile)
-    return reply
+priv manual fn answer_aim(ask: &Ask, aim: Aim) -> Reply raises Problem:
+    if aim == Aim.Fetch:
+        return ask_for_address(ask, &Action(name=name_from(&ask.value), address=""))
+    if aim == Aim.Actions:
+        return about_actions(ask, &check load_actions())
+    if aim == Aim.Help or ask.dataset == "":
+        return about_joseph(ask)
+    mut about: Ask = ask.copy()
+    about.value = ""
+    match aim:
+        case Aim.Add:
+            return check give_ideas(&about, "Here is what I could add. Give me the numbers of the ones you like.")
+        case Aim.Check:
+            return check answer_check(&about)
+        case Aim.Export:
+            return check answer_export(&about)
+        case Aim.Describe:
+            return check describe_data(&about)
+        case _:
+            return not_understood(ask)

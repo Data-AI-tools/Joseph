@@ -14,24 +14,5 @@ manual fn plain_row(owned text: str) -> Row:
 # Gets the action, the words and the subject of a button, gives the button.
 # Needed because each answer leads to the next question.
 manual fn choice(action: &str, owned label: str, owned question: str, about: &Ask, profile: &str, value: &str) -> Choice:
-    const ask: Ask = Ask(action=action.copy(), chain=about.chain.copy(), dataset=about.dataset.copy(), profile=profile.copy(), value=value.copy())
+    const ask: Ask = Ask(action=action.copy(), route=about.route.copy(), dataset=about.dataset.copy(), profile=profile.copy(), value=value.copy())
     return Choice(label=label, question=question, ask=ask)
-
-# Gets the subject and a profile, gives the three buttons to judge it.
-# Needed wherever a profile can be judged.
-manual fn judging_choices(about: &Ask, profile: &str) -> vector[Choice]:
-    mut choices: vector[Choice] = []
-    choices.push(choice("judge", "Yes", f"{profile}: yes", about, profile, "yes"))
-    choices.push(choice("judge", "No", f"{profile}: no", about, profile, "no"))
-    choices.push(choice("judge", "Not sure", f"{profile}: not sure", about, profile, "unsure"))
-    return choices
-
-# Gets the subject, gives the buttons about a whole chain.
-# Needed at the end of most answers about a chain.
-manual fn chain_choices(about: &Ask) -> vector[Choice]:
-    mut choices: vector[Choice] = []
-    choices.push(choice("rank", "Rank the profiles", f"Who stands out for “{about.chain}”?", about, "", "10"))
-    choices.push(choice("hesitate", "Give my opinion", "On which profiles would my opinion help?", about, "", ""))
-    choices.push(choice("calibrate", "Calibrate", f"Can the weights of “{about.chain}” be improved?", about, "", ""))
-    choices.push(choice("suggest", "Look for other signs", "Which other signs separate my cases?", about, "", ""))
-    return choices

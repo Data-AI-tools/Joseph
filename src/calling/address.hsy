@@ -1,0 +1,52 @@
+import url
+from url import Scheme, Url, UrlError
+from common.problem import Problem
+
+# Gets what somebody typed, gives the web address in it, if any.
+# Needed because an address comes with words, quotes or a whole command around it.
+manual fn address_in(text: &str) -> Optional[str]:
+    for word in text.replace("'", " ").replace("\"", " ").replace("“", " ").replace("”", " ").replace("<", " ").replace(">", " ").replace("`", " ").split():
+        const low: str = word.lower()
+        if low.starts_with("https://") or low.starts_with("http://"):
+            mut address: str = word.copy()
+            while address.ends_with(".") or address.ends_with(",") or address.ends_with(";") or address.ends_with(")"):
+                address = address.byte_slice(0, byte_len(address) - 1)
+            return address
+    return None
+
+# Gets an address, gives the service it belongs to, such as `https://api.school.example`.
+# Needed because a key given for one service must never reach another.
+manual fn origin_of(address: &str) -> str raises Problem:
+    const parts: Url = check parts_of(address)
+    const host: str = f"[{parts.host}]" if ":" in parts.host else parts.host.copy()
+    const usual: i32 = 443 if parts.scheme == Scheme.Https else 80
+    const port: str = f":{parts.port}" if parts.port is not None and parts.port != usual else ""
+    return f"{parts.scheme.name()}://{host.lower()}{port}"
+
+# Gets an address, tells if nobody on the way can read what is sent there.
+# Needed before sending a key; what stays on this computer is safe too.
+manual fn is_private(address: &str) -> bool raises Problem:
+    const parts: Url = check parts_of(address)
+    const host: str = parts.host.lower()
+    return parts.scheme == Scheme.Https or host == "localhost" or host == "::1" or is_loopback(&host)
+
+# Gets the name of a computer, tells if it is a number that always means this one.
+# Needed because `127.example.com` starts the same way and is somebody else's.
+priv manual fn is_loopback(host: &str) -> bool:
+    if not host.starts_with("127."):
+        return False
+    for b in host.bytes():
+        if b != 46 and (b < 48 or b > 57):
+            return False
+    return True
+
+# Gets an address, gives its parts, or says what is wrong with it.
+# Needed because an address is typed or pasted by hand.
+manual fn parts_of(address: &str) -> Url raises Problem:
+    try:
+        const parts: Url = check url.parse(address)
+        if (parts.scheme == Scheme.Https or parts.scheme == Scheme.Http) and parts.host != "":
+            return parts
+    except UrlError as _e:
+        pass
+    raise Problem(message="This address is not complete. It starts with https:// and names the service, such as https://api.example.com/students.")

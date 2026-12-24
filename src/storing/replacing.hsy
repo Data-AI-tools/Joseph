@@ -11,6 +11,7 @@ manual fn store_import(data: &mut Dataset) -> vector[str] raises Problem:
     mut notes: vector[str] = []
     if (check dataset_names()).contains(&data.name):
         const before: Dataset = check open_dataset(&data.name)
+        keep_fetched(&before, data)
         check keep_links(&before, data, &mut notes)
         data.decisions = before.decisions.copy()
         data.additions = before.additions.copy()
@@ -29,3 +30,15 @@ priv manual fn keep_links(before: &Dataset, data: &mut Dataset, notes: &mut vect
                 data.links.push(link.copy())
             except Problem as e:
                 notes.push(f"A link is dropped: {e.message}")
+
+# Gets the old copy and the new one, keeps the tables that actions fetched, unless a new file has the same name.
+# Needed because importing files again says nothing about what came from a service.
+priv manual fn keep_fetched(before: &Dataset, data: &mut Dataset):
+    mut names: vector[str] = []
+    for table in &data.tables:
+        names.push(table.name.copy())
+    for origin in &before.fetched:
+        for table in &before.tables:
+            if table.name == origin.table and table.name not in names:
+                data.tables.push(table.copy())
+                data.fetched.push(origin.copy())

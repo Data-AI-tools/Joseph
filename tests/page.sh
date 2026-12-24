@@ -1,7 +1,7 @@
 #!/bin/bash
 # Plays a session in the page, wrong requests included, and refuses any leak.
 # Usage: tests/page.sh valgrind | asan [data.sql]
-# With a file, only plays the examples on that file.
+# With a file, only works on that file.
 set -u
 cd "$(dirname "$0")/.."
 MODE=${1:-valgrind}
@@ -15,7 +15,7 @@ COUNT=0
 
 if [ "$MODE" = asan ]; then
     hsy build src/main.hsy --emit-c -o "$WORK/joseph" || exit 1
-    cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fopenmp-simd -w "$WORK/joseph.c" -o "$WORK/joseph" -lm -lpthread || exit 1
+    cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fopenmp-simd -w "$WORK/joseph.c" -o "$WORK/joseph" -lm -lpthread -lssl -lcrypto || exit 1
     export ASAN_OPTIONS=detect_leaks=1:exitcode=99 UBSAN_OPTIONS=exitcode=99
     RUN="$WORK/joseph"
 else
@@ -34,7 +34,7 @@ says() {
     ANSWER=$(printf '%s' "$2" | web --data-binary @- "http://127.0.0.1:$PORT/ask")
     case "$ANSWER" in *"$1"*) ;; *) FAILED=$((FAILED + 1)); echo "FAILED: “$1” missing from: $ANSWER" ;; esac
 }
-ask() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[1],chain=a[2],dataset=a[3],profile=a[4],value=a[5],files=[dict(name=p.split("/")[-1],text=open(p).read()) for p in a[6:]] or None)))' "$@"; }
+ask() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[1],route=a[2],dataset=a[3],profile=a[4],value=a[5],files=[dict(name=p.split("/")[-1],text=open(p).read()) for p in a[6:]] or None)))' "$@"; }
 
 # Closes the last tab, then checks that Joseph stops without any leak.
 finish() {
@@ -54,16 +54,13 @@ leave() { kill "${TABS[-1]}"; wait "${TABS[-1]}" 2>/dev/null; unset 'TABS[-1]'; 
 if [ -n "${2:-}" ]; then
     arrive
     says "table(s)" "$(ask import "" large "" "" "$2")"
-    says "is saved" "$(ask save_chain "" large "" "$(cat examples/rushed-review.json)")"
-    says "is saved" "$(ask save_chain "" large "" "$(cat examples/arranged-review.json)")"
-    says "ranked" "$(ask rank "Arranged review" large "" 10)"
     says "for each evaluator" "$(ask question "" large "" "add the average final mark per evaluator")"
     says "REFERENCES" "$(ask export "" large "" sql)"
     finish
 fi
 
 says "No data yet" "$(ask data "" "" "" "")"
-says "No chain is called" "$(ask rank Easy school "" 10)"
+says "No action is called" "$(ask action Nothing "" "" "")"
 says "is empty" "$(ask import "" empty "" "" /dev/null)"
 says "No file" "$(ask import "" school "" "")"
 says "2 table" "$(ask import "" school "" "" $D/school/students.csv $D/school/grades.csv)"
@@ -76,32 +73,8 @@ says "table(s)" "$(ask import "" shop "" "" $D/shop.sql)"
 says "No dataset" "$(ask data "" nowhere "" "")"
 says "2 table" "$(ask replace "" school "" "" $D/school/students.csv $D/school/grades.csv)"
 says "refers to students.name" "$(ask data "" school "" "")"
-says "Shall I save it" "$(ask propose_chain "" school "" "$(cat $D/easy.json)")"
-says "is saved" "$(ask save_chain "" school "" "$(cat $D/easy.json)")"
-says "does not describe" "$(ask propose_chain "" school "" "hello")"
-says "is saved" "$(ask save_chain "" school "" "$(cat $D/double.json)")"
-says "counts twice" "$(ask chain Double school "" "")"
-says "will be replaced" "$(ask propose_chain "" school "" "$(cat $D/double.json)")"
-says "depend on itself" "$(ask save_chain "" school "" "$(cat $D/loop.json)")"
-says "ranked" "$(ask rank Double school "" 10)"
-says "is number" "$(ask why Double school ana "")"
-says "No table" "$(ask rank Double shop "" 10)"
-says "2 things" "$(ask chain Easy school "" "")"
-says "out of 8 ranked" "$(ask rank Easy school "" 10)"
-says "1 impossible or unreadable row(s), left out" "$(ask rank Easy school "" 10)"
-says "is number" "$(ask why Easy school ana "")"
-says "No profile" "$(ask why Easy school nobody "")"
-says "I need at least 3 yes" "$(ask calibrate Easy school "" "")"
-for P in ana bob eve luc; do says "Noted" "$(ask judge Easy school $P yes)"; done
-for P in zoe tom max; do says "Noted" "$(ask judge Easy school $P no)"; done
-says "Noted" "$(ask judge Easy school lea unsure)"
-says "profiles cases of" "$(ask hesitate Easy school "" "")"
-says "I suggest" "$(ask calibrate Easy school "" "")"
-says "are saved" "$(ask adopt Easy school "" "")"
-says "separate your 7" "$(ask suggest Easy school "" "")"
-says "is number" "$(ask question Easy school "" "Why ana?")"
-says "ranked" "$(ask question Easy school "" "Who stands out?")"
-says "local model" "$(ask question Easy school "" "Hello")"
+says "local model" "$(ask question "" school "" "Hello")"
+says "clean a copy" "$(ask question "" school "" "What can you do?")"
 
 # The data work, without a model: cleaning, decisions, additions, export.
 F=$D/firm
@@ -138,6 +111,133 @@ says "I could not add" "$(ask replace "" firm "" "" $F/clients.csv)"
 says "All set" "$(ask adding "" firm "" "$(printf '\nno')")"
 says "No dataset" "$(ask adding "" nowhere "" "$(printf '\nideas')")"
 
+# The actions, on a small service of our own: described, tried, saved, run again, shared, removed.
+SERVICE=$((PORT + 20000))
+SVC=http://127.0.0.1:$SERVICE
+python3 tests/service.py $SERVICE & HELPER=$!
+trap 'kill $HELPER; rm -rf "$WORK"' EXIT
+for _ in $(seq 50); do curl -s --noproxy '*' "$SVC/nothing" >/dev/null && break; sleep 0.1; done
+act() { printf '{"name":"%s","address":"%s","settings":[%s]%s}' "$1" "$2" "${3:-}" "${4:-}"; }
+YEAR='{"name":"year","value":"2026"}'
+MARKS=$(act "Marks of 2026 average logtime per month" "$SVC/logtimes" "$YEAR")
+STUDENTS=$(act Students "$SVC/students" "$YEAR")
+DRAFT=$(act "Open cases" "")
+with_key() { python3 -c 'import json,sys; print(json.dumps(dict(action=sys.argv[1],route="",dataset="school",profile="",value=sys.argv[2],files=None,key=sys.argv[3])))' "$@"; }
+says "What would you like to fetch" "$(ask new_action "" school "" "")"
+says "Which address gives it" "$(ask question "" school "" "fetch the open cases")"
+says "in the documentation" "$(ask acting "" school "" "$(printf '%s\nwhere do I find it?' "$DRAFT")")"
+says "leave it there" "$(ask acting "" school "" "$(printf '%s\nnever mind' "$DRAFT")")"
+says "Which one" "$(ask acting "" school "" "$(printf '%s\n%s/clients/{id}/cases' "$DRAFT" "$SVC")")"
+says "client: 42" "$(ask acting "" school "" "$(printf '%s\nit is 42' "$(act Cases "$SVC/clients/{id}/cases" '{"name":"id","value":""}')")")"
+says "tells the service" "$(ask acting "" school "" "$(printf '%s\nwhat is it?' "$(act Cases "$SVC/clients/{id}/cases" '{"name":"id","value":""}')")")"
+says "I only fetch" "$(ask question "" school "" "POST $SVC/students")"
+says "holds a password" "$(ask question "" school "" "https://bob:pw@a.example/x")"
+says "how the 7 rows look" "$(ask question "" school "" "$SVC/students?year=2026")"
+says "year is 2025" "$(ask acting "" school "" "$(printf '%s\n2025 instead' "$STUDENTS")")"
+says "What should I change" "$(ask acting "" school "" "$(printf '%s\nno' "$STUDENTS")")"
+says "will be called “Pupils”" "$(ask acting "" school "" "$(printf '%s\ncall it pupils' "$STUDENTS")")"
+says "will go to “Firm”" "$(ask acting "" school "" "$(printf '%s\nput it in a dataset called Firm' "$STUDENTS")")"
+says "speaks of the average logtime" "$(ask acting "" school "" "$(printf '%s\nyes' "$MARKS")")"
+says "Done, I added" "$(ask adding "" school "" "$(printf '\nadd average logtime per month')")"
+says "It had 21 before" "$(ask question "" school "" "run marks of 2026 average logtime per month")"
+says "logtimes_2025" "$(ask question "" school "" "marks of 2025 average logtime per month")"
+says "brought 7 rows" "$(ask save_action "" school "" "$STUDENTS")"
+says "students_2" "$(ask run Students school "" "")"
+says "logtimes_2025: 21 rows" "$(ask replace "" school "" "" $D/school/students.csv $D/school/grades.csv)"
+says "It asks for" "$(ask action Students school "" "")"
+says "Your key is not in it" "$(ask share_action Students school "" "")"
+says "I can try it" "$(ask propose_action "" school "" "$(act Shared "$SVC/students?token=hush" "$YEAR")")"
+says "does not describe an action" "$(ask propose_action "" school "" "hello")"
+says "is removed" "$(ask remove_action Students school "" "")"
+says "It is back" "$(ask restore_action Students school "" "$STUDENTS")"
+says "is removed" "$(ask question "" school "" "remove the action students")"
+says "Run it" "$(ask question "" school "" "what is an action?")"
+
+# Keys: asked for apart, sent to their own service only, and never given back.
+PRIVATE=$(act Private "$SVC/private/students" "$YEAR")
+says '"private":{' "$(ask trial "" school "" "$PRIVATE")"
+says "no space in it" "$(with_key trial "$PRIVATE" "two words")"
+says "does not accept this key" "$(with_key trial "$PRIVATE" "wrong")"
+says "It works" "$(with_key trial "$PRIVATE" "s3cret-key")"
+case "$ANSWER" in *s3cret*) echo "FAILED: the key is in the answer"; FAILED=$((FAILED + 1)) ;; esac
+says "with more rights" "$(ask trial "" school "" "$(act Staff "$SVC/staff")")"
+says "It works" "$(with_key trial "$(act Named "$SVC/named")" "X-API-Key: s3cret-key")"
+says "It works" "$(ask question "" school "" "$SVC/in-address?api_key=s3cret-key")"
+case "$ANSWER" in *s3cret*) echo "FAILED: the key is in the answer"; FAILED=$((FAILED + 1)) ;; esac
+says "It works" "$(ask trial "" school "" "$(act Address "$SVC/in-address")")"
+says "is saved" "$(ask save_action "" school "" "$(act Away "http://a.example/x")")"
+says "anybody on the way could read" "$(with_key trial "$(act Away "http://a.example/x")" "s3cret-key")"
+says "no longer have it" "$(ask forget_key "" school "" "$SVC")"
+says '"private":{' "$(ask trial "" school "" "$PRIVATE")"
+if grep -rl s3cret "$JOSEPH_HOME" | grep -v "/keys/"; then echo "FAILED: the key is outside its folder"; FAILED=$((FAILED + 1)); fi
+[ "$(stat -c %a "$JOSEPH_HOME/keys")" = 700 ] || { echo "FAILED: the folder of the keys is open"; FAILED=$((FAILED + 1)); }
+
+# Temporary keys: with an id and a secret, or by signing in; renewed without a word, and never given back.
+TEMP=$(act Temporary "$SVC/temporary/students" "$YEAR")
+with_id() { python3 -c 'import json,sys; a=sys.argv; print(json.dumps(dict(action=a[1],route="",dataset="school",profile="",value=a[2],files=None,registration=dict(token_address=a[3],client="app id",secret=a[4],scope=a[5],sign_in=a[6],back=a[7]))))' "$1" "$2" "$SVC$3" "$4" "${5:-}" "${6:-}" "http://127.0.0.1:$PORT/signed-in"; }
+service() { curl -s --noproxy '*' "$SVC$1" >/dev/null; }
+# The text expected in the page a service sends back to, then the address opened.
+opens() {
+    COUNT=$((COUNT + 1))
+    ANSWER=$(curl -sL --noproxy '*' "$2")
+    case "$ANSWER" in *"$1"*) ;; *) FAILED=$((FAILED + 1)); echo "FAILED: “$1” missing from: $ANSWER" ;; esac
+}
+sign_in() { printf '%s' "$ANSWER" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sign_in"])'; }
+says '"private":{' "$(ask trial "" school "" "$TEMP")"
+says "get the temporary keys" "$(ask acting "" school "" "$(printf '%s\nI have a client id' "$TEMP")")"
+says "does not accept this id" "$(with_id trial "$TEMP" /oauth/token wrong)"
+says "The secret is missing" "$(with_id trial "$TEMP" /other/token "")"
+says "refused (404)" "$(with_id trial "$TEMP" /lost "s3cret:app")"
+says "does not know the rights" "$(with_id trial "$TEMP" /oauth/token "s3cret:app" everything)"
+says "refused (302)" "$(with_id trial "$TEMP" /moved/token "s3cret:app")"
+says "without a key" "$(with_id trial "$TEMP" /odd/token "s3cret:app")"
+says "right now (503)" "$(with_id trial "$TEMP" /busy/token "s3cret:app")"
+says "It works" "$(with_id trial "$TEMP" /header/token "s3cret:app")"
+says "It works" "$(with_id trial "$TEMP" /oauth/token "s3cret:app" public)"
+case "$ANSWER" in *s3cret*) echo "FAILED: the key is in the answer"; FAILED=$((FAILED + 1)) ;; esac
+says "brought 7 rows" "$(ask save_action "" school "" "$TEMP")"
+service /end-tokens
+says "brought 7 rows" "$(ask run Temporary school "" "")"
+says "with the id you gave me" "$(ask action Temporary school "" "")"
+says "with more rights" "$(ask trial "" school "" "$(act Staff "$SVC/temporary/staff")")"
+says "Sign in, and I will do the rest" "$(with_id trial "$TEMP" /oauth/token "" never "$SVC/oauth/authorize")"
+opens "did not let you in" "$(sign_in)"
+says "lets you in with your own account" "$(with_id trial "$TEMP" /oauth/token "" "" "$SVC/oauth/authorize?client_id=old")"
+LINK=$(sign_in)
+opens "did not confirm" "http://127.0.0.1:$PORT/signed-in?code=x&state=$(printf '%s' "$LINK" | sed 's/.*state=\([0-9a-f]*\).*/\1/')"
+opens "not started here" "$LINK"
+opens "not started here" "http://127.0.0.1:$PORT/signed-in?code=x&state="
+says "Your action is saved. Sign in" "$(ask save_action "" school "" "$TEMP")"
+opens "You are signed in" "$(sign_in)"
+case "$ANSWER" in *s3cret*) echo "FAILED: the key is in the page"; FAILED=$((FAILED + 1)) ;; esac
+says "brought 7 rows" "$(ask run Temporary school "" "")"
+service /end-tokens
+says "brought 7 rows" "$(ask run Temporary school "" "")"
+service /end-all
+says "last sign-in is over" "$(ask run Temporary school "" "")"
+if grep -rl s3cret "$JOSEPH_HOME" | grep -v "/keys/"; then echo "FAILED: a key is outside its folder"; FAILED=$((FAILED + 1)); fi
+says "no longer have it" "$(ask forget_key "" school "" "$SVC")"
+if grep -q s3cret "$JOSEPH_HOME/keys/access.json"; then echo "FAILED: a forgotten key is still there"; FAILED=$((FAILED + 1)); fi
+
+# The ways a service answers, the good ones and the others.
+says "brought 4 rows" "$(ask save_action "" school "" "$(act Wrapped "$SVC/wrapped")")"
+says "counts 50 rows and gave 2" "$(ask save_action "" school "" "$(act Short "$SVC/short")")"
+says "problem on its side" "$(ask save_action "" school "" "$(act Halfway "$SVC/halfway")")"
+says "on another service" "$(ask save_action "" school "" "$(act Stray "$SVC/stray")")"
+case "$(web -X POST --data-binary "$(ask data "" school "" "")" "http://127.0.0.1:$PORT/ask")" in *halfway*|*stray*) echo "FAILED: half an answer was kept"; FAILED=$((FAILED + 1)) ;; esac
+says "date: 2026-01-05" "$(ask trial "" school "" "$(act Days "$SVC/days")")"
+says "12345678901234567890" "$(ask trial "" school "" "$(act Long "$SVC/long")")"
+says "name: Ana" "$(ask trial "" school "" "$(act Table "$SVC/table.csv")")"
+says "It works" "$(ask trial "" school "" "$(act Busy "$SVC/busy")")"
+says "It works" "$(ask trial "" school "" "$(act Moved "$SVC/moved")")"
+says "sends me to another one" "$(ask trial "" school "" "$(act Gone "$SVC/away")")"
+says "from one address to another" "$(ask trial "" school "" "$(act Loop "$SVC/loop")")"
+says "made for people" "$(ask trial "" school "" "$(act People "$SVC/people")")"
+says "neither JSON nor CSV" "$(ask trial "" school "" "$(act Words "$SVC/words")")"
+says "nothing in it" "$(ask trial "" school "" "$(act Nothing "$SVC/nothing")")"
+says "nothing at this address" "$(ask trial "" school "" "$(act Lost "$SVC/lost")")"
+says "cannot reach" "$(ask trial "" school "" "$(act Closed "http://127.0.0.1:1/x")")"
+
 # The model: this tiny test model answers nonsense, only the path matters.
 MODEL=$WORK/tiny-model.gguf
 python3 -I tests/tiny_model.py "$MODEL" || FAILED=$((FAILED + 1))
@@ -145,43 +245,15 @@ says "No local model" "$(ask options "" "" "" "")"
 says "tiny-model.gguf" "$(ask browse "" "" "" "$WORK")"
 says "Cannot read" "$(ask browse "" "" "" "$PWD/nowhere")"
 says "does not exist" "$(ask choose_model "" "" "" "$PWD/$D/missing.gguf")"
-says "This model" "$(ask choose_model "" "" "" "$PWD/$D/easy.json")"
-says "I need a local model" "$(ask wish "" school "" "Late payments")"
-says "Choose a local model" "$(ask draft "" school "" "$(printf 'Late payments\ntoo late')")"
+says "This model" "$(ask choose_model "" "" "" "$PWD/$D/shop.sql")"
 says "The local model is tiny-model.gguf" "$(ask choose_model "" "" "" "$MODEL")"
 says "The local model is tiny-model.gguf" "$(ask choose_model "" "" "" "$MODEL")"
 says "The local model is" "$(ask options "" "" "" "")"
-says "" "$(ask question Easy school "" "Which students stand apart?")"
-says "" "$(ask question Easy school "" "$(printf 'word %.0s' $(seq 500))")"
-says "" "$(ask question "" school "" "Hello")"
-says "Rank the profiles instead" "$(ask wish Easy school "" "I want to spot the judges who are too kind")"
-says "“Late payments”. How do you recognize it?" "$(ask wish "" school "" "I want to spot late payments")"
-says "Tell me who or what" "$(ask wish "" school "" "")"
-says "Import your data first" "$(ask wish "" "" "" "")"
-says "" "$(ask draft Easy school "" "$(printf 'I want to spot easy judges\ntoo short, always the same evaluators')")"
-says "" "$(ask draft "" school "" "$(printf '\nwhat can I say?')")"
-says "Go ahead" "$(ask draft "" school "" "$(printf 'easy judges\nthe marks are high\nyes')")"
-says "Tell me who or what" "$(ask draft "" school "" "$(printf '\nno')")"
-says "asy judges” looks at" "$(ask draft "" school "" "$(printf 'easy judges\nthe marks are high\nthat is all')")"
-says "Give me the numbers" "$(ask draft "" school "" "$(printf 'easy judges\nno')")"
-says "\"text\":\"1. " "$(ask draft "" school "" "$(printf 'easy judges\nno, do you have any idea ?')")"
-says "a few more ideas" "$(ask draft "" school 2 "$(printf 'easy judges\nany other ideas?')")"
-says "all the ideas" "$(ask draft "" school 900 "$(printf 'easy judges\nany other ideas?')")"
-says "I will look at this" "$(ask draft "" school 3 "$(printf 'easy judges\n1 and 3, the marks are high')")"
-says "ideas 1 to 3 so far" "$(ask draft "" school 3 "$(printf 'easy judges\n9')")"
-DRAFT=$(cat $D/draft.json)
-says "Other direction" "$(ask edited "" school "" "$DRAFT")"
-says "Which measure for “too short”" "$(ask measures "" school 1 "$DRAFT")"
-says "no longer exists" "$(ask measures "" school 7 "$DRAFT")"
-says '"action":"review"' "$(ask edited "" school "" "$DRAFT")"
-says "What should I change" "$(ask review "" school "" "$(printf '%s\nno' "$(tr -d '\n' <<<"$DRAFT")")")"
-says "" "$(ask review "" school "" "$(printf '%s\nthe marks are high' "$(tr -d '\n' <<<"$DRAFT")")")"
-says "" "$(ask review "" school "" "$(printf '%s\nwhat do you mean?' "$(tr -d '\n' <<<"$DRAFT")")")"
-says "say yes and I save it" "$(ask review "" school "" "$(printf '%s\ngive me ideas' "$(tr -d '\n' <<<"$DRAFT")")")"
-says "Shall I save it" "$(ask review "" school 2 "$(printf '%s\n1' "$(tr -d '\n' <<<"$DRAFT")")")"
-says "is saved" "$(ask review "" school "" "$(printf '%s\nyes' "$(tr -d '\n' <<<"$DRAFT")")")"
-says "does not describe" "$(ask review "" school "" "$(printf 'hello\nyes')")"
-says "missing" '{"action":"rank"}'
+says "" "$(ask question "" school "" "Which students stand apart?")"
+says "" "$(ask question "" school "" "$(printf 'word %.0s' $(seq 500))")"
+says "" "$(ask question "" "" "" "Hello")"
+says "" "$(ask acting "" school "" "$(printf '%s\ntell me a story' "$DRAFT")")"
+says "missing" '{"action":"data"}'
 says "" "not JSON"
 says "Turn night mode off" "$(ask night "" "" "" on)"
 case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *'"night":true'*|*'"night": true'*) ;; *) echo "FAILED: the page is not black"; FAILED=$((FAILED + 1)) ;; esac
@@ -196,7 +268,7 @@ says "Nothing was changed" "$(ask cancel "" "" "" "")"
 [ "$(curl -s --noproxy '*' -X POST "http://127.0.0.1:$PORT/home")" = "Refused." ] || { echo "FAILED: foreign request accepted"; FAILED=$((FAILED + 1)); }
 [ "$(web -H 'Host: elsewhere.example' "http://127.0.0.1:$PORT/")" = "Refused." ] || { echo "FAILED: other site accepted"; FAILED=$((FAILED + 1)); }
 exec 3<>/dev/tcp/127.0.0.1/$PORT
-case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *Easy*) ;; *) echo "FAILED: the page is blocked"; FAILED=$((FAILED + 1)) ;; esac
+case "$(web -X POST "http://127.0.0.1:$PORT/home")" in *Marks*) ;; *) echo "FAILED: the page is blocked"; FAILED=$((FAILED + 1)) ;; esac
 printf 'POST /ask HTTP/1.1\r\nHost: 127.0.0.1:%s\r\nX-Joseph: 1\r\nContent-Length: 50\r\n\r\ncut' $PORT >&3
 exec 3>&-
 

@@ -1,0 +1,82 @@
+import http
+import url
+from http import HttpError, Response, Session
+from url import UrlError
+from calling.address import is_private, origin_of, parts_of
+from calling.filling import with_key
+from calling.key import Key, Spot
+from common.problem import Problem
+from fetching.refusal import Refusal
+from time import sleep
+
+# How long a silent service is waited for, in seconds, the largest answer read at once, in bytes, and how
+# many times one is followed elsewhere or waited for.
+comptime PATIENCE: f64 = 30.0
+comptime MOST: size = 104857600
+comptime TRIES: size = 4
+# The longest pause a service may ask for between two calls, in seconds.
+comptime LONGEST_PAUSE: f64 = 20.0
+
+# Gets an address and a key, gives what the service answers, whatever it is.
+# Needed for each call; a service that moved is followed on the same origin only, so that the key goes nowhere else.
+manual fn call(session: &mut Session, address: &str, key: &Optional[Key]) -> Response raises Problem | Refusal:
+    const origin: str = check origin_of(address)
+    if key is not None and not check is_private(address):
+        raise Refusal(message="This address starts with http://, so anybody on the way could read your key. I will not send it there: try the same address with https://.")
+    mut here: str = address.copy()
+    for turn in range(TRIES):
+        const answer: Response = check ask_for(session, &here, key)
+        const code: i64 = http.code(&answer.status)
+        const moved: Optional[str] = http.header(&answer, "location")
+        if code >= 300 and code < 400 and moved is not None:
+            here = check followed(&here, &moved, &origin)
+        elif code == 429 and turn + 1 < TRIES and pause_in(&answer) <= LONGEST_PAUSE:
+            sleep(pause_in(&answer))
+        else:
+            return answer
+    raise Refusal(message="The service keeps sending me from one address to another.")
+
+# Gets an address and a key, sends one request that only reads.
+# Needed to say in plain words why nothing came back, without ever repeating the key.
+priv manual fn ask_for(session: &mut Session, address: &str, key: &Optional[Key]) -> Response raises Refusal:
+    mut headers: dict[str, str] = {"User-Agent": "Joseph", "Accept": "application/json, text/csv;q=0.9, */*;q=0.1"}
+    mut whole: str = address.copy()
+    const own: Optional[Key] = key.copy()
+    if own is not None:
+        whole = with_key(address, &own)
+        if own.spot == Spot.Bearer:
+            headers["Authorization"] = f"Bearer {own.value}"
+        elif own.spot == Spot.Header:
+            headers[own.name.copy()] = own.value.copy()
+    try:
+        return check session.get(&whole, headers=&headers, timeout=PATIENCE, redirects=0, limit=MOST)
+    except HttpError as e:
+        raise Refusal(message=f"I cannot reach this service ({e.reason}). Check the address, and that you are online.")
+
+# Gets where we are, where the service sends us and the origin asked for, gives the next address.
+# Needed because another origin must be chosen by the person, never by the service.
+priv manual fn followed(here: &str, moved: &str, origin: &str) -> str raises Problem | Refusal:
+    const next: str = check joined(here, moved)
+    if check origin_of(&next) != origin:
+        raise Refusal(message=f"This address sends me to another one, {next.split("?")[0]}. If you trust it, give it to me instead.")
+    return next
+
+# Gets an address and a link found there, gives the whole address of the link.
+# Needed because a service may only write the end of it.
+manual fn joined(here: &str, link: &str) -> str raises Problem:
+    try:
+        return url.to_text(&check url.join(&check parts_of(here), link))
+    except UrlError as _e:
+        raise Problem(message="The service gave an address that cannot be read.")
+
+# Gets an answer that asks to slow down, gives how long to wait, in seconds.
+# Needed because services limit how often they are called.
+priv manual fn pause_in(answer: &Response) -> f64:
+    const said: Optional[str] = http.header(answer, "retry-after")
+    if said is None:
+        return 2.0
+    try:
+        const wait: f64 = check f64(said)
+        return wait if wait > 0.5 else 0.5
+    except ParseError as _e:
+        return LONGEST_PAUSE + 1.0

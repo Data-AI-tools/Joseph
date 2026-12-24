@@ -1,0 +1,75 @@
+import http
+from http import Response
+from json import Value
+from values.numbers import number_in
+
+# Gets an answer and what it holds, gives the address of the next piece, or nothing when this is the last one.
+# Needed because services give long lists piece by piece, and an average on the first one would be wrong.
+manual fn next_in(answer: &Response, value: &Value) -> str:
+    const links: Optional[str] = http.header(answer, "link")
+    if links is not None:
+        for part in links.replace(", <", "\n<").replace(",<", "\n<").split("\n"):
+            const plain: str = part.lower().replace("'", "\"")
+            if "rel=\"next\"" in plain or plain.ends_with("rel=next") or "rel=next;" in plain:
+                return part.split("<")[len(part.split("<")) - 1].split(">")[0].copy()
+    for name in ["next", "next_page_url", "nextLink", "@odata.nextLink", "next_url"]:
+        const link: str = address_at(value, &name)
+        if link != "":
+            return link
+    for wrapper in ["links", "_links", "paging", "pagination", "meta"]:
+        match value:
+            case Value.Object(fields):
+                if wrapper in fields and address_at(&fields[wrapper], "next") != "":
+                    return address_at(&fields[wrapper], "next")
+            case _:
+                return ""
+    return ""
+
+# Gets something a service wrote and the name of one of its parts, gives the address this part holds, if any.
+# Needed because it is written as a text, or as a thing whose `href` it is; a number of page is not an address.
+priv manual fn address_at(value: &Value, name: &str) -> str:
+    match value:
+        case Value.Object(fields):
+            if name not in fields:
+                return ""
+            match &fields[name]:
+                case Value.Text(text):
+                    return text.copy() if text.starts_with("http") or text.starts_with("/") or text.starts_with("?") else ""
+                case Value.Object(_parts):
+                    return address_at(&fields[name], "href")
+                case _:
+                    return ""
+        case _:
+            return ""
+
+# Gets an answer and what it holds, gives how many rows the service says it has in all, if it does.
+# Needed to notice that some are missing.
+manual fn total_in(answer: &Response, value: &Value) -> Optional[size]:
+    for name in ["x-total", "x-total-count", "total-count"]:
+        const said: Optional[str] = http.header(answer, &name)
+        const count: Optional[f64] = number_in(&said.strip()) if said is not None else None
+        if count is not None and count >= 0.0 and count < 1000000000.0:
+            return size(count)
+    for wrapper in ["", "meta", "pagination", "paging", "page"]:
+        const count: Optional[size] = count_at(value, &wrapper)
+        if count is not None:
+            return count
+    return None
+
+# Gets something a service wrote and the name of one of its parts, gives the total written there, if any.
+# Needed because each service counts under its own name.
+priv manual fn count_at(value: &Value, wrapper: &str) -> Optional[size]:
+    match value:
+        case Value.Object(fields):
+            if wrapper != "":
+                return count_at(&fields[wrapper], "") if wrapper in fields else None
+            for name in ["total", "total_count", "totalCount", "count", "total_items", "totalElements"]:
+                if name in fields:
+                    match &fields[name]:
+                        case Value.Number(number):
+                            return size(number) if number >= 0.0 and number < 1000000000.0 else None
+                        case _:
+                            pass
+            return None
+        case _:
+            return None

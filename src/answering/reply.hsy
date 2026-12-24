@@ -1,5 +1,6 @@
 from answering.ask import Ask, Choice
 from importing.source_file import SourceFile
+from signing.access import Registration
 
 # One line of an answer, set back by `level`, and what can be done about it.
 manual struct Row:
@@ -8,7 +9,9 @@ manual struct Row:
     choices: vector[Choice] = []
 
 # An answer: a title, lines, a remark, what can be done next, and what the
-# next words typed complete, if anything, and the files to hand over.
+# next words typed complete, if anything, the files to hand over, the request to send
+# again with a key or a registration, which the page then asks for in private fields, what is known of this
+# registration, and the address where the person signs in, if they must.
 manual struct Reply:
     title: str
     rows: vector[Row] = []
@@ -16,3 +19,6 @@ manual struct Reply:
     choices: vector[Choice] = []
     following: Optional[Ask] = None
     files: vector[SourceFile] = []
+    private: Optional[Ask] = None
+    registration: Optional[Registration] = None
+    sign_in: str = ""

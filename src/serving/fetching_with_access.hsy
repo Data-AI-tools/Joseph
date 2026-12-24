@@ -1,0 +1,58 @@
+from answering.errand import Trip
+from common.problem import Problem
+from fetching.fetched import Fetched
+from fetching.fetching_all import fetch, nothing_from
+from fetching.refusal import Refusal
+from serving.office import Office
+from signing.access import Access
+from signing.renewing import is_fresh, key_of, renew
+from storing.access_file import access_for
+from storing.ways_in import keep_access
+
+# Gets a call to a service that gives temporary keys, gives what the service holds.
+# Needed because such a key can end at any moment: a refused one is renewed once, then the call is made again.
+manual fn fetch_with_access(trip: &Trip, pieces: size, office: &Office) -> Fetched:
+    try:
+        const known: Optional[Access] = trip.access.copy()
+        const origin: str = known.origin.copy() if known is not None else ""
+        const first: Access = check access_now(&origin, "", office)
+        const fetched: Fetched = fetch(&trip.action, &key_of(&first), pieces, &office.open)
+        if not fetched.key_refused or known is None or known.token != first.token:
+            return fetched
+        const second: Access = check access_now(&origin, &first.token, office)
+        return fetch(&trip.action, &key_of(&second), pieces, &office.open)
+    except Refusal as e:
+        return nothing_from(&trip.action.table, &e)
+    except Problem as e:
+        return nothing_from(&trip.action.table, &Refusal(message=e.message.copy()))
+
+# Gets a service and the key it just refused, if any, gives its access with a key that can serve.
+# Needed one at a time, because what renews a key often serves only once.
+priv manual fn access_now(origin: &str, refused: &str, office: &Office) -> Access raises Problem | Refusal:
+    with office.renewing as _renewing:
+        const access: Access = check saved_access(origin, office)
+        if is_fresh(&access) and access.token != refused:
+            return access
+        try:
+            const next: Access = check renew(&access)
+            check keep(&next, office)
+            return next
+        except Refusal as e:
+            if e.wants_sign_in:
+                check keep(&Access(origin=access.origin.copy(), given=access.given.copy()), office)
+            raise e
+
+# Gets a service, gives the way to get its keys.
+# Needed again at each call, because another tab may have renewed the key.
+priv manual fn saved_access(origin: &str, office: &Office) -> Access raises Problem:
+    with office.files as _files:
+        const access: Optional[Access] = check access_for(origin)
+        if access is not None:
+            return access
+    raise Problem(message="I no longer have the id of this service.")
+
+# Gets an access that changed, saves it.
+# Needed to hold the saved files only while they are written.
+priv manual fn keep(access: &Access, office: &Office) raises Problem:
+    with office.files as _files:
+        check keep_access(access)

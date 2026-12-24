@@ -4,7 +4,7 @@ from tables.finding import column_at, table_at
 from tables.place import Place
 
 # Gets two places, tells if the first is known to name rows of the second.
-# Needed so that no indicator uses a link nobody confirmed.
+# Needed so that no calculation uses a link nobody confirmed.
 manual fn is_linked(data: &Dataset, start: &Place, end: &Place) -> bool:
     if start == end:
         return True

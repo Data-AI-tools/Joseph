@@ -1,0 +1,74 @@
+from answering.ask import Ask
+from answering.conversing import acting_ask
+from answering.describing_action import go_on, take_address
+from answering.errand import Errand
+from answering.refining_action import refine
+from answering.reply import Reply
+from answering.signing_answers import ask_for_id
+from answering.travelling import told
+from answering.writing import choice, reply_with
+from calling.action import Action, Setting
+from calling.address import address_in
+from calling.changing import changes_in
+from calling.filling import missing_in
+from calling.naming import name_from
+from calling.setting_values import with_values
+from calling.wording import ended, is_question
+from signing.speaking_of_id import speaks_of_id
+from common.problem import Problem
+from thinking.ending import is_agreement, is_ending, is_leaving, is_refusal
+from thinking.short_answers import is_lost, is_running
+
+# Gets a request, the action described so far and new words, answers according to what they do, or gives nothing if they are about something else.
+# Needed so that the person talks freely; nothing is saved before they agree.
+manual fn answer_acting(ask: &Ask, action: &Action, last: &str) -> Errand raises Problem:
+    if address_in(last) is not None:
+        return check take_address(ask, action, last)
+    if action.address != "" and speaks_of_id(last):
+        return told(check ask_for_id(ask, action))
+    if is_leaving(last) or (action.address == "" and is_ending(last)):
+        return told(left(ask, action))
+    if action.address == "":
+        return check without_address(ask, action, last)
+    if missing_in(action) is not None:
+        return check with_missing(ask, action, last)
+    return check refine(ask, action, last)
+
+# Gets words typed while the address is not known, takes them for what is wanted, or helps to find the address.
+# Needed because most people have never looked for one.
+priv manual fn without_address(ask: &Ask, action: &Action, last: &str) -> Errand raises Problem:
+    if action.name != "" and (is_lost(last) or (is_question(last) and ("address" in last.lower() or "route" in last.lower() or "find" in last.lower()))):
+        mut reply: Reply = reply_with("It is in the documentation of the service, often under “API” or “Developers”.")
+        reply.note = "Look for a line marked GET that names what you want. Its address starts with https://. If the service has no such page, whoever runs it can tell you."
+        reply.following = acting_ask(ask, action)
+        return told(reply)
+    if is_question(last):
+        return Errand()
+    mut next: Action = action.copy()
+    if action.name == "" or not (is_running(last) or is_agreement(last)):
+        next.name = name_from(last)
+    return check go_on(ask, &next)
+
+# Gets words typed after Joseph asked for a value, puts it in the address.
+# Needed for addresses such as `/users/{id}/orders`.
+priv manual fn with_missing(ask: &Ask, action: &Action, last: &str) -> Errand raises Problem:
+    if is_question(last) or is_lost(last) or is_refusal(last):
+        mut reply: Reply = reply_with("It is what tells the service which one you mean, such as a number or a short name.")
+        reply.note = "You often see it in the address of the page of that thing, on the site of the service."
+        reply.following = acting_ask(ask, action)
+        return told(reply)
+    const missing: Optional[str] = missing_in(action)
+    mut changes: vector[Setting] = changes_in(action, last)
+    if len(changes) == 0 and missing is not None:
+        const words: vector[str] = last.split()
+        changes.push(Setting(name=missing, value=ended(&words[len(words) - 1]) if len(words) > 0 else ""))
+    return check go_on(ask, &with_values(action, &changes))
+
+# Gets a request and an action, leaves it, with a way back.
+# Needed because people change their mind, and change it again.
+priv manual fn left(ask: &Ask, action: &Action) -> Reply:
+    mut reply: Reply = reply_with("All right, let us leave it there.")
+    if action.name != "":
+        reply.note = f"“{action.name}” is one click away if you want to go on."
+        reply.choices.push(choice("acting", "Go on with it", "Let us go on.", ask, "", &(acting_ask(ask, action).value + "\ngo on")))
+    return reply

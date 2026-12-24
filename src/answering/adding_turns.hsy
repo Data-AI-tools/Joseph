@@ -3,8 +3,7 @@ from answering.ask import Ask
 from answering.cleaning_answers import answer_check
 from answering.deciding_answers import answer_doubt
 from answering.export_answers import answer_export
-from answering.idea_answers import add_ideas, give_ideas
-from answering.looking import shown_in
+from answering.idea_answers import add_ideas, give_ideas, shown_in
 from answering.reply import Reply
 from answering.wish_answers import answer_wish
 from answering.writing import choice, reply_with

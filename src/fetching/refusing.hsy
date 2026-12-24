@@ -1,0 +1,22 @@
+from fetching.refusal import Refusal
+
+# Gets the number a service answers with and whether it got a key, tells what it means.
+# Needed because “403” helps nobody.
+manual fn refusal_for(code: i64, had_key: bool) -> Refusal:
+    if code == 401 and had_key:
+        return Refusal(message="The service does not accept this key. It may be too old, or expected under another name.", wants_key=True, key_refused=True)
+    if code == 401 or (code == 403 and not had_key):
+        return Refusal(message="The service wants to know who is asking: it needs a key.", wants_key=True)
+    if code == 403:
+        return Refusal(message="The service knows this key, but does not let it see this. It takes a key with more rights.", wants_key=True)
+    if code == 404 or code == 410:
+        return Refusal(message="The service has nothing at this address. A word in it may be wrong, or a value may not exist.")
+    if code == 405:
+        return Refusal(message="This address is not made to be read. I only fetch: look for the one marked GET in the documentation.")
+    if code == 400 or code == 422:
+        return Refusal(message="The service does not accept these settings. One may be missing, or badly written.")
+    if code == 429:
+        return Refusal(message="The service asks us to slow down. Try again in a few minutes.")
+    if code >= 500:
+        return Refusal(message=f"The service has a problem on its side ({code}). Try again later.")
+    return Refusal(message=f"The service refused, without saying why ({code}).")

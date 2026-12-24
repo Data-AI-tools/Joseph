@@ -1,0 +1,47 @@
+from http import Request
+from common.problem import Problem
+from fetching.refusal import Refusal
+from serving.office import Office
+from signing.access import Access
+from signing.renewing import exchange
+from storing.access_file import take_sign_in
+from storing.ways_in import keep_access
+
+# Gets the request that brings the person back from a service, ends the sign-in, gives the page that tells how it went.
+# Needed because the service itself opens this address, with a code that serves once.
+manual fn signed_in_page(request: &Request, office: &Office) -> str:
+    const page: str = embed("signed_in.html").copy()
+    try:
+        check finish(request, office)
+        return page.replace("STATE", "yes").replace("TITLE", "You are signed in.").replace("NOTE", "Joseph goes on with your action. You can close this tab.")
+    except Problem as e:
+        return page.replace("STATE", "no").replace("TITLE", "The sign-in did not work.").replace("NOTE", &plain(&e.message))
+    except Refusal as e:
+        return page.replace("STATE", "no").replace("TITLE", "The sign-in did not work.").replace("NOTE", &plain(&e.message))
+
+# Gets the same request, asks for the key and saves it.
+# Needed only for a sign-in that Joseph started; its proof is forgotten at once.
+priv manual fn finish(request: &Request, office: &Office) raises Problem | Refusal:
+    mut waiting: Optional[Access] = None
+    with office.files as _files:
+        waiting = check take_sign_in(&first(request, "state"))
+    if waiting is None:
+        raise Problem(message="It is over, or was not started here. Go back to Joseph and sign in from there.")
+    const code: str = first(request, "code")
+    if code == "":
+        raise Problem(message="The service did not let you in, or you changed your mind. Go back to Joseph to try again.")
+    const access: Access = waiting.copy()
+    const next: Access = check exchange(&access, &code)
+    with office.files as _files:
+        check keep_access(&next)
+
+# Gets a request and a name, gives the first value it has in the address, or nothing.
+# Needed because a name can come several times.
+priv manual fn first(request: &Request, name: &str) -> str:
+    const values: Optional[vector[str]] = request.query.get(name)
+    return values[0].copy() if values is not None and len(values) > 0 else ""
+
+# Gets a text, gives it so that a page shows it as it is.
+# Needed because a page takes some signs for its own.
+priv manual fn plain(text: &str) -> str:
+    return text.replace("&", "&amp;").replace("<", "&lt;")

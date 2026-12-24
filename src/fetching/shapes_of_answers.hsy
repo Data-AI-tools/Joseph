@@ -1,0 +1,50 @@
+from json import Value
+
+# Gets a value, tells if it has parts with names.
+# Needed because rows are things, not single words.
+manual fn is_thing(value: &Value) -> bool:
+    match value:
+        case Value.Object(_fields):
+            return True
+        case _:
+            return False
+
+# Gets the parts of an answer, gives the name of the part that wraps everything else, if any.
+# Needed for answers such as {"data": {"students": [...]}}.
+manual fn wrapper_in(fields: &dict[str, Value]) -> Optional[str]:
+    for name in ["data", "result", "results", "response", "_embedded"]:
+        if name in fields and is_thing(&fields[name]):
+            return name.copy()
+    return None
+
+# Gets the parts of an answer, tells if each one is named by a date or a number and holds a single value.
+# Needed for answers such as {"2026-01-05": "07:30:00", "2026-01-06": "04:10:00"}.
+manual fn is_dated(fields: &dict[str, Value]) -> bool:
+    for name in fields.keys():
+        const first: u8 = name.byte(0) if name != "" else 0
+        if first < 48 or first > 57 or not is_single(&fields[name]):
+            return False
+    return len(fields) > 0
+
+# Gets the parts of such an answer, gives one row for each.
+# Needed because a column for each date would be of no use.
+manual fn dated_rows(fields: &dict[str, Value]) -> vector[Value]:
+    mut rows: vector[Value] = []
+    for name in fields.keys():
+        const label: str = "date" if "-" in name else "number"
+        mut row: dict[str, Value] = dict()
+        row[label] = Value.Text(name.copy())
+        row["value"] = fields[name].copy()
+        rows.push(Value.Object(row))
+    return rows
+
+# Gets a value, tells if it is neither a list nor a thing with parts.
+# Needed to know what fits in one cell.
+manual fn is_single(value: &Value) -> bool:
+    match value:
+        case Value.Object(_fields):
+            return False
+        case Value.List(_items):
+            return False
+        case _:
+            return True

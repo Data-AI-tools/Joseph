@@ -1,0 +1,38 @@
+import json
+from answering.ask import Ask
+from answering.conversing import read_action
+from answering.errand import Errand, Trip
+from answering.reply import Reply
+from calling.action import Action
+from calling.address import origin_of
+from calling.naming import table_for
+from calling.placing import placed
+from common.problem import Problem
+from storing.actions_file import open_action, put_action
+from storing.access_file import access_for
+from storing.keys_file import key_for
+
+# Gets a request, an action and what to do with it (`trial`, `run` or `save_action`), gives the call to make.
+# Needed because the saved files are free for others while a service is waited for.
+manual fn trip_for(ask: &Ask, action: &Action, doing: &str) -> Errand raises Problem:
+    const about: Ask = Ask(action=doing.copy(), route=ask.route.copy(), dataset=ask.dataset.copy(), profile="", value=json.to_text(action))
+    const origin: str = check origin_of(&action.address)
+    return Errand(trip=Trip(action=action.copy(), key=check key_for(&origin), access=check access_for(&origin), sample=doing == "trial", about=about))
+
+# Gets an answer, gives it as the end of the errand.
+# Needed when there is nothing to fetch.
+manual fn told(owned reply: Reply) -> Errand:
+    return Errand(reply=reply)
+
+# Gets a request, gives the action it holds, or the saved one it names.
+# Needed because an action being described is not saved yet.
+manual fn action_of(ask: &Ask) -> Action raises Problem:
+    const line: str = ask.value.split("\n")[0].copy()
+    return check read_action(&line) if line.starts_with("{") else check open_action(&ask.route)
+
+# Gets a request and an action, saves the action with a place for its result, gives the call to make.
+# Needed once somebody accepts it, whether they click or say yes.
+manual fn saving_trip(ask: &Ask, action: &Action) -> Errand raises Problem:
+    const whole: Action = check placed(action, &ask.dataset, &table_for(action))
+    check put_action(&whole)
+    return check trip_for(ask, &whole, "save_action")

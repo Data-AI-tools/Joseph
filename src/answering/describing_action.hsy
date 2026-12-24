@@ -1,0 +1,61 @@
+from answering.ask import Ask
+from answering.conversing import acting_ask
+from answering.errand import Errand
+from answering.reply import Reply
+from answering.travelling import told, trip_for
+from answering.writing import choice, reply_with
+from calling.action import Action
+from calling.address import address_in
+from calling.filling import missing_in
+from calling.naming import name_of_address
+from calling.reading_address import Reading, read_address
+from calling.wording import changes_things
+from common.problem import Problem
+from storing.ways_in import use_key
+
+# Gets a request and what is known of an action, asks for what is missing, or calls the service once nothing is.
+# Needed so that an action is born from a conversation, one thing at a time.
+manual fn go_on(ask: &Ask, action: &Action) -> Errand raises Problem:
+    if action.address == "":
+        return told(ask_for_address(ask, action) if action.name != "" else ask_for_wish(ask))
+    const missing: Optional[str] = missing_in(action)
+    if missing is None:
+        return check trip_for(ask, action, "trial")
+    mut reply: Reply = reply_with(f"The address needs a value for “{missing}”. Which one?")
+    reply.following = acting_ask(ask, action)
+    return told(reply)
+
+# Asks what the action should bring.
+# Needed when somebody wants an action without saying more.
+manual fn ask_for_wish(ask: &Ask) -> Reply:
+    mut reply: Reply = reply_with("What would you like to fetch?")
+    reply.note = "Say it in your own words, such as “the students of 2026” or “the open cases of this month”. It will be the name of your action."
+    reply.following = acting_ask(ask, &Action(name="", address=""))
+    return reply
+
+# Gets an action without an address, asks for it.
+# Needed because only the documentation of the service knows it.
+manual fn ask_for_address(ask: &Ask, action: &Action) -> Reply:
+    mut reply: Reply = reply_with(f"“{action.name}”, got it. Which address gives it?")
+    reply.note = "Paste the route from the documentation of the service, such as https://api.example.com/students?year=2026. If you have a key, wait: I will ask for it apart."
+    reply.choices.push(choice("acting", "Where do I find it?", "Where do I find this address?", ask, "", &(acting_ask(ask, action).value + "\nwhere do I find it?")))
+    reply.following = acting_ask(ask, action)
+    return reply
+
+# Gets a request, the action described so far and words that hold an address, goes on with this address.
+# Needed at any moment: an address says almost everything.
+manual fn take_address(ask: &Ask, action: &Action, text: &str) -> Errand raises Problem:
+    if changes_things(text):
+        mut reply: Reply = reply_with("For now I only fetch: this one changes something on the service.")
+        reply.note = "Give me an address marked GET in the documentation, and I will take it from there."
+        reply.following = acting_ask(ask, action)
+        return told(reply)
+    const said: Optional[str] = address_in(text)
+    const address: str = said if said is not None else ""
+    mut read: Reading = check read_address(&action.name, &address)
+    if read.key is not None:
+        check use_key(&read.key)
+    if read.action.name == "":
+        read.action.name = name_of_address(&read.action)
+    read.action.dataset = action.dataset.copy()
+    return check go_on(ask, &read.action)

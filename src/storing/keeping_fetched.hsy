@@ -1,0 +1,68 @@
+from calling.action import Action
+from calling.filling import full_address
+from calling.naming import plain_name
+from common.problem import Problem
+from storing.dataset_reading import dataset_names, open_dataset
+from storing.dataset_writing import save_dataset
+from tables.dataset import Dataset
+from tables.origin import Origin
+from tables.table import Table
+
+# Where a fetched table was put, and how many rows it had before, if it was there already.
+manual struct Kept:
+    dataset: str
+    table: str
+    before: Optional[size] = None
+
+# Gets the saved action, the one that ran, which may have other settings, and its table, puts it in the dataset.
+# Needed so that running again brings the table up to date; imported tables are never touched.
+manual fn keep_fetched(saved: &Action, ran: &Action, table: &Table) -> Kept raises Problem:
+    const known: bool = (check dataset_names()).contains(&ran.dataset)
+    mut data: Dataset = check open_dataset(&ran.dataset) if known else Dataset(name=ran.dataset.copy(), tables=[], links=[])
+    const address: str = full_address(ran)
+    const at: Optional[size] = fetched_at(&data, &address)
+    const name: str = data.tables[at].name.copy() if at is not None else free_name(&data, &ran.table, &differences(saved, ran))
+    const fresh: Table = Table(name=name.copy(), columns=table.columns.copy(), rows=table.rows.copy())
+    mut kept: Kept = Kept(dataset=data.name.copy(), table=name.copy())
+    if at is not None:
+        kept.before = len(data.tables[at].rows)
+        data.tables[at] = fresh
+    else:
+        data.tables.push(fresh)
+        data.fetched.push(Origin(table=name, action=saved.name.copy(), address=address))
+    check save_dataset(&data)
+    return kept
+
+# Gets a dataset and an address, gives where the table that came from it is, if it is there.
+# Needed to bring it up to date rather than add another one.
+priv manual fn fetched_at(data: &Dataset, address: &str) -> Optional[size]:
+    for origin in &data.fetched:
+        for i in range(len(data.tables)):
+            if origin.table == data.tables[i].name and origin.address == address:
+                return i
+    return None
+
+# Gets two versions of an action, gives the values that differ, ready for the name of a table.
+# Needed to tell the students of 2025 from those of 2026.
+priv manual fn differences(saved: &Action, ran: &Action) -> str:
+    mut words: str = ""
+    for setting in &ran.settings:
+        if setting not in saved.settings:
+            words += "_" + plain_name(&setting.value)
+    return words
+
+# Gets a dataset, a name and what tells the table apart, gives a name no table has yet.
+# Needed because a name must point to one table only, those worked out by an addition included.
+manual fn free_name(data: &Dataset, wanted: &str, apart: &str) -> str:
+    mut taken: vector[str] = []
+    for table in &data.tables:
+        taken.push(table.name.lower())
+    for addition in &data.additions:
+        taken.push(addition.table.lower())
+    const base: str = wanted + apart
+    mut name: str = base.copy()
+    mut count: size = 2
+    while name.lower() in taken:
+        name = f"{base}_{count}"
+        count += 1
+    return name

@@ -1,0 +1,23 @@
+# Gets a sentence, gives its words without capitals or marks.
+# Needed to compare them, however they are typed.
+manual fn words_of(text: &str) -> vector[str]:
+    mut plain: str = text.lower().replace("’", "'")
+    for mark in [".", "!", "?", ",", ":", ";", "“", "”", "\"", "(", ")"]:
+        plain = plain.replace(&mark, " ")
+    return plain.split()
+
+# Gets words and a list between spaces, tells if they are all in it.
+# Needed to know that nothing else is said.
+manual fn all_in(words: &vector[str], list: &str) -> bool:
+    for word in words:
+        if f" {word} " not in list:
+            return False
+    return True
+
+# Gets words and a list between spaces, tells if none of them is in it.
+# Needed to know that something else is not asked.
+manual fn none_in(words: &vector[str], list: &str) -> bool:
+    for word in words:
+        if f" {word} " in list:
+            return False
+    return True

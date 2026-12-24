@@ -1,0 +1,46 @@
+from testing import equal, expect
+from calling.action import Action, Setting
+from calling.naming import name_from, name_of_address, table_for
+from calling.placing import new_name_in, place_said
+from calling.wording import changes_things
+from offering.offer_in_name import calculation_in
+
+# Checks that a wish gives a name with the words of the person, and an address one of its own.
+# Needed because nobody types a name.
+@test
+managed fn names():
+    equal(name_from("fetch students of 2026 average logtime per month"), "Fetch students of 2026 average logtime per month")
+    equal(name_from("I want to create an action to fetch the open cases."), "Fetch the open cases")
+    equal(name_from("Create an action: overdue invoices"), "Overdue invoices")
+    equal(name_from("fetch the students from https://a.example/students"), "Fetch the students")
+    equal(name_from("curl -H 'Accept: x' https://a.example"), "")
+    equal(name_from("get https://a.example"), "")
+    equal(name_from("I want to create an action"), "")
+    action = Action(name="", address="https://a.example/v2/cursus/21/Open-Cases.json", settings=[Setting(name="year", value="2026"), Setting(name="per_page", value="100")])
+    equal(table_for(action), "open_cases")
+    equal(name_of_address(action), "Fetch open cases (year 2026)")
+    equal(table_for(Action(name="", address="https://a.example/")), "answer")
+
+# Checks what the person says to change the name or the place of the result.
+# Needed because what Joseph suggests may not suit them.
+@test
+managed fn places():
+    action = Action(name="Cases", address="https://a.example/cases")
+    equal(new_name_in("call it “open cases”."), "Open cases")
+    equal(new_name_in("I would not call that a good name"), "")
+    said = ["put it in a dataset called Firm", "in school please", "put it in School", "in its own dataset", "looks good to me", "change the year to 2025"]
+    found = ["Firm", "", "School", "Cases", "", ""]
+    for i in range(len(said)):
+        place = place_said(said[i], action, ["School"])
+        equal(place if place is not None else "", found[i])
+
+# Checks that what would change something on the service is refused, and that a name says what to calculate.
+# Needed because Joseph only reads from services.
+@test
+managed fn reading_only():
+    for text in ["POST https://a.example/x", "curl -X DELETE https://a.example/x", "curl https://a.example/x -d 'a=1'"]:
+        expect(changes_things(text))
+    for text in ["GET https://a.example/x", "https://a.example/post/1", "fetch the posts https://a.example/posts", "curl https://a.example/x"]:
+        expect(not changes_things(text))
+    equal(calculation_in("Students of 2026 average logtime per month"), "average logtime per month")
+    equal(calculation_in("Students of 2026"), "")

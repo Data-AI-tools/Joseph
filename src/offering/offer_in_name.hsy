@@ -1,0 +1,31 @@
+from offering.offer import Offer
+from offering.offers import offers_for
+from offering.reading_wish import read_wish
+from offering.titles import is_there
+from offering.wish import Wish
+from tables.dataset import Dataset
+
+# Gets the name of an action, gives the part that asks for a calculation, or nothing.
+# Needed because “students of 2026 average logtime per month” says what to fetch, then what to do with it.
+manual fn calculation_in(name: &str) -> str:
+    const low: str = f" {name.lower()} "
+    if byte_len(low) != byte_len(name) + 2:
+        return ""
+    mut start: size = byte_len(low)
+    for word in [" average ", " mean ", " total ", " median ", " number of ", " how many ", " highest ", " lowest "]:
+        const at: size = byte_len(low.split(&word)[0])
+        start = at if at < start else start
+    return name.byte_slice(start, byte_len(name)).strip() if start < byte_len(name) else ""
+
+# Gets clean data, the name of an action and the table it brought, gives the calculation this name speaks of, if the table allows it.
+# Needed to offer it at once, and to say nothing when the service already did the work.
+manual fn offer_in_name(data: &Dataset, name: &str, table: &str) -> Optional[Offer]:
+    const wish: Wish = read_wish(&calculation_in(name))
+    if wish.measure is None or calculation_in(name) == "":
+        return None
+    for offer in offers_for(data, len(data.tables), &wish):
+        for step in &offer.steps:
+            const about: bool = step.sign is not None and step.sign.table == table
+            if about and not is_there(&data.additions, &step):
+                return offer.copy()
+    return None

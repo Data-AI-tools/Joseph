@@ -1,0 +1,43 @@
+from calling.address import is_private, origin_of
+from common.problem import Problem
+from signing.access import Access, Registration
+
+# Gets a service, what was typed about it and what was known before, gives the way to get its temporary keys.
+# Needed because all of it is copied by hand; a secret left empty stays the same, for the same id at the same place.
+manual fn read_registration(origin: &str, typed: &Registration, before: &Optional[Access]) -> Access raises Problem:
+    mut given: Registration = Registration(token_address=typed.token_address.strip(), client=typed.client.strip(), secret=typed.secret.strip(), scope=" ".join(&typed.scope.split()), sign_in=typed.sign_in.strip(), back=typed.back.copy())
+    check need_private(&given.token_address, "token address")
+    if given.client == "":
+        raise Problem(message="The id is missing. The service gives it when you register an application there.")
+    if given.sign_in != "":
+        check need_private(&given.sign_in, "sign-in address")
+        check need_private(&given.back, "return address")
+    const known: Optional[Access] = before.copy()
+    if given.secret == "" and known is not None and known.given.client == given.client and known.given.token_address == given.token_address:
+        given.secret = known.given.secret.copy()
+    if given.secret == "" and given.sign_in == "":
+        raise Problem(message="The secret is missing. Without one, the service can only let you in with your own account: add its sign-in address.")
+    return Access(origin=origin.copy(), given=given)
+
+# Gets an address and what it is, refuses it if somebody on the way could read what is sent there.
+# Needed because a secret goes there.
+priv manual fn need_private(address: &str, what: &str) raises Problem:
+    mut safe: bool = False
+    try:
+        safe = check is_private(address)
+    except Problem as _e:
+        raise Problem(message=f"The {what} is not complete. It starts with https:// and is in the documentation of the service.")
+    if not safe:
+        raise Problem(message=f"The {what} starts with http://, so anybody on the way could read your secret. Try the same with https://.")
+
+# Gets a service, gives what to show in the empty form: the token address most services use.
+# Needed so that there is less to type.
+manual fn usual_registration(origin: &str) -> Registration:
+    return Registration(token_address=f"{origin}/oauth/token", client="")
+
+# Gets a registration, gives it without its secret.
+# Needed to show it again: what is private never comes back to the page.
+manual fn without_secret(given: &Registration) -> Registration:
+    mut shown: Registration = given.copy()
+    shown.secret = ""
+    return shown

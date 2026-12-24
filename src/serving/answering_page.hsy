@@ -9,8 +9,10 @@ from answering.mind_routing import needs_mind, reply_with_mind
 from answering.reply import Reply
 from answering.routing import reply_to
 from common.problem import Problem
+from serving.calling_out import answer_errand
 from serving.office import Office
 from serving.sending import send
+from serving.signed_in import signed_in_page
 
 # Gets a request, tells if a tab says that it is open.
 # Needed because its connection is kept as long as the tab.
@@ -25,6 +27,8 @@ manual fn answer_page(conn: &File, request: &Request, office: &Office) raises Io
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "GET /":
         check send(conn, Status.Ok, "text/html", &embed("page.html"))
+    elif asked == "GET /signed-in":
+        check send(conn, Status.Ok, "text/html", &signed_in_page(request, office))
     elif "x-joseph" not in request.headers:
         check send(conn, Status.Forbidden, "text/plain", "Refused.")
     elif asked == "POST /ask":
@@ -49,6 +53,9 @@ priv manual fn send_reply(conn: &File, request: &Request, office: &Office) raise
 # Gets what the page asks, gives the answer once its turn has come.
 # Needed one at a time, as answers may change the saved files; only what needs the model waits for it.
 priv manual fn answer_in_turn(ask: &Ask, office: &Office) -> Reply:
+    const errand: Optional[Reply] = answer_errand(ask, office)
+    if errand is not None:
+        return errand
     if needs_mind(ask):
         with office.mind as mind:
             with office.files as _files:

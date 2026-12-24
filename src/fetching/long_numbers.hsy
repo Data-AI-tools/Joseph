@@ -1,0 +1,45 @@
+# From how many digits a number may lose its last ones when it is read as a number.
+comptime LONG: size = 16
+
+# Gets a JSON text, gives it with its longest whole numbers written as texts.
+# Needed because identifiers of 17 digits exist, and each digit counts.
+manual fn keep_long_numbers(text: &str) -> str:
+    const bytes: vector[u8] = text.bytes()
+    mut out: vector[u8] = []
+    mut quoted: bool = False
+    mut i: size = 0
+    while i < len(bytes):
+        const end: size = i if quoted else number_end(&bytes, i)
+        if end - i >= LONG and is_whole(&bytes, i, end):
+            out.push(34)
+            out.extend(bytes[i:end])
+            out.push(34)
+            i = end
+        elif end > i:
+            out.extend(bytes[i:end])
+            i = end
+        else:
+            if bytes[i] == 92 and quoted and i + 1 < len(bytes):
+                out.push(bytes[i])
+                i += 1
+            elif bytes[i] == 34:
+                quoted = not quoted
+            out.push(bytes[i])
+            i += 1
+    return str.from_any_bytes(&out)
+
+# Gets a text and a place, gives where the number that starts there ends, or this place without any.
+# Needed to look at a number as a whole.
+priv manual fn number_end(bytes: &vector[u8], start: size) -> size:
+    mut end: size = start
+    while end < len(bytes) and ((bytes[end] >= 48 and bytes[end] <= 57) or bytes[end] == 45 or bytes[end] == 43 or bytes[end] == 46 or (end > start and (bytes[end] == 101 or bytes[end] == 69))):
+        end += 1
+    return end
+
+# Gets a text and the two ends of a number, tells if it has no decimals and no exponent.
+# Needed because only whole numbers are identifiers.
+priv manual fn is_whole(bytes: &vector[u8], start: size, end: size) -> bool:
+    for i in range(start, end):
+        if bytes[i] == 46 or bytes[i] == 101 or bytes[i] == 69 or bytes[i] == 43:
+            return False
+    return True

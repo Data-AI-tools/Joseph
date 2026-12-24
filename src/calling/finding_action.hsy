@@ -1,0 +1,54 @@
+from calling.action import Action, Setting
+from calling.changing import changes_in
+from calling.wording import is_digits
+from calling.words import all_in, none_in, words_of
+
+# The words that say nothing more than “run it”, and those that speak of something else.
+comptime FILLERS: str = " run launch start refresh update fetch get bring please again the my action now do it once more go "
+comptime ASIDE: str = " how what why who when where which remove delete forget share is are does add average total median count rename "
+
+# An action somebody named, and the settings they named it with when these are not its own.
+manual struct Named:
+    at: size
+    changes: vector[Setting] = []
+
+# Gets a sentence and the saved actions, gives the one it asks to run, the longest name first.
+# Needed because saying its name is enough; “students of 2025” runs “students of 2026” for another year.
+manual fn action_named(text: &str, actions: &vector[Action]) -> Optional[Named]:
+    const said: vector[str] = words_of(text)
+    mut best: Optional[Named] = None
+    mut longest: size = 0
+    for i in range(len(actions)):
+        const name: vector[str] = words_of(&actions[i].name)
+        for start in range(len(said)):
+            if len(name) > longest and start + len(name) <= len(said):
+                const changes: Optional[vector[Setting]] = match_at(&said, start, &name, &actions[i])
+                if changes is not None:
+                    longest = len(name)
+                    best = Named(at=i, changes=changes)
+    return best
+
+# Gets the words said, where to look, the words of a name and its action, gives the settings to change if this name is there, and nothing otherwise.
+# Needed because only the value of a setting may differ, and because the rest must ask for nothing else.
+priv manual fn match_at(said: &vector[str], start: size, name: &vector[str], action: &Action) -> Optional[vector[Setting]]:
+    mut changes: vector[Setting] = []
+    for k in range(len(name)):
+        if said[start + k] != name[k]:
+            const setting: Optional[str] = setting_with(action, &name[k])
+            if setting is None or not is_digits(&said[start + k]):
+                return None
+            changes.push(Setting(name=setting, value=said[start + k].copy()))
+    mut rest: vector[str] = said[:start]
+    rest.extend(said[start + len(name):])
+    if all_in(&rest, &FILLERS):
+        return changes
+    changes.extend(changes_in(action, &" ".join(&rest)))
+    return changes if len(changes) > 0 and none_in(&rest, &ASIDE) else None
+
+# Gets an action and a word of its name, gives the setting that has this value.
+# Needed to know what another number in its place would change.
+priv manual fn setting_with(action: &Action, word: &str) -> Optional[str]:
+    for setting in &action.settings:
+        if setting.value == word and is_digits(word):
+            return setting.name.copy()
+    return None

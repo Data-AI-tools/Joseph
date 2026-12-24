@@ -4,7 +4,7 @@ from tables.place import Place
 from tables.table import Table
 
 # Gets a dataset and a name, gives the position of the table with that name.
-# Needed because indicators name their tables.
+# Needed because additions name their tables.
 manual fn table_at(data: &Dataset, name: &str) -> size raises Problem:
     mut names: vector[str] = []
     for i in range(len(data.tables)):
@@ -14,7 +14,7 @@ manual fn table_at(data: &Dataset, name: &str) -> size raises Problem:
     raise Problem(message=f"No table “{name}” in “{data.name}”. Tables present: {", ".join(&names)}.")
 
 # Gets a table and a name, gives the position of the column with that name.
-# Needed because indicators name their columns.
+# Needed because additions name their columns.
 manual fn column_at(table: &Table, name: &str) -> size raises Problem:
     const at: Optional[size] = table.columns.find(name)
     if at is None:

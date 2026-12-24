@@ -81,4 +81,4 @@ manual fn answer_take_out(ask: &Ask) -> Reply raises Problem:
 # Gets the subject and what was last asked, gives the request that the next words typed complete.
 # Needed because nothing is kept between two answers.
 manual fn adding_ask(ask: &Ask, phrase: &str) -> Ask:
-    return Ask(action="adding", chain=ask.chain.copy(), dataset=ask.dataset.copy(), profile="", value=phrase.copy())
+    return Ask(action="adding", route=ask.route.copy(), dataset=ask.dataset.copy(), profile="", value=phrase.copy())

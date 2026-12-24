@@ -1,12 +1,15 @@
 from cleaning.decision import Decision
 from enriching.addition import Addition
 from tables.dataset import Link
+from tables.origin import Origin
 
 # What is written beside the copied tables: their names, how they go together, what was
-# decided about doubtful values, and what was added since, as the way to work it out rather than as values.
+# decided about doubtful values, what was added since, as the way to work it out rather than as values,
+# and which tables come from an action.
 manual struct Manifest:
     name: str
     tables: vector[str]
     links: vector[Link]
     decisions: vector[Decision] = []
     additions: vector[Addition] = []
+    fetched: vector[Origin] = []

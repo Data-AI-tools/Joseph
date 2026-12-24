@@ -1,0 +1,23 @@
+from showing.nouns import human
+from tables.table import Table
+
+# How many rows are shown, how many values of each, and how much of a long value.
+comptime ROWS: size = 3
+comptime VALUES: size = 6
+comptime LETTERS: size = 40
+
+# Gets a table, gives its first rows, one per line.
+# Needed to recognize at a glance what came back.
+manual fn sample_lines(table: &Table) -> vector[str]:
+    mut lines: vector[str] = []
+    for row in &table.rows:
+        if len(lines) == ROWS:
+            break
+        mut parts: vector[str] = []
+        for i in range(len(row)):
+            if row[i] != "" and len(parts) < VALUES:
+                const long: bool = len(row[i]) > LETTERS
+                parts.push(f"{human(&table.columns[i])}: {row[i][:LETTERS] + "…" if long else row[i].copy()}")
+        const more: bool = len(table.columns) > VALUES
+        lines.push(f"{", ".join(&parts)}{"…" if more else ""}")
+    return lines
