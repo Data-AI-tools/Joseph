@@ -1,11 +1,11 @@
-from ai.llm import Model
 from common.problem import Problem
 from thinking.aim import Aim
+from thinking.brain import Brain
 from thinking.prompt import aim_prompt
 from thinking.sorting import sort_text
 
 # Gets a question, gives what it asks for.
 # Needed because the model only sorts the question; the code answers it.
-manual fn understand(model: &Model, question: &str) -> Aim raises Problem:
+manual fn understand(brain: &Brain, question: &str) -> Aim raises Problem:
     const aims: vector[Aim] = [Aim.Fetch, Aim.Actions, Aim.Add, Aim.Check, Aim.Export, Aim.Describe, Aim.Help, Aim.Other]
-    return aims[check sort_text(model, &aim_prompt(), question)]
+    return aims[check sort_text(brain, &aim_prompt(), question)]
