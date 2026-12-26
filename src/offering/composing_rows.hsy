@@ -1,0 +1,25 @@
+from measuring.sign import Measure
+from offering.basis import Basis
+from offering.matching import points
+from offering.offer import Offer
+from offering.planning import overall_plan
+from offering.telling import overall_words
+from offering.titles import measured_title
+from offering.wish import Wish
+
+# Gets a calculation on each row and a wish, gives the offer to add it.
+# Needed when nobody asks to sum it up.
+manual fn row_offer(basis: &Basis, wish: &Wish) -> Offer:
+    mut near: i64 = basis.points
+    if wish.whom != "":
+        near = 2 * near + 4 * points(&basis.table, &wish.whom) if points(&basis.table, &wish.whom) > 0 else 0
+    return Offer(steps=[basis.made.copy()] if basis.made is not None else [], words=basis.made.words.copy() if basis.made is not None else "", points=near, plan=basis.plan.copy())
+
+# Gets the time between two dates and how to sum it up, gives the offer to tell it for the whole table.
+# Needed for the average duration of an evaluation: each row gets its duration, and one number sums them up.
+manual fn overall_offer(basis: &Basis, measure: Measure) -> Offer:
+    mut offer: Offer = Offer(steps=[], words=overall_words(measure, basis), points=basis.points, plan=overall_plan(measure, basis), overall=measure)
+    offer.subject = f"{measured_title(measure, True)} {basis.words}"
+    if basis.made is not None:
+        offer.steps.push(basis.made.copy())
+    return offer

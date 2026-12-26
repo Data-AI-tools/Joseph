@@ -11,7 +11,7 @@ from thinking.mind import Mind
 # Gets what the page asks, tells if the model may be needed to answer it.
 # Needed so that everything else works while the model is busy.
 manual fn needs_mind(ask: &Ask) -> bool:
-    return ask.action == "question" or ask.action == "adding" or ask.action == "cleaning" or ask.action == "acting" or ask.action == "choose_model"
+    return ask.action == "question" or ask.action == "adding" or ask.action == "planning" or ask.action == "cleaning" or ask.action == "acting" or ask.action == "choose_model"
 
 # Gets a request that needs the model, gives the answer, whatever happens.
 # Needed so that a problem is told like any other answer.

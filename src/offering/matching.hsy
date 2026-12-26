@@ -9,7 +9,7 @@ manual fn points(name: &str, text: &str) -> i64:
     for word in human(name).lower().split():
         if f" {word} " in " id at of the in on a from to times over minus plus ":
             continue
-        if is_said(&word, &said):
+        if f" {word} " not in " average total median highest lowest shortest longest " and is_said(&word, &said):
             hits += 1
         else:
             misses += 1

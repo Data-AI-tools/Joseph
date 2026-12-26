@@ -1,7 +1,13 @@
 from enriching.addition import Addition
+from measuring.sign import Measure
 
-# Something that can be added: the steps it takes, how to say it, and how well it goes with what was asked.
+# Something that can be added: the steps it takes, what one gets, how well it goes with what was asked, how
+# Joseph would calculate it, what is measured, without for whom, and how the values of the last step are
+# summed up into a single number to tell, if they are.
 manual struct Offer:
     steps: vector[Addition]
     words: str
     points: i64
+    plan: str = ""
+    subject: str = ""
+    overall: Optional[Measure] = None

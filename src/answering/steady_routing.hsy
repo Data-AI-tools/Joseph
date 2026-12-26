@@ -4,12 +4,13 @@ from answering.browsing import answer_browse
 from answering.cleaning_answers import answer_check
 from answering.deciding_answers import answer_decide
 from answering.export_answers import answer_export
-from answering.idea_answers import add_ideas, give_ideas
+from answering.idea_answers import give_ideas
+from answering.plan_answers import add_planned, give_approaches, give_plan
+from answering.planned import planned_in
 from answering.option_answers import answer_night, answer_options
 from answering.reply import Reply
 from answering.writing import reply_with
 from common.problem import Problem
-from thinking.numbering import digits_of
 
 # Gets a request about the options, gives the answer.
 # Needed for the buttons that do not take a model.
@@ -35,8 +36,8 @@ manual fn reply_on_work(ask: &Ask) -> Reply raises Problem:
         return check answer_take_out(ask)
     if ask.action == "export":
         return check answer_export(ask)
-    const lines: vector[str] = ask.value.split("\n")
-    const number: Optional[size] = digits_of(&lines[len(lines) - 1])
-    mut about: Ask = ask.copy()
-    about.value = "\n".join(&lines[:len(lines) - 1])
-    return check add_ideas(&about, &[number if number is not None else 0])
+    if ask.action == "plan_idea":
+        return check give_plan(ask, &planned_in(ask))
+    if ask.action == "approaches":
+        return check give_approaches(ask, &planned_in(ask), "Of course. Which approach would you prefer?")
+    return check add_planned(ask, &planned_in(ask))

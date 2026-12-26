@@ -1,5 +1,6 @@
 from answering.ask import Ask
 from answering.reply import Reply
+from answering.telling_results import told
 from answering.writing import choice, plain_row, reply_with
 from common.problem import Problem
 from enriching.addition import Addition
@@ -21,17 +22,15 @@ comptime SHOWN: size = 4
 # Needed as soon as somebody asks: taking it out again is one click away.
 manual fn add_offers(ask: &Ask, offers: &vector[Offer], phrase: &str) -> Reply raises Problem:
     mut data: Dataset = check open_dataset(&ask.dataset)
-    mut names: vector[str] = []
     for offer in offers:
-        names.push(offer.words.copy())
         for step in &offer.steps:
             if not is_there(&data.additions, &step):
                 data.additions.push(step.copy())
     const out: Enriched = enrich(&data)
-    mut reply: Reply = reply_with(f"Done, I added {"; ".join(&names)}.")
+    mut reply: Reply = reply_with(check told(&out.data, offers))
     const steps: vector[Addition] = offers[len(offers) - 1].steps.copy()
     const last: Addition = steps[len(steps) - 1].copy()
-    check show_values(&out.data, &last, &mut reply)
+    check show_values(&out.data, &last, offers[len(offers) - 1].overall is not None, &mut reply)
     check save_changes(&data)
     reply.choices.push(choice("take_out", "Take it out", f"Take out {last.words}.", ask, "", &f"{last.table}\n{last.name}"))
     reply.choices.push(choice("ideas", "Give me ideas", "What else could we add?", ask, "", phrase))
@@ -39,18 +38,18 @@ manual fn add_offers(ask: &Ask, offers: &vector[Offer], phrase: &str) -> Reply r
     reply.following = adding_ask(ask, phrase)
     return reply
 
-# Gets the data and something added to it, shows its first values and says where they are.
+# Gets the data, something added to it and whether one number already sums it up, shows its first values if not, and says where they are.
 # Needed so that a mistake is seen at once.
-priv manual fn show_values(data: &Dataset, addition: &Addition, reply: &mut Reply) raises Problem:
+priv manual fn show_values(data: &Dataset, addition: &Addition, summed: bool, reply: &mut Reply) raises Problem:
     const t: size = check table_at(data, &addition.table)
     const c: size = check column_at(&data.tables[t], &addition.name)
     mut empty: size = 0
     for row in &data.tables[t].rows:
         if row[c] == "":
             empty += 1
-        elif len(reply.rows) < SHOWN:
+        elif len(reply.rows) < SHOWN and not summed:
             reply.rows.push(plain_row(f"{label_of(&data.tables[t], row, &addition.key)}: {row[c]}"))
-    reply.note = f"It is in the column “{addition.name}” of “{addition.table}”."
+    reply.note = f"{"It" if not summed else addition.words[:1].upper() + addition.words[1:]} is in the column “{addition.name}” of “{addition.table}”."
     if empty > 0:
         reply.note += f" {empty} of {len(data.tables[t].rows)} have none, for lack of values."
 

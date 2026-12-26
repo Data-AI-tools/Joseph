@@ -16,7 +16,7 @@ manual fn ideas_for(data: &Dataset, imported: size, wish: &Wish) -> vector[Offer
     if wish.what != "":
         const close: vector[Offer] = offers_for(data, imported, wish)
         add_new(data, &close[:min(&CLOSE, len(close))], &mut ideas)
-    const kinds: vector[vector[Offer]] = [open_offers(data, imported, Measure.Mean), open_offers(data, imported, Measure.Count), offers_for(data, imported, &Wish(how="span", what=" time ")), open_offers(data, imported, Measure.Sum)]
+    const kinds: vector[vector[Offer]] = [open_offers(data, imported, Measure.Mean), open_offers(data, imported, Measure.Count), offers_for(data, imported, &Wish(measure=Measure.Mean, how="span", what=" time ")), open_offers(data, imported, Measure.Sum)]
     mut longest: size = 0
     for kind in &kinds:
         longest = len(kind) if len(kind) > longest else longest

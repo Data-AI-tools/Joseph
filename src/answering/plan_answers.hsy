@@ -1,0 +1,68 @@
+from answering.adding_answers import add_offers
+from answering.ask import Ask
+from answering.idea_answers import average_or_median, shown_in
+from answering.planned import Planned, carried, chosen_offers
+from answering.reply import Reply
+from answering.writing import choice, plain_row, reply_with
+from common.problem import Problem
+from offering.approaches import WAYS, way_of
+from offering.offer import Offer
+
+# What Joseph asks once he told how he would do it.
+comptime SUITS: str = "Is that OK with you, or would you rather choose another approach?"
+
+# Gets a conversation and the ideas chosen in it, tells how Joseph would calculate them, and asks if it suits.
+# Needed because an idea only says what one gets; the way to get there is told once it matters.
+manual fn give_plan(ask: &Ask, planned: &Planned) -> Reply raises Problem:
+    const offers: vector[Offer] = check chosen_offers(ask, planned)
+    if len(offers) == 0:
+        return not_shown(ask, planned)
+    mut reply: Reply = reply_with(f"To calculate that, I'm considering {offers[0].plan}.")
+    if len(offers) > 1:
+        reply.title = "To calculate these, here is what I'm considering."
+        for offer in &offers:
+            reply.rows.push(plain_row(f"{offer.words[:1].upper()}{offer.words[1:]}: {offer.plan}."))
+    reply.note = SUITS.copy()
+    const value: str = carried(&planned.phrase, &planned.numbers, "")
+    reply.choices.push(choice("add_idea", "Yes, go ahead", "Yes, go ahead.", ask, &ask.profile, &value))
+    reply.choices.push(choice("approaches", "Another approach", "I would rather choose another approach.", ask, &ask.profile, &value))
+    for offer in &offers:
+        if way_of(&offer) == "average":
+            reply.more = average_or_median()
+    reply.following = planning_ask(ask, &value)
+    return reply
+
+# Gets a conversation, the ideas chosen in it and a title, gives the other ways to calculate them.
+# Needed when the approach does not suit; one click or a few words are enough.
+manual fn give_approaches(ask: &Ask, planned: &Planned, title: &str) -> Reply raises Problem:
+    mut reply: Reply = reply_with(title.copy())
+    const offers: vector[Offer] = check chosen_offers(ask, planned)
+    for way in WAYS.split():
+        mut possible: size = 0
+        for offer in &offers:
+            possible += 1 if way_of(&offer) != "" and way_of(&offer) != way else 0
+        if possible == len(offers) and possible > 0:
+            reply.choices.push(choice("add_idea", f"The {way}", f"Use the {way} instead.", ask, &ask.profile, &carried(&planned.phrase, &planned.numbers, &way)))
+    reply.note = "You can tell me in your own words, such as “per month instead”." if len(offers) == 1 else "You can also tell me about one of them at a time, in your own words."
+    reply.following = planning_ask(ask, &carried(&planned.phrase, &planned.numbers, ""))
+    return reply
+
+# Gets a conversation and the ideas chosen in it, adds them.
+# Needed once the approach suits.
+manual fn add_planned(ask: &Ask, planned: &Planned) -> Reply raises Problem:
+    const offers: vector[Offer] = check chosen_offers(ask, planned)
+    if len(offers) == 0:
+        return not_shown(ask, planned)
+    return check add_offers(ask, &offers, &offers[len(offers) - 1].words)
+
+# Gets a conversation and numbers no idea has, says which ones were given.
+# Needed so that nobody is left without a next step.
+priv manual fn not_shown(ask: &Ask, planned: &Planned) -> Reply:
+    mut reply: Reply = reply_with(f"I have given you ideas 1 to {shown_in(ask)} so far. Which ones do you like?")
+    reply.following = Ask(action="adding", route=ask.route.copy(), dataset=ask.dataset.copy(), profile=ask.profile.copy(), value=planned.phrase.copy())
+    return reply
+
+# Gets a conversation and the choice it is about, gives the request that the next words typed complete.
+# Needed so that “yes” and “the median” are about this choice.
+priv manual fn planning_ask(ask: &Ask, value: &str) -> Ask:
+    return Ask(action="planning", route=ask.route.copy(), dataset=ask.dataset.copy(), profile=ask.profile.copy(), value=value.copy())

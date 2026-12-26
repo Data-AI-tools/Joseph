@@ -1,7 +1,6 @@
 from enriching.addition import Addition
 from measuring.sign import Measure, Sign
 from offering.basis import Group
-from showing.nouns import human
 from tables.dataset import Dataset
 
 # Gets how values are summed up and whether they are durations, gives the word for it.
@@ -13,9 +12,9 @@ manual fn measured_title(measure: Measure, lasting: bool) -> str:
         case Measure.Median:
             return "median"
         case Measure.Min:
-            return "smallest" if lasting else "lowest"
+            return "shortest" if lasting else "lowest"
         case Measure.Max:
-            return "largest" if lasting else "highest"
+            return "longest" if lasting else "highest"
         case _:
             return "average"
 
@@ -26,12 +25,6 @@ manual fn column_title(measure: Measure, name: &str) -> str:
     if measure == Measure.Count:
         return f"number_of_{plain}"
     return f"different_{plain}" if measure == Measure.Distinct else f"{measured_title(measure, False)}_{plain}"
-
-# Gets a way to group rows, gives the words for it.
-# Needed at the end of what is offered.
-manual fn group_words(group: &Group) -> str:
-    const role: str = f", as {group.role}" if group.role != "" and group.role not in group.who else ""
-    return f" for each {group.who}{role}, from {human(&group.table)}"
 
 # Gets the group, the name wanted and what is measured, gives a name no other column of the table has.
 # Needed because two files can both hold grades; the same measure keeps its name, to be recognized.

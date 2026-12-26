@@ -1,0 +1,17 @@
+from thinking.ending import is_one_of
+
+# Gets what somebody typed, tells if they agree with how Joseph would do something.
+# Needed because he asks “is that OK with you?”, and people have many ways to say it is.
+manual fn is_going_ahead(text: &str) -> bool:
+    return is_one_of(text, &["go ahead", "yes go ahead", "please go ahead", "go for it", "go", "do it", "yes do it", "fine", "fine by me", "fine with me", "that's fine", "that is fine", "it's fine", "yes that's fine", "ok with me", "ok for me", "it's ok", "that's ok", "yes that's ok", "it's ok with me", "that's ok with me", "yes it is", "yes it's ok", "sounds good", "yes sounds good", "sounds good to me", "good", "good for me", "great", "that works", "that works for me", "works for me", "i agree", "agreed", "alright", "all right", "ok go", "ok go ahead", "add it", "yes add it"])
+
+# Gets what somebody typed, tells if they would rather have it done otherwise, without saying how.
+# Needed to show them what else can be done.
+manual fn is_changing_approach(text: &str) -> bool:
+    const low: str = f" {text.lower().replace("’", "'").replace("?", " ").replace(".", " ").replace(",", " ")} "
+    if len(low) > 80:
+        return False
+    for words in [" another approach ", " other approach ", " other approaches ", " different approach ", " another way ", " other way ", " other ways ", " different way ", " a different one ", " differently ", " otherwise ", " something else "]:
+        if words in low:
+            return True
+    return False

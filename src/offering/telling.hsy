@@ -1,0 +1,51 @@
+from measuring.sign import Measure
+from offering.basis import Basis, Group
+from offering.titles import measured_title
+from showing.articles import one_row, with_article
+from showing.nouns import human
+from tables.dataset import Dataset
+
+# The words for those who give a mark and those who receive it, and for the marks themselves.
+comptime GIVERS: str = " evaluator judge grader marker reviewer rater examiner corrector assessor critic "
+comptime RECEIVERS: str = " evaluated judged graded marked reviewed rated examined corrected assessed "
+comptime MARKS: str = " mark marks grade grades score scores rating ratings note notes "
+
+# Gets how values are summed up and what they are, gives the words for one number about a whole table.
+# Needed to offer “the average duration of an evaluation”.
+manual fn overall_words(measure: Measure, basis: &Basis) -> str:
+    const whose: str = f"all {human(&basis.table)}" if measure == Measure.Sum else with_article(&one_row(&basis.table))
+    return f"the {measured_title(measure, True)} {basis.span} {"of" if basis.span == "duration" else "for"} {whose}"
+
+# Gets a dataset, a way to group rows and the numbers measured, gives the words that say for whom.
+# Needed so that an idea says what one gets; the table is only named when another one holds the same thing.
+manual fn whose_numbers(data: &Dataset, group: &Group, basis: &Basis) -> str:
+    mut twice: str = ""
+    for table in &data.tables:
+        if table.name != group.table and basis.made is None and basis.column in table.columns:
+            twice = f", in {human(&group.table)}"
+    if holds(&basis.words, &MARKS) and holds(&group.who, &GIVERS):
+        return f" given by each {group.who}{twice}"
+    if holds(&basis.words, &MARKS) and holds(&group.who, &RECEIVERS):
+        return f" received by each {group.who}{twice}"
+    return f"{group_words(group)}{twice}"
+
+# Gets a way to group rows, gives the words that say who they belong to.
+# Needed to count them.
+manual fn whose_rows(group: &Group) -> str:
+    if holds(&group.who, &GIVERS):
+        return f" done by each {group.who}"
+    return f" received by each {group.who}" if holds(&group.who, &RECEIVERS) else group_words(group)
+
+# Gets a way to group rows, gives the plain words for it.
+# Needed at the end of what is offered.
+manual fn group_words(group: &Group) -> str:
+    const role: str = f", as {group.role}" if group.role != "" and group.role not in group.who else ""
+    return f" for each {group.who}{role}"
+
+# Gets a name and words, tells if one of them is in the name.
+# Needed to know what verb suits.
+priv manual fn holds(name: &str, words: &str) -> bool:
+    for word in name.lower().split():
+        if f" {word} " in words:
+            return True
+    return False

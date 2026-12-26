@@ -4,26 +4,23 @@ from offering.basis import Basis, Group
 from offering.matching import is_vague, points
 from offering.offer import Offer
 from offering.reach import reach
-from offering.titles import column_title, free_name, group_words, measured_title
+from offering.planning import counted_plan, measured_plan
+from offering.telling import group_words, whose_numbers, whose_rows
+from offering.titles import column_title, free_name, measured_title
 from offering.wish import Wish
+from showing.articles import many_values
 from showing.nouns import human
 from tables.dataset import Dataset
-
-# Gets a calculation on each row and a wish, gives the offer to add it.
-# Needed when nobody asks to sum it up.
-manual fn row_offer(basis: &Basis, wish: &Wish) -> Offer:
-    mut near: i64 = basis.points
-    if wish.whom != "":
-        near = 2 * near + 4 * points(&basis.table, &wish.whom) if points(&basis.table, &wish.whom) > 0 else 0
-    return Offer(steps=[basis.made.copy()] if basis.made is not None else [], words=basis.made.words.copy() if basis.made is not None else "", points=near)
 
 # Gets a way to group rows, numbers and how to sum them up, gives the offer to add the result.
 # Needed for averages, totals and records.
 manual fn measured_offer(data: &Dataset, group: &Group, basis: &Basis, measure: Measure) -> Offer:
     mut sign: Sign = Sign(table=group.table.copy(), link=group.link.copy(), measure=measure, column=basis.column.copy(), minimum=1)
-    const words: str = f"the {measured_title(measure, basis.lasting)} {basis.words}{group_words(group)}"
+    const subject: str = f"{measured_title(measure, basis.span != "")} {basis.words}"
     const near: i64 = basis.points + 2 * group.points + reach(data, group) if basis.points > 0 else 0
-    mut offer: Offer = finished(data, group, sign, column_title(measure, &basis.column), words, near)
+    mut offer: Offer = finished(data, group, sign, column_title(measure, &basis.column), f"the {subject}{whose_numbers(data, group, basis)}", near)
+    offer.plan = measured_plan(group, basis, measure)
+    offer.subject = subject
     if basis.made is not None:
         offer.steps.insert(0, basis.made.copy())
     return offer
@@ -34,7 +31,11 @@ manual fn counted_offer(data: &Dataset, group: &Group, wish: &Wish) -> Offer:
     const sign: Sign = Sign(table=group.table.copy(), link=group.link.copy(), measure=Measure.Count, minimum=1)
     const named: i64 = points(&group.table, &wish.what)
     const near: i64 = 3 * named + 2 * group.points + reach(data, group) if named > 0 or is_vague(&wish.what) else 0
-    return finished(data, group, sign, column_title(Measure.Count, &group.table), f"the number of {human(&group.table)}{group_words(group)}", near)
+    const subject: str = f"number of {human(&group.table)}"
+    mut offer: Offer = finished(data, group, sign, column_title(Measure.Count, &group.table), f"the {subject}{whose_rows(group)}", near)
+    offer.plan = counted_plan(group, "")
+    offer.subject = subject
+    return offer
 
 # Gets a way to group rows and a column, gives the offer to count its different values.
 # Needed for the number of different sellers of each customer.
@@ -42,7 +43,11 @@ manual fn different_offer(data: &Dataset, group: &Group, column: &str, wish: &Wi
     const sign: Sign = Sign(table=group.table.copy(), link=group.link.copy(), measure=Measure.Distinct, column=column.copy(), minimum=1)
     const named: i64 = points(column, &wish.what)
     const near: i64 = 3 * named + 2 * group.points + reach(data, group) - 1 if named > 0 else 0
-    return finished(data, group, sign, column_title(Measure.Distinct, column), f"how many different values of {human(column)} there are{group_words(group)}", near)
+    const subject: str = f"number of different {many_values(column)}"
+    mut offer: Offer = finished(data, group, sign, column_title(Measure.Distinct, column), f"the {subject}{group_words(group)}", near)
+    offer.plan = counted_plan(group, column)
+    offer.subject = subject
+    return offer
 
 # Gets the parts of an offer, puts them together, with the period to add first if any.
 # Needed by every offer about groups.

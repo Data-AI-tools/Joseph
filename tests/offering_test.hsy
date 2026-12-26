@@ -1,4 +1,6 @@
 from testing import equal, expect
+from measuring.sign import Measure
+from offering.approaches import done_with, way_in, way_of
 from offering.ideas_list import ideas_for
 from offering.offers import offers_for
 from offering.reading_wish import read_wish
@@ -56,4 +58,60 @@ managed fn varied_ideas():
     expect(len(ideas) > 6)
     for idea in ideas:
         expect(" id" not in idea.words)
-    equal([idea.words for idea in ideas[:3]], ["the average hours for each case, from time entries", "the number of cases for each client, from cases", "the number of days from opened on to closed on, for each row of cases"])
+    equal([idea.words for idea in ideas[:3]], ["the average hours for each case", "the number of cases for each client", "the average duration of a case"])
+
+# Gives an exercise where people mark one another, and also take exams with a start and an end.
+# Needed because marks are given and received, and two tables hold durations.
+managed fn marks() -> Dataset:
+    users = Table(name="users", columns=["login"], rows=[["ana"], ["bob"], ["eve"]])
+    evaluations = Table(name="evaluations", columns=["id", "evaluator", "evaluated", "begin_at", "end_at", "final_mark"], rows=[["1", "ana", "bob", "2026-01-05 10:00", "2026-01-05 10:30", "80"], ["2", "ana", "eve", "2026-02-05 10:00", "2026-02-05 10:10", "95"], ["3", "bob", "eve", "2026-02-06 10:00", "2026-02-06 10:20", "70"], ["4", "eve", "ana", "2026-02-07 10:00", "2026-02-07 10:40", "75"]])
+    attempts = Table(name="exam_attempts", columns=["id", "login", "attempt", "grade", "begin_at", "end_at"], rows=[["1", "ana", "1", "50", "2026-01-05 10:00", "2026-01-05 12:00"], ["2", "ana", "2", "75", "2026-02-05 10:00", "2026-02-05 11:00"], ["3", "bob", "1", "100", "2026-02-06 10:00", "2026-02-06 12:00"]])
+    links = [Link(from_table="evaluations", from_column="evaluator", to_table="users", to_column="login"), Link(from_table="evaluations", from_column="evaluated", to_table="users", to_column="login"), Link(from_table="exam_attempts", from_column="login", to_table="users", to_column="login")]
+    return Dataset(name="marks", tables=[users, evaluations, attempts], links=links)
+
+# Checks that ideas say what one gets, and keep how to get there for later.
+# Needed because too much at once does not help to choose.
+@test
+managed fn outcomes():
+    ideas = ideas_for(marks(), 3, Wish())
+    equal([idea.words for idea in ideas[:5]], ["the average final mark given by each evaluator", "the number of evaluations done by each evaluator", "the average duration of an evaluation", "the total final mark given by each evaluator", "the average final mark received by each evaluated user"])
+    equal(ideas[0].plan, "gathering the evaluations of each evaluator, and then taking the average of their final marks")
+    equal(ideas[1].plan, "counting the evaluations of each evaluator")
+    equal(ideas[2].plan, "comparing the start and the end of each evaluation, and then taking the average")
+    expect(ideas[2].overall is not None)
+
+# Checks that the words of an idea, typed by hand, lead to this very idea.
+# Needed because people write what they have just read.
+@test
+managed fn typed_ideas():
+    for data in [firm(), marks()]:
+        for idea in ideas_for(data, 3, Wish()):
+            found = offers_for(data, 3, read_wish(idea.words))
+            equal(found[0].words if len(found) > 0 else "nothing", idea.words)
+
+# Checks that a time between two dates is only called a duration between a start and an end.
+# Needed because nobody has “the average duration of an employee”.
+@test
+managed fn other_dates():
+    staff = Table(name="employees", columns=["birth_date", "hired_on"], rows=[["1980-01-01", "2010-01-01"], ["1990-01-01", "2020-01-01"]])
+    offers = offers_for(Dataset(name="staff", tables=[staff], links=[]), 1, read_wish("average time"))
+    equal(offers[0].words, "the average time between birth date and hired on for an employee")
+    equal(offers[0].plan, "comparing “birth date” and “hired on” of each employee, and then taking the average")
+
+# Checks that an idea can be done another way, chosen in plain words.
+# Needed because the approach is for the person to choose.
+@test
+managed fn other_approaches():
+    data = marks()
+    ideas = ideas_for(data, 3, Wish())
+    equal(way_of(ideas[0]), "average")
+    equal(way_of(ideas[1]), "")
+    equal(way_in("I'd rather use the median"), "median")
+    equal(way_in("the average grade"), "")
+    equal(way_in("median per project"), "")
+    for i in [0, 2]:
+        other = done_with(data, 3, ideas[i], "", Measure.Median)
+        expect(other is not None)
+        if other is not None:
+            equal(other.words, ideas[i].words.replace("average", "median"))
+    expect(done_with(data, 3, ideas[1], "", Measure.Median) is None)

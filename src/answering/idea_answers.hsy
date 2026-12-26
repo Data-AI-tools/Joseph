@@ -1,4 +1,4 @@
-from answering.adding_answers import add_offers, adding_ask
+from answering.adding_answers import adding_ask
 from answering.ask import Ask
 from answering.reply import More, Reply, Row
 from answering.writing import choice, plain_row, reply_with
@@ -29,15 +29,11 @@ manual fn give_ideas(ask: &Ask, title: &str) -> Reply raises Problem:
     mut reply: Reply = reply_with(title.copy() if start < end else "That was my last idea for this data.")
     mut next: Ask = adding_ask(ask, &ask.value)
     next.profile = f"{end}"
-    mut averaged: bool = False
     for i in range(start, end):
         mut row: Row = plain_row(f"{i + 1}. {ideas[i].words[:1].upper()}{ideas[i].words[1:]}")
-        row.choices.push(choice("add_idea", "Add it", f"{i + 1}", ask, &f"{end}", &f"{ask.value}\n{i + 1}"))
+        row.choices.push(choice("plan_idea", "Choose", f"{i + 1}", ask, &f"{end}", &f"{ask.value}\n{i + 1}"))
         reply.rows.push(row)
-        averaged = averaged or ideas[i].words.starts_with("the average")
     reply.note = "Their numbers are enough, or ask for anything else in your own words." if start < end else "You can still ask for anything else in your own words."
-    if averaged and start == 0:
-        reply.more = average_or_median()
     reply.following = next
     return reply
 
@@ -47,20 +43,6 @@ manual fn ideas_now(ask: &Ask) -> vector[Offer] raises Problem:
     const data: Dataset = check open_dataset(&ask.dataset)
     const wish: Wish = read_wish(&ask.value) if ask.value != "" else Wish()
     return ideas_for(&enrich(&data).data, len(data.tables), &wish)
-
-# Gets a conversation and the numbers of some ideas, adds them.
-# Needed because a number is quicker than a sentence.
-manual fn add_ideas(ask: &Ask, numbers: &vector[size]) -> Reply raises Problem:
-    const ideas: vector[Offer] = check ideas_now(ask)
-    mut picked: vector[Offer] = []
-    for number in numbers:
-        if number >= 1 and number <= len(ideas):
-            picked.push(ideas[number - 1].copy())
-    if len(picked) == 0:
-        mut reply: Reply = reply_with(f"I have given you ideas 1 to {shown_in(ask)} so far. Which ones do you like?")
-        reply.following = ask.copy()
-        return reply
-    return check add_offers(ask, &picked, &picked[len(picked) - 1].words)
 
 # Gets a conversation, gives how many ideas were already given in it.
 # Needed to go on from there; it travels with the conversation.

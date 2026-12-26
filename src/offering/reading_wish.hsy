@@ -2,7 +2,7 @@ from measuring.sign import Measure
 from offering.wish import Wish
 
 # The words that separate what is measured from whom it is measured for, the most precise first.
-comptime SPLITS: str = " for each | for every | of each | of every | in each | in every | per | by | each | every "
+comptime SPLITS: str = " for each | for every | by each | by every | of each | of every | in each | in every | per | by | each | every "
 # The words that say a duration is wanted.
 comptime LASTING: str = " time | duration | durations | how long | delay | length "
 comptime UNITS: str = " days | hours | minutes "

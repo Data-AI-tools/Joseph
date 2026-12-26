@@ -12,7 +12,7 @@ manual fn reply_to(ask: &Ask) -> Reply:
     try:
         if ask.action == "data" or ask.action == "link" or ask.action == "import" or ask.action == "replace":
             return check reply_on_data(ask)
-        if f" {ask.action} " in " check decide ideas add_idea take_out export ":
+        if f" {ask.action} " in " check decide ideas plan_idea approaches add_idea take_out export ":
             return check reply_on_work(ask)
         return check reply_without_mind(ask)
     except Problem as e:

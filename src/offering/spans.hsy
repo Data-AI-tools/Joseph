@@ -1,5 +1,12 @@
+from cleaning.nature import Nature
+from offering.shapes_of import Shape
+from showing.nouns import human
 from tables.table import Table
 from values.dates import moment_in
+
+# The words that name when something starts, and when it ends.
+comptime STARTS: str = " begin begins began beginning start starts started starting open opens opened opening debut début "
+comptime ENDS: str = " end ends ended ending finish finishes finished stop stops stopped close closes closed closing completed fin "
 
 # Gets a table and two columns of dates, gives the unit that suits the time between them.
 # Needed because a case lasts days and a call lasts minutes.
@@ -15,3 +22,41 @@ manual fn span_unit(table: &Table, start: size, end: size) -> str:
     if count == 0.0 or total / count < 10800.0:
         return "minutes"
     return "hours" if total / count < 172800.0 else "days"
+
+# Gets a table, what its columns can be used for and two columns of dates, tells if they are the only start and end it has.
+# Needed because the time from a birth to a contract is not how long an employee lasts.
+manual fn is_duration(table: &Table, shapes: &vector[Shape], a: size, b: size) -> bool:
+    mut starts: size = 0
+    mut ends: size = 0
+    for c in range(len(shapes)):
+        if shapes[c].nature == Nature.Dates:
+            starts += 1 if says(&table.columns[c], &STARTS) else 0
+            ends += 1 if says(&table.columns[c], &ENDS) else 0
+    return starts == 1 and ends == 1 and says(&table.columns[a], &STARTS) and says(&table.columns[b], &ENDS)
+
+# Gets a table, what its columns can be used for and one column of dates, tells if it is the date people mean when they name none.
+# Needed to say “each month” alone, when nothing else could be meant.
+manual fn is_main_date(table: &Table, shapes: &vector[Shape], column: size) -> bool:
+    mut dates: size = 0
+    mut starts: size = 0
+    for c in range(len(shapes)):
+        if shapes[c].nature == Nature.Dates:
+            dates += 1
+            starts += 1 if says(&table.columns[c], &STARTS) else 0
+    return dates == 1 or (starts == 1 and says(&table.columns[column], &STARTS))
+
+# Gets the name of a column of numbers, tells if they can be a time already calculated.
+# Needed so that “the average duration of an attempt” is not about the numbers of the attempts.
+manual fn tells_time(column: &str) -> bool:
+    for part in ["time", "duration", "hour", "minute", "second", "day", "length", "delay"]:
+        if part in column.lower():
+            return True
+    return False
+
+# Gets the name of a column and words, tells if it holds one of them.
+# Needed to recognize a start and an end.
+priv manual fn says(column: &str, words: &str) -> bool:
+    for word in human(column).lower().split():
+        if f" {word} " in words:
+            return True
+    return False

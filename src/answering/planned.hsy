@@ -1,0 +1,57 @@
+from answering.ask import Ask
+from answering.idea_answers import ideas_now
+from common.problem import Problem
+from enriching.enriching import enrich
+from measuring.sign import Measure
+from offering.approaches import done_with, measure_of
+from offering.offer import Offer
+from storing.dataset_reading import open_dataset
+from tables.dataset import Dataset
+from thinking.numbering import digits_of
+
+# What somebody chose among the ideas: what the ideas were about, their numbers, and another way to sum up, if any.
+manual struct Planned:
+    phrase: str
+    numbers: vector[size]
+    way: str
+
+# Gets a request that carries a choice, one part on each line, gives the choice.
+# Needed because nothing is kept between two answers.
+manual fn planned_in(ask: &Ask) -> Planned:
+    const lines: vector[str] = ask.value.split("\n")
+    mut planned: Planned = Planned(phrase=lines[0].copy(), numbers=[], way=lines[2].copy() if len(lines) > 2 else "")
+    if len(lines) > 1:
+        for word in lines[1].split(","):
+            const number: Optional[size] = digits_of(&word)
+            if number is not None:
+                planned.numbers.push(number)
+    return planned
+
+# Gets a choice, writes it the way a request carries it, with another way to sum up, if any.
+# Needed for the buttons and for what is typed next.
+manual fn carried(phrase: &str, numbers: &vector[size], way: &str) -> str:
+    mut words: vector[str] = []
+    for number in numbers:
+        words.push(f"{number}")
+    const start: str = f"{phrase}\n{",".join(&words)}"
+    return start if way == "" else f"{start}\n{way}"
+
+# Gets a request and the choice it carries, gives what was chosen, done the way it says; an idea that cannot be done this way is left out.
+# Needed each time, as only the numbers travel.
+manual fn chosen_offers(ask: &Ask, planned: &Planned) -> vector[Offer] raises Problem:
+    mut about: Ask = ask.copy()
+    about.value = planned.phrase.copy()
+    const ideas: vector[Offer] = check ideas_now(&about)
+    const data: Dataset = check open_dataset(&ask.dataset)
+    const ready: Dataset = enrich(&data).data.copy() if planned.way != "" else Dataset(name="", tables=[], links=[])
+    const way: Optional[Measure] = measure_of(&planned.way)
+    mut chosen: vector[Offer] = []
+    for number in &planned.numbers:
+        if number >= 1 and number <= len(ideas):
+            if way is None:
+                chosen.push(ideas[number - 1].copy())
+            else:
+                const other: Optional[Offer] = done_with(&ready, len(data.tables), &ideas[number - 1], &planned.phrase, way)
+                if other is not None:
+                    chosen.push(other.copy())
+    return chosen
