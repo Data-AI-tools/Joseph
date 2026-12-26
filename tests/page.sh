@@ -123,7 +123,10 @@ MARKS=$(act "Marks of 2026 average logtime per month" "$SVC/logtimes" "$YEAR")
 STUDENTS=$(act Students "$SVC/students" "$YEAR")
 DRAFT=$(act "Open cases" "")
 with_key() { python3 -c 'import json,sys; print(json.dumps(dict(action=sys.argv[1],route="",dataset="school",profile="",value=sys.argv[2],files=None,key=sys.argv[3])))' "$@"; }
-says "What would you like to fetch" "$(ask new_action "" school "" "")"
+says "What would you like to fetch" "$(ask question "" school "" "I want to create an action.")"
+says "build the action together" "$(ask question "" school "" "How do I create an action?")"
+says "I will ask you for the address" "$(ask question "" "" "" "What is an action?")"
+says "Which address gives it" "$(ask acting "" school "" "$(printf '%s\nthe open cases' "$(act "" "")")")"
 says "Which address gives it" "$(ask question "" school "" "fetch the open cases")"
 says "in the documentation" "$(ask acting "" school "" "$(printf '%s\nwhere do I find it?' "$DRAFT")")"
 says "leave it there" "$(ask acting "" school "" "$(printf '%s\nnever mind' "$DRAFT")")"
@@ -152,6 +155,7 @@ says "is removed" "$(ask remove_action Students school "" "")"
 says "It is back" "$(ask restore_action Students school "" "$STUDENTS")"
 says "is removed" "$(ask question "" school "" "remove the action students")"
 says "Run it" "$(ask question "" school "" "what is an action?")"
+case "$ANSWER" in *"New action"*) echo "FAILED: an action starts with a button"; FAILED=$((FAILED + 1)) ;; esac
 
 # Keys: asked for apart, sent to their own service only, and never given back.
 PRIVATE=$(act Private "$SVC/private/students" "$YEAR")

@@ -1,6 +1,7 @@
 from answering.action_answers import remove_action
 from answering.ask import Ask
-from answering.describing_action import go_on, take_address
+from answering.conversing import acting_ask
+from answering.describing_action import ask_for_wish, go_on, take_address
 from answering.errand import Errand
 from answering.reply import Reply, Row
 from answering.travelling import told, trip_for
@@ -28,6 +29,8 @@ manual fn answer_spoken(ask: &Ask, last: &str) -> Errand raises Problem:
     match wanted_in(last):
         case Wanted.Remove:
             return check removed(ask, &actions, last)
+        case Wanted.Learn:
+            return told(ask_for_wish(ask, "Just tell me what you would like to fetch, and we will build the action together."))
         case Wanted.Explain:
             return told(about_actions(ask, &actions))
         case Wanted.New:
@@ -56,5 +59,6 @@ manual fn about_actions(ask: &Ask, actions: &vector[Action]) -> Reply:
         mut row: Row = plain_row(action.name.copy())
         row.choices.push(choice("run", "Run it", f"Run “{action.name}”.", &about, "", ""))
         reply.rows.push(row)
-    reply.choices.push(choice("new_action", "New action", "I want to create an action.", ask, "", ""))
+    if len(actions) == 0:
+        reply.following = acting_ask(ask, &Action(name="", address=""))
     return reply

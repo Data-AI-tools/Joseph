@@ -67,7 +67,6 @@ html.night{color-scheme:dark;--bg:#000;--side:#0f0f0f;--hover:#1c1c1c;--picked:#
   <h1>Joseph</h1>
   <h2>My actions</h2>
   <div id="actions"></div>
-  <button id="add-action">+ New action</button>
   <button id="add-shared">+ Import an action</button>
   <h2>My data</h2>
   <div id="datasets"></div>
@@ -229,7 +228,6 @@ async function bring(input) {
 }
 $('add-files').onclick = () => $('files').click();
 $('add-folder').onclick = () => $('folder').click();
-$('add-action').onclick = () => { if (!busy) say('I want to create an action.', ask('new_action')); };
 $('add-shared').onclick = () => $('action-file').click();
 $('files').onchange = e => bring(e.target);
 $('folder').onchange = e => bring(e.target);
@@ -285,8 +283,8 @@ async function stay() {
 stay();
 refresh().then(home => {
   const start = make('div', 'said');
-  fill(start, { title: home.datasets.length ? 'What shall we do with your data?' : 'Bring me your data.',
-    rows: [], note: home.datasets.length ? 'Tell me what to add, such as “the average grade per student”, or ask me for ideas. I can also fetch from a service, check the values, and export everything.' : 'I read .csv and .sql files, or fetch from a service: tell me what you want, such as “fetch the students of 2026”. I clean a copy, and help you add what is missing.', choices: [] });
+  fill(start, { title: home.datasets.length ? 'What shall we do with your data?' : 'Let’s work on your data.',
+    rows: [], note: home.datasets.length ? 'Tell me what to add, such as “the average grade per student”, or ask me for ideas. I can also fetch from a service, check the values, and export everything.' : 'I can currently read the .csv and .sql files you import. You can ask me something like “fetch the students of 2026”. I will work on a local cleaned copy, so your original data stays untouched.', choices: [] });
   add(start);
 }).catch(e => fill(add(make('div', 'said')), { title: 'Joseph cannot read its folder.', rows: [], note: e.message, choices: [] }));
 }
