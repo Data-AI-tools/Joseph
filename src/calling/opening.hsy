@@ -1,0 +1,44 @@
+# The words said before what is wanted, the longest first.
+comptime POLITE: str = "i want you to|i want to|i want|i would like to|i would like|i'd like to|i'd like|i need to|i need|can you|can we|could you|could we|please|let us|let's|help me to|help me"
+
+# The words that start an action, and those that count it.
+comptime VERBS: str = "create|add|make|build|start|prepare|set up"
+comptime COUNTS: str = "a new|an other|another|an|new"
+
+# The words between an action and what it brings.
+comptime LINKS: str = "that|which|to|called|named|for|:|,"
+
+# Gets a wish, gives it without the words that only introduce it.
+# Needed because “could you please fetch” only says “fetch”.
+manual fn without_polite(wish: &str) -> str:
+    mut rest: str = wish.strip()
+    mut before: str = ""
+    while before != rest:
+        before = rest.copy()
+        rest = without_one(&rest, &POLITE)
+    return rest
+
+# Gets a wish, gives what follows “create an action”, however it is said, or nothing if it does not start one.
+# Needed because an action starts with words, never with a button.
+manual fn after_opening(wish: &str) -> Optional[str]:
+    const asked: str = without_polite(wish)
+    const counted: str = without_one(&asked, &VERBS)
+    const named: str = without_one(&counted, &COUNTS)
+    const low: str = f"{named.lower().replace(":", " ").replace(",", " ").replace(".", " ").replace("!", " ").replace("?", " ")} "
+    if named == wish.strip() or not low.starts_with("action "):
+        return None
+    mut rest: str = named[len("action"):].strip()
+    mut before: str = ""
+    while before != rest:
+        before = rest.copy()
+        rest = without_one(&rest, &LINKS)
+    return rest
+
+# Gets a text and words between bars, gives the text without the first of them it starts with.
+# Needed to take a sentence apart from its start.
+priv manual fn without_one(text: &str, words: &str) -> str:
+    const low: str = f"{text.lower().replace("’", "'")} "
+    for word in words.split("|"):
+        if low.starts_with(&(word + " ")):
+            return text[len(word):].strip()
+    return text.copy()

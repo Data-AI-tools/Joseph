@@ -2,7 +2,6 @@ from answering.acting_turns import answer_acting
 from answering.action_answers import describe_action, propose_action, remove_action, share_action
 from answering.ask import Ask
 from answering.conversing import without_last
-from answering.describing_action import ask_for_wish
 from answering.errand import Errand
 from answering.giving_keys import ask_again, gives_something, take_given
 from answering.reply import Reply
@@ -54,8 +53,6 @@ priv manual fn answer_call(ask: &Ask) -> Errand raises Problem:
 priv manual fn answer_click(ask: &Ask) -> Errand raises Problem:
     if ask.action == "action":
         return told(check describe_action(ask))
-    if ask.action == "new_action":
-        return told(ask_for_wish(ask))
     if ask.action == "propose_action":
         return told(check propose_action(ask))
     if ask.action == "share_action":

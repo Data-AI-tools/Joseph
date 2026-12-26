@@ -1,7 +1,5 @@
 from calling.action import Action, Setting
-
-# The words that ask for an action without saying what it brings, the longest first.
-comptime LEADS: str = "i want to|i would like to|i'd like to|i need to|can you|could you|please|create an action that|create an action to|create an action called|create an action for|create an action|add an action that|add an action to|add an action called|add an action for|add an action|make an action to|make an action that|make an action|new action|let us|let's|to|:"
+from calling.opening import after_opening, without_polite
 
 # The settings that say how to answer rather than what to give.
 comptime PLUMBING: str = " page per_page perpage limit size page_size pagesize offset sort order order_by orderby format fields lang locale "
@@ -19,13 +17,9 @@ manual fn name_from(wish: &str) -> str:
         if "://" not in word:
             kept.push(word.copy())
     mut name: str = " ".join(&kept)
-    mut before: str = ""
-    while before != name:
-        before = name.copy()
-        for lead in LEADS.split("|"):
-            if f"{name.lower()} ".starts_with(&(lead + " ")):
-                name = name[len(lead):].strip()
-    for end in ["?", ".", ":", " from", " at", " with", " using", " instead"]:
+    const opened: Optional[str] = after_opening(&name)
+    name = opened if opened is not None else without_polite(&name)
+    for end in ["?", ".", "!", " please", ",", ":", " from", " at", " with", " using", " instead"]:
         if name.ends_with(&end):
             name = name[:len(name) - len(end)].strip()
     name = name.replace(" : ", ": ").replace("“", "").replace("”", "").replace("\"", "")

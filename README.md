@@ -53,9 +53,9 @@ The page is only visible from your computer, loads nothing from the internet and
 
 ## Actions
 
-An action is the address (the route) of a service, its settings and a name, saved to be run again: “Fetch students of 2026”.
+An action is the address (the route) of a service, its settings and a name, saved to be run again: “Fetch students of 2026”. You build it by talking with Joseph; there is no form to fill in.
 
-1. Say what you want, such as “fetch the students of 2026”, or click “New action”. Joseph asks for the address, which is in the documentation of the service, on a line marked GET. You can also paste the address at once.
+1. Say what you want, such as “fetch the students of 2026”. Joseph asks for the address, which is in the documentation of the service, on a line marked GET. You can also paste the address at once.
 2. Joseph calls the service and shows the exact address with the first rows. Change anything in your own words: “2025 instead”, “status=open”, “call it Open cases”, “put it in a dataset called Firm”.
 3. Say yes: the action is saved, and its whole result goes to a table of your data, next to your files. If its name speaks of a calculation, such as “average logtime per month”, Joseph offers to add it.
 

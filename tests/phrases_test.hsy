@@ -20,11 +20,12 @@ managed fn answers():
 # Needed because “the average per student” must not start an action.
 @test
 managed fn wishes():
-    for text in ["fetch the students of 2026", "I want to fetch the open cases", "Create an action: overdue invoices", "New action"]:
+    for text in ["fetch the students of 2026", "I want to fetch the open cases", "Create an action: overdue invoices", "New action", "Could you please build a new action?", "I’d like to add another action", "let’s make an action for the orders"]:
         equal(f"{wanted_in(text)}", "Wanted.New")
     equal(f"{wanted_in("delete the action Students")}", "Wanted.Remove")
-    equal(f"{wanted_in("How do I add an action?")}", "Wanted.Explain")
-    for text in ["the average grade per student", "remove the last one", "hello", "average actions per user"]:
+    equal(f"{wanted_in("How do I add an action?")}", "Wanted.Learn")
+    equal(f"{wanted_in("What is an action?")}", "Wanted.Explain")
+    for text in ["the average grade per student", "remove the last one", "hello", "average actions per user", "add a column", "action films per year", "I want the average per action"]:
         equal(f"{wanted_in(text)}", "Wanted.Nothing")
 
 # Checks that the numbers typed after some ideas pick them, and that a description is not taken for a pick.

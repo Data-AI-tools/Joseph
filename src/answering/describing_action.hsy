@@ -17,7 +17,7 @@ from storing.ways_in import use_key
 # Needed so that an action is born from a conversation, one thing at a time.
 manual fn go_on(ask: &Ask, action: &Action) -> Errand raises Problem:
     if action.address == "":
-        return told(ask_for_address(ask, action) if action.name != "" else ask_for_wish(ask))
+        return told(ask_for_address(ask, action) if action.name != "" else ask_for_wish(ask, "What would you like to fetch?"))
     const missing: Optional[str] = missing_in(action)
     if missing is None:
         return check trip_for(ask, action, "trial")
@@ -25,10 +25,10 @@ manual fn go_on(ask: &Ask, action: &Action) -> Errand raises Problem:
     reply.following = acting_ask(ask, action)
     return told(reply)
 
-# Asks what the action should bring.
+# Gets a request and a first sentence, asks what the action should bring.
 # Needed when somebody wants an action without saying more.
-manual fn ask_for_wish(ask: &Ask) -> Reply:
-    mut reply: Reply = reply_with("What would you like to fetch?")
+manual fn ask_for_wish(ask: &Ask, title: &str) -> Reply:
+    mut reply: Reply = reply_with(title.copy())
     reply.note = "Say it in your own words, such as “the students of 2026” or “the open cases of this month”. It will be the name of your action."
     reply.following = acting_ask(ask, &Action(name="", address=""))
     return reply

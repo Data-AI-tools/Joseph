@@ -32,4 +32,3 @@ priv manual fn add_buttons(about: &Ask, reply: &mut Reply):
     if about.dataset != "":
         reply.choices.push(choice("ideas", "Give me ideas", "What could we add?", about, "", ""))
         reply.choices.push(choice("check", "Check the values", "Is there anything wrong in my data?", about, "", ""))
-    reply.choices.push(choice("new_action", "New action", "I want to create an action.", about, "", ""))
