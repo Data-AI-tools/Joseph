@@ -1,10 +1,11 @@
 from answering.adding_answers import add_offers, adding_ask
 from answering.ask import Ask
 from answering.idea_answers import average_or_median, give_ideas
-from answering.reply import Reply
+from answering.reply import More, Reply
 from common.problem import Problem
 from enriching.addition import Addition
 from enriching.enriching import enrich
+from offering.manners import without_manners
 from offering.matching import is_vague
 from offering.offer import Offer
 from offering.offers import offers_for
@@ -25,7 +26,7 @@ manual fn answer_wish(ask: &Ask, text: &str) -> Optional[Reply] raises Problem:
     const offers: vector[Offer] = offers_for(&enrich(&data).data, len(data.tables), &wish)
     if len(offers) == 0:
         return None
-    if is_open(&data, &offers[0], &wish):
+    if is_open(&data, &offers, &wish):
         return check give_ideas(&adding_ask(ask, &phrase), "I can do that in several ways. Which ones do you like?")
     if phrase != text and is_instead(text):
         check forget_last(&ask.dataset)
@@ -34,12 +35,16 @@ manual fn answer_wish(ask: &Ask, text: &str) -> Optional[Reply] raises Problem:
         reply.note += " I took the most usual way to group it, unless you have something else in mind."
     if wish.measure is None and wish.how == "" and "the average" in offers[0].words:
         reply.more = average_or_median()
+    else:
+        reply.more = More(label="How I calculated it", lines=[f"By {offers[0].plan}."])
     return reply
 
-# Gets the data, the closest offer and what was asked, tells if the choice belongs to the person.
-# Needed when nothing says for whom and no table lists them.
-priv manual fn is_open(data: &Dataset, offer: &Offer, wish: &Wish) -> bool:
-    const last: Addition = offer.steps[len(offer.steps) - 1].copy()
+# Gets the data, the offers, the closest first, and what was asked, tells if the choice belongs to the person.
+# Needed when nothing says for whom and no table lists them, or when several durations go as well with it.
+priv manual fn is_open(data: &Dataset, offers: &vector[Offer], wish: &Wish) -> bool:
+    const last: Addition = offers[0].steps[len(offers[0].steps) - 1].copy()
+    if offers[0].overall is not None:
+        return len(offers) > 1 and offers[1].points == offers[0].points
     if wish.whom != "" or last.sign is None:
         return False
     for table in &data.tables:
@@ -52,12 +57,15 @@ priv manual fn is_open(data: &Dataset, offer: &Offer, wish: &Wish) -> bool:
 priv manual fn whole_phrase(before: &str, text: &str) -> str:
     const wish: Wish = read_wish(text)
     const old: Wish = read_wish(before)
-    if before == "" or wish.measure is None or old.whom == "" or wish.whom != "" or not is_vague(&wish.what.replace(" instead ", " ").replace(" rather ", " ").replace(" prefer ", " ")):
+    if wish.whom != "" and wish.measure is None and wish.how == "" and old.measure is not None and is_vague(&without_manners(&wish.what)):
+        return f"{old.what.strip()} per {without_manners(&wish.whom).strip()}"
+    if before == "" or wish.measure is None or (old.whom == "" and old.how != "span") or wish.whom != "" or not is_vague(&without_manners(&wish.what)):
         return text.copy()
     mut words: str = old.what.copy()
     for word in [" average ", " mean ", " total ", " sum ", " median ", " highest ", " lowest ", " number of ", " how many "]:
         words = words.replace(&word, " ")
-    return f"{text.strip()} {words.strip()} per {old.whom.strip()}"
+    const whole: str = f"{text.strip()} {words.strip()}"
+    return whole if old.whom == "" else f"{whole} per {old.whom.strip()}"
 
 # Gets words, tells if they put something in the place of the last addition.
 # Needed to tell “the median too” from “the median instead”.

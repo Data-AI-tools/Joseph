@@ -1,0 +1,63 @@
+from answering.adding_answers import adding_ask
+from answering.ask import Ask
+from answering.plan_answers import add_planned, give_approaches
+from answering.planned import Planned, chosen_offers, planned_in
+from answering.reply import Reply
+from answering.wish_answers import answer_wish
+from answering.writing import reply_with
+from common.problem import Problem
+from offering.approaches import way_in, way_of
+from offering.manners import without_manners
+from offering.matching import is_vague
+from offering.offer import Offer
+from offering.reading_wish import read_wish
+from offering.wish import Wish
+from thinking.approving import is_changing_approach, is_going_ahead
+from thinking.ending import is_agreement, is_leaving, is_refusal
+
+# Gets the ideas chosen and words typed after how Joseph would calculate them, follows the words if they answer, and gives nothing otherwise.
+# Needed because the person may agree, choose another approach, or speak of something else.
+manual fn answer_plan(ask: &Ask, last: &str) -> Optional[Reply] raises Problem:
+    mut planned: Planned = planned_in(ask)
+    if is_agreement(last) or is_going_ahead(last):
+        return check add_planned(ask, &planned)
+    if is_leaving(last):
+        mut reply: Reply = reply_with("No problem, I left your data as it was. What would you like next?")
+        reply.following = adding_ask(ask, "")
+        return reply
+    if is_refusal(last) or is_changing_approach(last):
+        return check give_approaches(ask, &planned, "Of course. Which approach would you prefer?")
+    const way: str = way_in(last)
+    if way != "":
+        return check follow_way(ask, &mut planned, &way)
+    return check grouped_otherwise(ask, &planned, last)
+
+# Gets the ideas chosen and another way to sum up, does them this way.
+# Needed because naming the approach is a decision: nothing is left to ask.
+priv manual fn follow_way(ask: &Ask, planned: &mut Planned, way: &str) -> Reply raises Problem:
+    for offer in check chosen_offers(ask, planned):
+        if way_of(&offer) == "":
+            return cannot(check give_approaches(ask, planned, ""))
+    planned.way = way.copy()
+    return check add_planned(ask, planned)
+
+# Gets the idea chosen and words such as “per project instead”, does it for these groups, or gives nothing if the words do not say so.
+# Needed because for whom is part of the approach.
+priv manual fn grouped_otherwise(ask: &Ask, planned: &Planned, last: &str) -> Optional[Reply] raises Problem:
+    const wish: Wish = read_wish(last)
+    const offers: vector[Offer] = check chosen_offers(ask, planned)
+    if wish.whom == "" or wish.measure is not None or wish.how != "" or not is_vague(&without_manners(&wish.what)) or len(offers) != 1:
+        return None
+    return check answer_wish(&adding_ask(ask, ""), &f"the {offers[0].subject} per {without_manners(&wish.whom).strip()}")
+
+# Gets the ideas chosen, tells that what was typed cannot be done, with what can.
+# Needed so that nobody is left without a next step.
+manual fn cannot_do(ask: &Ask) -> Reply raises Problem:
+    return cannot(check give_approaches(ask, &planned_in(ask), ""))
+
+# Gets the other approaches, says that the one asked for is not among them.
+# Needed to be honest about what Joseph can do.
+priv manual fn cannot(owned told: Reply) -> Reply:
+    mut reply: Reply = told
+    reply.title = "I cannot do it that way yet." if len(reply.choices) == 0 else "I cannot do it that way yet, but here is what I can do."
+    return reply

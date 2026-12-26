@@ -4,7 +4,9 @@ from offering.basis import Group
 from offering.far_groups import add_far_groups
 from offering.matching import either, points
 from offering.shapes_of import CATEGORIES, Shape
+from offering.spans import is_main_date
 from offering.wish import Wish
+from showing.articles import one_row
 from showing.nouns import human, role_of
 from tables.dataset import Dataset
 from tables.table import Table
@@ -26,18 +28,18 @@ manual fn groups_in(data: &Dataset, t: size, all_shapes: &vector[vector[Shape]],
         if few and not shapes[c].is_key and not shapes[c].is_linked and shapes[c].nature != Nature.Dates and not is_added(data, &data.tables[t], &column):
             found.push(Group(table=data.tables[t].name.copy(), link=column.copy(), target=f"{data.tables[t].name}_by_{column}", key=column.copy(), who=human(&column), points=points(&column, &wish.whom)))
         if shapes[c].nature == Nature.Dates:
-            add_periods(&data.tables[t], &column, wish, &mut found)
+            add_periods(&data.tables[t], &column, is_main_date(&data.tables[t], &shapes, c), wish, &mut found)
     add_far_groups(data, &data.tables[t], all_shapes, wish, &mut found)
     return found
 
-# Gets a table and one of its columns of dates, adds a group for each length of time.
+# Gets a table, one of its columns of dates and whether it goes without saying, adds a group for each length of time.
 # Needed to follow something month after month.
-priv manual fn add_periods(table: &Table, column: &str, wish: &Wish, found: &mut vector[Group]):
+priv manual fn add_periods(table: &Table, column: &str, main: bool, wish: &Wish, found: &mut vector[Group]):
     for how in ["month", "week", "day", "year"]:
         const name: str = f"{column}_{how}"
         const near: i64 = 0 if f" {how} " not in wish.whom.replace("s ", " ") else 4 + points(column, &(wish.whom + wish.what))
-        const made: Addition = Addition(way=Way.Period, table=table.name.copy(), name=name.copy(), words=f"the {how} of {human(column)}, for each row of {human(&table.name)}", column=column.copy(), how=how.copy())
-        found.push(Group(table=table.name.copy(), link=name.copy(), target=f"{table.name}_by_{name}", key=name, who=f"{how} of {human(column)}", points=near, made=made))
+        const made: Addition = Addition(way=Way.Period, table=table.name.copy(), name=name.copy(), words=f"the {how} of {human(column)} for each {one_row(&table.name)}", column=column.copy(), how=how.copy())
+        found.push(Group(table=table.name.copy(), link=name.copy(), target=f"{table.name}_by_{name}", key=name, who=how.copy() if main else f"{how} of “{human(column)}”", points=near, made=made, gathered=f"{how}, going by “{human(column)}”"))
 
 # Gets a dataset, a table and the name of a table it refers to, tells if it does so more than once.
 # Needed to tell the grades somebody gives from those they receive.

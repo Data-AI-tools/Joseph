@@ -43,7 +43,11 @@ To run Joseph in containers, with his model and everything he needs, use [Cephas
 
 He never guesses the rest: a word among numbers, a date that can be read two ways, another unit, an end before its start, a value far from all the others, rows that come twice. He makes one short suggestion for each group of values; “Pros and cons” tells more. Say yes, or what you have in mind: “keep them”, “swap them”, “replace it with 12”, “the month comes first”.
 
-**Adding.** Say what you need: “the average grade per student”, “hours times rate per client”, “how many cases per month”, “days between opened and closed”. Or ask for ideas and answer with numbers. Joseph adds it at once, shows the first values, and “Take it out” removes it. What is about people or things already listed becomes a column of their table; the rest, such as months, gets a table of its own.
+**Adding.** Say what you need: “the average grade per student”, “hours times rate per client”, “how many cases per month”, “days between opened and closed”. Joseph adds it at once, shows the first values, and “Take it out” removes it; “How I calculated it” tells the way he took.
+
+Or ask for ideas: Joseph says what you can get, such as “the average duration of an evaluation”, and you answer with numbers. Only then does he say how he would calculate it. Say yes, or choose another approach: “the median”, “per month instead”.
+
+What is about people or things already listed becomes a column of their table; the rest, such as months, gets a table of its own.
 
 These requests need no model. The files you import are kept as they were in `~/.joseph`, next to your decisions and additions: import a newer version under the same name, and Joseph applies them again.
 

@@ -3,8 +3,9 @@ from enriching.addition import Addition, Way
 from offering.basis import Basis
 from offering.matching import both, is_vague, points
 from offering.shapes_of import Shape
-from offering.spans import span_unit
+from offering.spans import is_duration, span_unit, tells_time
 from offering.wish import Wish
+from showing.articles import one_row
 from showing.nouns import human
 from tables.dataset import Dataset
 from tables.table import Table
@@ -14,33 +15,36 @@ from tables.table import Table
 manual fn bases_in(data: &Dataset, table: &Table, shapes: &vector[Shape], wish: &Wish) -> vector[Basis]:
     mut found: vector[Basis] = []
     for a in range(len(shapes)):
-        if shapes[a].nature == Nature.Numbers and not shapes[a].is_key and not shapes[a].is_linked and (wish.how == "" or wish.how == "span"):
+        if shapes[a].nature == Nature.Numbers and not shapes[a].is_key and not shapes[a].is_linked and (wish.how == "" or (wish.how == "span" and tells_time(&table.columns[a]))):
             const near: i64 = points(&table.columns[a], &wish.what)
             const open: i64 = 1 if is_vague(&wish.what) and wish.how == "" and not is_result(data, table, &table.columns[a]) else 0
             found.push(Basis(table=table.name.copy(), column=table.columns[a].copy(), words=human(&table.columns[a]), points=near * 3 if near > 0 else open))
         for b in range(len(shapes)):
             const later: bool = a < b and shapes[a].nature == Nature.Dates and shapes[b].nature == Nature.Dates
             if later and (wish.how == "span" or wish.how == ""):
-                found.push(span_basis(table, a, b, wish))
+                found.push(span_basis(table, shapes, a, b, wish))
             elif a != b and wish.how != "" and wish.how != "span" and shapes[a].nature == Nature.Numbers and shapes[b].nature == Nature.Numbers:
                 add_worked_basis(data, table, a, b, wish, &mut found)
     return found
 
 # Gets a table, two columns of dates and a wish, gives the time between them.
 # Needed because a duration is seldom written in the data.
-priv manual fn span_basis(table: &Table, a: size, b: size, wish: &Wish) -> Basis:
+priv manual fn span_basis(table: &Table, shapes: &vector[Shape], a: size, b: size, wish: &Wish) -> Basis:
     const unit: str = wish.unit.copy() if wish.unit != "" else span_unit(table, a, b)
     const first: str = table.columns[a].copy()
     const second: str = table.columns[b].copy()
     const name: str = f"{unit}_from_{first}_to_{second}".lower().replace(" ", "_")
-    const words: str = f"number of {unit} from {human(&first)} to {human(&second)}"
+    const plain: bool = is_duration(table, shapes, a, b)
+    const span: str = "duration" if plain else f"time between {human(&first)} and {human(&second)}"
+    const link: str = "of" if plain else "for"
+    const plan: str = f"comparing {"the start and the end" if plain else f"“{human(&first)}” and “{human(&second)}”"} of each {one_row(&table.name)}"
     mut near: i64 = 0
     if wish.how == "span":
         const sides: i64 = both(points(&first, &wish.first), points(&second, &wish.second))
         const loose: i64 = 1 + points(&table.name, &(wish.what + wish.whom)) + points(&first, &wish.what) + points(&second, &wish.what)
         near = loose if wish.first == "" else 3 * sides
-    const made: Addition = Addition(way=Way.Worked, table=table.name.copy(), name=name.copy(), words=f"the {words}, for each row of {human(&table.name)}", column=first, other=second, how=unit)
-    return Basis(table=table.name.copy(), column=name, words=words, points=near, made=made, lasting=True)
+    const made: Addition = Addition(way=Way.Worked, table=table.name.copy(), name=name.copy(), words=f"the {span} {link} each {one_row(&table.name)}", column=first, other=second, how=unit)
+    return Basis(table=table.name.copy(), column=name, words=f"{span} {link} {human(&table.name)}", points=near, made=made, span=span, plan=plan)
 
 # Gets a table, two columns of numbers and a wish that puts two columns together, adds the calculation if they are the ones it names.
 # Needed for a price times a quantity.
@@ -50,8 +54,8 @@ priv manual fn add_worked_basis(data: &Dataset, table: &Table, a: size, b: size,
         return
     const name: str = f"{table.columns[a]}_{wish.how}_{table.columns[b]}".lower().replace(" ", "_")
     const words: str = f"{human(&table.columns[a])} {"divided by" if wish.how == "over" else wish.how.copy()} {human(&table.columns[b])}"
-    const made: Addition = Addition(way=Way.Worked, table=table.name.copy(), name=name.copy(), words=f"the {words}, for each row of {human(&table.name)}", column=table.columns[a].copy(), other=table.columns[b].copy(), how=wish.how.copy())
-    found.push(Basis(table=table.name.copy(), column=name, words=words, points=3 * near, made=made))
+    const made: Addition = Addition(way=Way.Worked, table=table.name.copy(), name=name.copy(), words=f"{words} for each {one_row(&table.name)}", column=table.columns[a].copy(), other=table.columns[b].copy(), how=wish.how.copy())
+    found.push(Basis(table=table.name.copy(), column=name, words=words.copy(), points=3 * near, made=made, plan=f"calculating {words} for each {one_row(&table.name)}"))
 
 # Gets a dataset, a table and a column, tells if this column was worked out from others.
 # Needed because nobody wants the average of an average, unless they ask for it.

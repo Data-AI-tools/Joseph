@@ -1,0 +1,11 @@
+# The words that choose something without saying what.
+comptime CHOOSING: str = " use using take taking go going instead rather prefer 'd let's lets do yes no ok okay but maybe approach way be better think should more over keep keeping try "
+
+# Gets what somebody typed, gives it without the words that only choose.
+# Needed because “use the median instead” names nothing but the median.
+manual fn without_manners(text: &str) -> str:
+    mut kept: vector[str] = []
+    for word in text.lower().replace("i'd", "i").replace("i'm", "i").split():
+        if f" {word} " not in CHOOSING:
+            kept.push(word.copy())
+    return f" {" ".join(&kept)} "

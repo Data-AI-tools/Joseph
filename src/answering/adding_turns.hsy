@@ -3,7 +3,9 @@ from answering.ask import Ask
 from answering.cleaning_answers import answer_check
 from answering.deciding_answers import answer_doubt
 from answering.export_answers import answer_export
-from answering.idea_answers import add_ideas, give_ideas, shown_in
+from answering.idea_answers import give_ideas, shown_in
+from answering.plan_answers import give_plan
+from answering.planned import Planned
 from answering.reply import Reply
 from answering.wish_answers import answer_wish
 from answering.writing import choice, reply_with
@@ -27,7 +29,7 @@ manual fn answer_data_turn(ask: &Ask, last: &str) -> Optional[Reply] raises Prob
         return check give_ideas(ask, "Here are a few ideas. Which ones do you like?")
     const picks: Optional[Picks] = picks_in(last, shown_in(ask))
     if picks is not None:
-        return check add_ideas(ask, &picks.numbers)
+        return check give_plan(ask, &Planned(phrase=ask.value.copy(), numbers=picks.numbers.copy(), way=""))
     if is_ending(last) or is_agreement(last):
         return finished(ask)
     const ordered: Optional[Reply] = check follow_order(ask, order_in(last), last)

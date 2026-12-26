@@ -4,6 +4,7 @@ from offering.basis import Group
 from offering.matching import either, points
 from offering.shapes_of import CATEGORIES, Shape
 from offering.wish import Wish
+from showing.articles import one_row
 from showing.nouns import human, role_of
 from tables.dataset import Dataset, Link
 from tables.table import Table
@@ -39,7 +40,8 @@ priv manual fn add_far(data: &Dataset, table: &Table, link: &Link, column: &str,
     if group.points == 0 or group.target == table.name:
         return
     group.points = either(1, group.points - 1)
-    const words: str = f"the {human(column)} of each row of {human(&table.name)}, from {human(&link.to_table)}"
+    const words: str = f"the {human(column)} of each {one_row(&table.name)}"
+    group.plan = f"finding the {group.who} of each {one_row(&table.name)}, "
     group.made = Addition(way=Way.Fetched, table=table.name.copy(), name=name, words=words, column=link.from_column.copy(), other=link.to_table.copy(), how=column.copy(), key=link.to_column.copy())
     found.push(group)
 

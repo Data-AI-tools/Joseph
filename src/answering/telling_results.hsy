@@ -1,0 +1,45 @@
+from common.problem import Problem
+from enriching.addition import Addition
+from enriching.columns import cell_of
+from measuring.summary import summary
+from offering.offer import Offer
+from tables.dataset import Dataset
+from tables.finding import column_at, table_at
+from values.numbers import number_in
+
+# Gets the data with what was just added, gives the words that tell it.
+# Needed so that what people asked for comes first: a number when it is one, what was added otherwise.
+manual fn told(data: &Dataset, offers: &vector[Offer]) -> str raises Problem:
+    mut added: vector[str] = []
+    mut numbers: vector[str] = []
+    for offer in offers:
+        if offer.overall is None:
+            added.push(offer.words.copy())
+        else:
+            numbers.push(check one_number(data, &offer))
+    const start: str = f"Done, I added {"; ".join(&added)}." if len(added) > 0 else "Done."
+    return f"{start} {" ".join(&numbers)}".strip()
+
+# Gets the data and an offer that sums up a whole table, gives the sentence with its number.
+# Needed for “the average duration of an evaluation is 40.8 minutes”; rows without a value are left out.
+priv manual fn one_number(data: &Dataset, offer: &Offer) -> str raises Problem:
+    const step: Addition = offer.steps[len(offer.steps) - 1].copy()
+    const t: size = check table_at(data, &step.table)
+    const c: size = check column_at(&data.tables[t], &step.name)
+    mut values: vector[f64] = []
+    for row in &data.tables[t].rows:
+        const value: Optional[f64] = number_in(&row[c])
+        if value is not None:
+            values.push(value)
+    const words: str = f"{offer.words[:1].upper()}{offer.words[1:]}"
+    if len(values) == 0 or offer.overall is None:
+        return f"{words} cannot be told, for lack of values."
+    return f"{words} is {rounded(summary(&values, offer.overall))} {step.how}."
+
+# Gets a number, gives it as people say it.
+# Needed because nobody needs four decimals of a minute.
+priv manual fn rounded(value: f64) -> str:
+    if value < 1.0:
+        return cell_of(value)
+    const text: str = f"{value:.1f}"
+    return text.byte_slice(0, byte_len(text) - 2) if text.ends_with(".0") else text

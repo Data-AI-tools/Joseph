@@ -1,0 +1,32 @@
+from showing.nouns import human, one_of, several
+
+# Gets the name of a table, gives the word for one of its rows, or says it is a row when the name is not a plural.
+# Needed to speak of one evaluation when the table is `evaluations`.
+manual fn one_row(table: &str) -> str:
+    const name: str = human(table).lower()
+    for ending in ["ches", "shes", "xes", "sses"]:
+        if name.ends_with(&ending):
+            return name.byte_slice(0, byte_len(name) - 2)
+    return one_of(&name) if name == "people" or (name.ends_with("s") and not name.ends_with("ss")) else f"row of {name}"
+
+# Gets a noun, gives it with “a” or “an”.
+# Needed to say “an evaluation” and “a case”.
+manual fn with_article(noun: &str) -> str:
+    const low: str = noun.lower()
+    for start in ["uni", "use", "eu", "one"]:
+        if low.starts_with(&start):
+            return f"a {noun}"
+    for start in ["a", "e", "i", "o", "u", "hour"]:
+        if low.starts_with(&start):
+            return f"an {noun}"
+    return f"a {noun}"
+
+# Gets the name of a column, gives the words for several of its values.
+# Needed to say “final marks”; a name that has no plural is quoted as it is.
+manual fn many_values(column: &str) -> str:
+    const name: str = human(column)
+    if name.ends_with("ed") or name.ends_with("ing") or name.ends_with("%") or name.ends_with(")"):
+        return f"“{name}”"
+    if name.ends_with("s") and not name.ends_with("us") and not name.ends_with("ss"):
+        return name
+    return several(&name)

@@ -1,7 +1,8 @@
 from measuring.sign import Measure
 from offering.bases import bases_in
 from offering.basis import Basis, Group
-from offering.composing import counted_offer, different_offer, measured_offer, row_offer
+from offering.composing import counted_offer, different_offer, measured_offer
+from offering.composing_rows import overall_offer, row_offer
 from offering.groups import groups_in
 from offering.offer import Offer
 from offering.shapes_of import Shape, shapes_of
@@ -24,6 +25,10 @@ manual fn offers_for(whole: &Dataset, imported: size, wish: &Wish) -> vector[Off
             for basis in &bases:
                 if basis.made is not None:
                     offers.push(row_offer(basis, wish))
+        if is_overall(wish) and wish.measure is not None:
+            for basis in &bases:
+                if basis.span != "":
+                    offers.push(overall_offer(basis, wish.measure))
         for group in &groups:
             add_group_offers(&data, &data.tables[t], &shapes[t], &bases, group, wish, &mut offers)
     return closest(&offers)
@@ -41,9 +46,16 @@ priv manual fn add_group_offers(data: &Dataset, table: &Table, shapes: &vector[S
                 offers.push(different_offer(data, group, &table.columns[c], wish))
         return
     for basis in bases:
+        if basis.column == group.link or (basis.span != "" and is_overall(wish)):
+            continue
         if wish.measure is not None or wish.whom != "":
             const usual: Measure = Measure.Sum if wish.how != "" and wish.how != "span" else Measure.Mean
             offers.push(measured_offer(data, group, basis, wish.measure if wish.measure is not None else usual))
+
+# Gets a wish, tells if it is about how long things last, whoever they belong to.
+# Needed because “the average duration of an evaluation” is one number.
+manual fn is_overall(wish: &Wish) -> bool:
+    return wish.how == "span" and wish.whom == "" and wish.measure is not None and wish.measure != Measure.Count and wish.measure != Measure.Distinct
 
 # Gets offers, gives those that go with the wish, the closest first.
 # Needed because the first one is what gets added.

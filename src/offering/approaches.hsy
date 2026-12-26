@@ -1,0 +1,68 @@
+from enriching.addition import Addition
+from measuring.sign import Measure
+from offering.manners import without_manners
+from offering.matching import is_vague
+from offering.offer import Offer
+from offering.offers import offers_for
+from offering.reading_wish import read_wish
+from offering.wish import Wish
+from tables.dataset import Dataset
+
+# The ways to sum values up that can take the place of one another.
+comptime WAYS: str = "average median total highest lowest"
+
+# Gets a clean dataset, how many tables were imported, an offer, what was asked and another way to sum up, gives the same offer done this way.
+# Needed when somebody likes the idea and not the approach.
+manual fn done_with(data: &Dataset, imported: size, offer: &Offer, phrase: &str, measure: Measure) -> Optional[Offer]:
+    mut asked: Wish = read_wish(phrase)
+    asked.measure = measure
+    const plain: Wish = Wish(measure=measure, what=" the ")
+    const lasting: Wish = Wish(measure=measure, how="span", what=" time ")
+    for wish in [asked, plain, lasting]:
+        for other in offers_for(data, imported, &wish):
+            if mark_of(offer) != "" and mark_of(offer) == mark_of(&other):
+                return other.copy()
+    return None
+
+# Gets an offer, gives what it measures and for whom, whatever the way to sum up, or nothing if it only counts or calculates.
+# Needed to find the same offer done another way.
+priv manual fn mark_of(offer: &Offer) -> str:
+    if len(offer.steps) == 0:
+        return ""
+    const last: Addition = offer.steps[len(offer.steps) - 1].copy()
+    if offer.overall is not None:
+        return f"{last.table}|{last.name}"
+    if last.sign is None or last.sign.column is None:
+        return ""
+    return f"{last.table}|{last.sign.table}|{last.sign.link}|{last.sign.column}"
+
+# Gets an offer, gives the word for the way it sums values up, or nothing if it only counts or calculates.
+# Needed to know what could be done otherwise.
+manual fn way_of(offer: &Offer) -> str:
+    mut measure: Optional[Measure] = offer.overall
+    if measure is None and len(offer.steps) > 0:
+        const last: Addition = offer.steps[len(offer.steps) - 1].copy()
+        if last.sign is not None:
+            measure = last.sign.measure
+    for word in WAYS.split():
+        const known: Optional[Measure] = measure_of(&word)
+        if measure is not None and known is not None and measure == known:
+            return word.copy()
+    return ""
+
+# Gets one of the words for the ways to sum values up, gives the way.
+# Needed for the buttons, which only carry words.
+manual fn measure_of(word: &str) -> Optional[Measure]:
+    return read_wish(word).measure if word != "" else None
+
+# Gets words such as “use the median instead”, gives the word for the way they name, or nothing if they ask for something else.
+# Needed because people choose an approach in their own words.
+manual fn way_in(text: &str) -> str:
+    const wish: Wish = read_wish(text)
+    if wish.measure is None or wish.whom != "" or not is_vague(&without_manners(&wish.what)):
+        return ""
+    for word in WAYS.split():
+        const known: Optional[Measure] = measure_of(&word)
+        if known is not None and wish.measure == known:
+            return word.copy()
+    return ""

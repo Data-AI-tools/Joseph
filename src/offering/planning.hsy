@@ -1,0 +1,45 @@
+from measuring.sign import Measure
+from offering.basis import Basis, Group
+from showing.articles import many_values
+from showing.nouns import human
+
+# Gets how values are summed up and what they are called, gives the last step of a calculation.
+# Needed to tell how Joseph would do it, once somebody wants to know.
+manual fn summing(measure: Measure, values: &str) -> str:
+    match measure:
+        case Measure.Sum:
+            return f"adding up {values}"
+        case Measure.Median:
+            return f"taking the median of {values}"
+        case Measure.Min:
+            return f"keeping the lowest of {values}"
+        case Measure.Max:
+            return f"keeping the highest of {values}"
+        case _:
+            return f"taking the average of {values}"
+
+# Gets how values are summed up and the numbers of a whole table, gives the way to calculate it.
+# Needed for the average duration of an evaluation.
+manual fn overall_plan(measure: Measure, basis: &Basis) -> str:
+    if measure == Measure.Mean:
+        return f"{basis.plan}, and then taking the average"
+    return f"{basis.plan}, and then {summing(measure, "the results")}"
+
+# Gets a way to group rows, numbers and how they are summed up, gives the way to calculate it.
+# Needed for the average mark given by each evaluator.
+manual fn measured_plan(group: &Group, basis: &Basis, measure: Measure) -> str:
+    const first: str = f"{basis.plan}, " if basis.plan != "" else ""
+    const values: str = "the results" if basis.plan != "" else f"their {many_values(&basis.column)}"
+    return f"{first}{group.plan}gathering the {rows_of(group)}, and then {summing(measure, &values)}"
+
+# Gets a way to group rows, gives the way to count them, or to count the different values of a column.
+# Needed for the number of cases of each client.
+manual fn counted_plan(group: &Group, different: &str) -> str:
+    if different == "":
+        return f"{group.plan}counting the {rows_of(group)}"
+    return f"{group.plan}gathering the {rows_of(group)}, and then counting the different {many_values(different)}"
+
+# Gets a way to group rows, gives the words for the rows of one group.
+# Needed in every plan; it names the date that was chosen, if any.
+priv manual fn rows_of(group: &Group) -> str:
+    return f"{human(&group.table)} of each {group.gathered.copy() if group.gathered != "" else group.who.copy()}"

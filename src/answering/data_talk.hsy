@@ -2,6 +2,8 @@ from answering.adding_answers import adding_ask
 from answering.adding_turns import answer_data_turn, follow_order
 from answering.ask import Ask
 from answering.idea_answers import give_ideas
+from answering.planned import planned_in
+from answering.planning_turns import answer_plan, cannot_do
 from answering.question_answer import answer_question
 from answering.reply import Reply
 from answering.wish_answers import answer_wish
@@ -16,11 +18,19 @@ comptime NOT_HELD: str = "I cannot find that in your data, but here is what I co
 # Gets a conversation and new words, answers them, with the help of the model for what is not a request to add.
 # Needed because people change the subject when they talk; an action being described waits for them.
 manual fn answer_data_talk(ask: &Ask, last: &str, mind: &mut Mind) -> Reply raises Problem:
-    const going: Ask = adding_ask(ask, "") if ask.action == "acting" else ask.copy()
+    mut going: Ask = adding_ask(ask, "") if ask.action == "acting" else ask.copy()
     if ask.dataset != "":
+        if ask.action == "planning":
+            const settled: Optional[Reply] = check answer_plan(ask, last)
+            if settled is not None:
+                return settled
+            going = adding_ask(ask, &planned_in(ask).phrase)
+            going.profile = ask.profile.copy()
         const plain: Optional[Reply] = check answer_data_turn(&going, last)
         if plain is not None:
             return plain
+        if ask.action == "planning" and not check wake(mind):
+            return check cannot_do(ask)
         if asks_to_add(last) or (ask.action != "acting" and not check wake(mind)):
             return check give_ideas(&adding_ask(ask, ""), &NOT_HELD)
     mut about: Ask = adding_ask(ask, last)
