@@ -24,7 +24,7 @@ manual fn answer_data_turn(ask: &Ask, last: &str) -> Optional[Reply] raises Prob
         if settled is not None:
             return settled
     if wants_ideas(last):
-        return check give_ideas(ask, "Here are a few ideas. Give me the numbers of the ones you like.")
+        return check give_ideas(ask, "Here are a few ideas. Which ones do you like?")
     const picks: Optional[Picks] = picks_in(last, shown_in(ask))
     if picks is not None:
         return check add_ideas(ask, &picks.numbers)

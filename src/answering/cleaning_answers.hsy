@@ -1,5 +1,5 @@
 from answering.ask import Ask
-from answering.reply import Reply, Row
+from answering.reply import More, Reply, Row
 from answering.writing import choice, plain_row, reply_with
 from cleaning.cleaning import clean
 from cleaning.found import Found
@@ -8,11 +8,14 @@ from common.problem import Problem
 from showing.found_text import decided_text, found_text
 from storing.dataset_reading import open_dataset
 
+# The button that shows what speaks for and against a suggestion.
+comptime PROS_AND_CONS: str = "Pros and cons"
+
 # Gets a dataset, tells what was corrected in it, what was decided, then asks about what is left.
 # Needed when somebody wants to check their data.
 manual fn answer_check(ask: &Ask) -> Reply raises Problem:
     const found: vector[Found] = clean(&check open_dataset(&ask.dataset)).found.copy()
-    mut reply: Reply = reply_with("I read every value again and found nothing wrong." if len(found) == 0 else "Here is what I found in your data.")
+    mut reply: Reply = reply_with("Good news: I read every value again and found nothing wrong." if len(found) == 0 else "Here is what I found in your data.")
     for one in &found:
         if one.corrected or one.decided != "":
             reply.rows.push(found_row(ask, one))
@@ -41,6 +44,7 @@ manual fn ask_next(ask: &Ask, found: &vector[Found], reply: &mut Reply):
         if not one.corrected and one.decided == "" and following.action != "cleaning":
             const idea: Suggestion = suggestion_for(one)
             reply.note = f"{reply.note} {found_text(one)} {idea.reason}".strip()
+            reply.more = More(label=PROS_AND_CONS.copy(), lines=idea.details.copy())
             reply.choices.push(choice("decide", idea.label.copy(), f"{idea.label}.", ask, "", &"\n".join(&[one.table.copy(), one.column.copy(), one.problem.copy(), idea.how.copy()])))
             following.action = "cleaning"
     reply.following = following

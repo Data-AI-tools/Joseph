@@ -39,7 +39,7 @@ priv manual fn answer_aim(ask: &Ask, aim: Aim) -> Reply raises Problem:
     about.value = ""
     match aim:
         case Aim.Add:
-            return check give_ideas(&about, "Here is what I could add. Give me the numbers of the ones you like.")
+            return check give_ideas(&about, "Here is what I could add. Which ones do you like?")
         case Aim.Check:
             return check answer_check(&about)
         case Aim.Export:

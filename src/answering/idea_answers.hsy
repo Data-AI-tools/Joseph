@@ -1,6 +1,6 @@
 from answering.adding_answers import add_offers, adding_ask
 from answering.ask import Ask
-from answering.reply import Reply, Row
+from answering.reply import More, Reply, Row
 from answering.writing import choice, plain_row, reply_with
 from common.problem import Problem
 from enriching.enriching import enrich
@@ -14,8 +14,11 @@ from thinking.numbering import digits_of
 
 # How many ideas are given at a time.
 comptime FEW: size = 5
-# What to know before choosing between two ways to sum values up.
-comptime AVERAGE_OR_MEDIAN: str = "The average counts every value, but a few extreme ones pull it; the median resists them, but hides them. Say “median” if you prefer it."
+
+# Gives what to know before choosing between two ways to sum values up.
+# Needed wherever Joseph picks the average.
+manual fn average_or_median() -> More:
+    return More(label="Average or median?", lines=["Average: every value counts, but a few extreme ones pull it.", "Median: extreme values do not move it, but it hides them.", "I use the average. Say “median” if you prefer it."])
 
 # Gets a conversation and a title, gives a few numbered ideas of what to add, after those already given.
 # Needed when somebody has no idea, or asked for something the data does not hold.
@@ -23,7 +26,7 @@ manual fn give_ideas(ask: &Ask, title: &str) -> Reply raises Problem:
     const ideas: vector[Offer] = check ideas_now(ask)
     const start: size = shown_in(ask)
     const end: size = start + FEW if start + FEW < len(ideas) else len(ideas)
-    mut reply: Reply = reply_with(title.copy() if start < end else "You have now seen all the ideas I can draw from this data.")
+    mut reply: Reply = reply_with(title.copy() if start < end else "That was my last idea for this data.")
     mut next: Ask = adding_ask(ask, &ask.value)
     next.profile = f"{end}"
     mut averaged: bool = False
@@ -32,8 +35,9 @@ manual fn give_ideas(ask: &Ask, title: &str) -> Reply raises Problem:
         row.choices.push(choice("add_idea", "Add it", f"{i + 1}", ask, &f"{end}", &f"{ask.value}\n{i + 1}"))
         reply.rows.push(row)
         averaged = averaged or ideas[i].words.starts_with("the average")
-    reply.note = f"{AVERAGE_OR_MEDIAN} " if averaged and start == 0 else ""
-    reply.note += "You can also ask for something else in your own words."
+    reply.note = "Their numbers are enough, or ask for anything else in your own words." if start < end else "You can still ask for anything else in your own words."
+    if averaged and start == 0:
+        reply.more = average_or_median()
     reply.following = next
     return reply
 

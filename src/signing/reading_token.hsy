@@ -15,7 +15,7 @@ comptime AHEAD: f64 = 60.0
 manual fn read_token(access: &Access, answer: &Response) -> Access raises Refusal:
     const token: str = text_in(answer, "access_token")
     if token == "" or not is_sendable(&token):
-        raise Refusal(message="The token address answered, but without a key. Check this address in the documentation of the service.", wants_key=True)
+        raise Refusal(message="The token address answered, but without a key. The right one is in the documentation of the service.", wants_key=True)
     const refresh: str = text_in(answer, "refresh_token")
     mut next: Access = access.copy()
     next.token = token
@@ -35,18 +35,18 @@ manual fn error_in(answer: &Response) -> str:
 # Needed so that the person knows what to correct.
 manual fn refused_token(code: i64, error: &str, asked: &str) -> Refusal:
     if code == 429 or code >= 500:
-        return Refusal(message=f"The service cannot give a key right now ({code}). Try again in a few minutes.")
+        return Refusal(message=f"The service cannot give a key right now ({code}). We can try again in a few minutes.")
     if error == "invalid_grant" and asked == "authorization_code":
-        return Refusal(message="The service did not confirm this sign-in. Go back to Joseph to try again.")
+        return Refusal(message="The service did not confirm this sign-in. You can try again from Joseph.")
     if error == "invalid_grant" and asked == "refresh_token":
         return Refusal(message="Your last sign-in is over.", wants_sign_in=True)
     if error == "invalid_scope":
-        return Refusal(message="The service does not know the rights you ask for. Copy their exact names from its documentation, or leave them empty.", wants_key=True)
+        return Refusal(message="The service does not know the rights you ask for. Their exact names are in its documentation; you can also leave them empty.", wants_key=True)
     if error == "unauthorized_client" or error == "unsupported_grant_type":
         return Refusal(message="The service knows this id, but not for this way in. It may want you to sign in with your own account: add its sign-in address.", wants_key=True)
     if code == 401 or error == "invalid_client":
         return Refusal(message="The service does not accept this id or this secret. One may be cut, or replaced since.", wants_key=True)
-    return Refusal(message=f"The token address refused ({code}). Check it in the documentation of the service.", wants_key=True)
+    return Refusal(message=f"The token address refused ({code}). The right one is in the documentation of the service.", wants_key=True)
 
 # Gets an answer and a name, gives the text or the number written under it, or nothing.
 # Needed because services write the same thing in both ways.

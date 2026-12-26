@@ -23,8 +23,8 @@ manual fn refine(ask: &Ask, action: &Action, last: &str) -> Errand raises Proble
     if is_running(last):
         return check trip_for(ask, action, "trial")
     if is_refusal(last):
-        mut reply: Reply = reply_with("What should I change?")
-        reply.note = "Its name, a setting such as the year, the address, or where the result goes."
+        mut reply: Reply = reply_with("What would you like to change?")
+        reply.note = "It can be its name, a setting such as the year, the address, or where the result goes."
         reply.following = acting_ask(ask, action)
         return told(reply)
     mut next: Action = action.copy()

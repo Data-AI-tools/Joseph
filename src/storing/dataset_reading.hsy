@@ -29,7 +29,7 @@ manual fn dataset_names() -> vector[str] raises Problem:
 # Needed to work without going back to the source.
 manual fn open_dataset(name: &str) -> Dataset raises Problem:
     if name == "":
-        raise Problem(message="No data yet. Import files first.")
+        raise Problem(message="No data yet. You can import files on the left.")
     const folder: str = fs.join(&check datasets_folder(), &fs.sanitize_name(name))
     const file: str = fs.join(&folder, "dataset.json")
     if not fs.exists(&file):
@@ -49,4 +49,4 @@ priv manual fn load_table(owned name: str, path: &str) -> Table raises Problem:
         const columns: vector[str] = rows.remove(0)
         return Table(name=name.copy(), columns=columns, rows=rows)
     except CsvError as e:
-        raise Problem(message=f"The copy of “{name}” is damaged ({e.reason}). Import it again.")
+        raise Problem(message=f"The copy of “{name}” is damaged ({e.reason}). Importing it again will fix it.")

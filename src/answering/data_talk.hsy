@@ -11,7 +11,7 @@ from thinking.orders import asks_to_add, order_in
 from thinking.waking import wake
 
 # What is said when the data does not hold what was asked.
-comptime NOT_HELD: str = "I cannot find that in your data, but here is what I could add. Give me the numbers of the ones you like."
+comptime NOT_HELD: str = "I cannot find that in your data, but here is what I could add. Which ones do you like?"
 
 # Gets a conversation and new words, answers them, with the help of the model for what is not a request to add.
 # Needed because people change the subject when they talk; an action being described waits for them.

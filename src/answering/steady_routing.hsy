@@ -20,7 +20,7 @@ manual fn reply_without_mind(ask: &Ask) -> Reply raises Problem:
         return check answer_browse(ask)
     if ask.action == "night":
         return check answer_night(ask)
-    return reply_with("Nothing was changed.")
+    return reply_with("No problem, nothing was changed.")
 
 # Gets a request made with a button about cleaning, adding or exporting, gives the answer.
 # Needed so that these buttons work while the model is busy.
@@ -30,7 +30,7 @@ manual fn reply_on_work(ask: &Ask) -> Reply raises Problem:
     if ask.action == "decide":
         return check answer_decide(ask)
     if ask.action == "ideas":
-        return check give_ideas(ask, "Here are a few ideas. Give me the numbers of the ones you like.")
+        return check give_ideas(ask, "Here are a few ideas. Which ones do you like?")
     if ask.action == "take_out":
         return check answer_take_out(ask)
     if ask.action == "export":

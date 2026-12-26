@@ -39,6 +39,8 @@ li span{flex:1 1 260px}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 .acts button{min-height:44px;padding:6px 14px;border:1px solid var(--line);border-radius:8px;background:none}
 .acts button:hover{background:var(--side)}
+.acts [aria-expanded=true]{background:var(--picked)}
+.more{margin:10px 0}
 .note{color:var(--soft)}
 .key{display:flex;gap:8px;max-width:520px;margin:0 0 10px}
 .key input{flex:1;min-height:44px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:none}
@@ -116,7 +118,20 @@ function fill(box, reply) {
     const link = make('a', 'sign', 'Sign in'); link.href = reply.sign_in; link.target = '_blank'; link.rel = 'noopener noreferrer';
     signing = reply.choices[0]; box.append(link);
   }
-  if (reply.choices.length) box.append(buttons(reply.choices));
+  const acts = buttons(reply.choices);
+  if (reply.more) box.append(acts, further(reply.more, acts)); else if (reply.choices.length) box.append(acts);
+}
+// What an answer leaves out stays one click away, next to the button of the suggestion, and asks Joseph nothing.
+function further(more, acts) {
+  const list = make('ul', 'more'), b = make('button', '', more.label); list.hidden = true;
+  for (const text of more.lines) {
+    const li = make('li'), span = make('span'), cut = text.search(/[:.]/) + 1, start = text[cut - 1] === ':' ? cut : 0;
+    if (start) span.append(make('b', '', text.slice(0, start))); span.append(text.slice(start)); li.append(span); list.append(li);
+  }
+  b.setAttribute('aria-expanded', false);
+  b.onclick = () => { list.hidden = !list.hidden; b.setAttribute('aria-expanded', !list.hidden); if (!list.hidden) list.scrollIntoView({ block: 'nearest' }); };
+  if (acts.firstChild) acts.firstChild.after(b); else acts.append(b);
+  return list;
 }
 // The key goes from this field to Joseph, and shows nowhere else.
 function keyField(request) {
@@ -188,7 +203,7 @@ async function say(question, request) {
     hand(reply.files);
     await refresh();
   } catch (e) {
-    fill(box, { title: 'Joseph is not answering.', rows: [], note: 'Check that it is still open. ' + e.message, choices: [] });
+    fill(box, { title: 'Joseph is not answering.', rows: [], note: 'It may have been closed. ' + e.message, choices: [] });
   }
   clearInterval(clock);
   busy = false; field(); mine.scrollIntoView({ block: 'start' });
@@ -252,7 +267,7 @@ async function open(request) {
     if (reply.note) lines.push(make('p', '', reply.note));
     if (request.action === 'browse' || !reply.choices.length) lines.push(line('Back', ask('options')));
     await refresh();
-  } catch (e) { lines = [make('p', '', 'Joseph is not answering. Check that it is still open.')]; }
+  } catch (e) { lines = [make('p', '', 'Joseph is not answering. It may have been closed.')]; }
   $('menu').replaceChildren(...lines); $('menu').hidden = false; $('menu').scrollTop = 0;
   $('options').setAttribute('aria-expanded', true); $('menu').querySelector('button')?.focus({ preventScroll: true });
 }
@@ -284,7 +299,7 @@ stay();
 refresh().then(home => {
   const start = make('div', 'said');
   fill(start, { title: home.datasets.length ? 'What shall we do with your data?' : 'Let’s work on your data.',
-    rows: [], note: home.datasets.length ? 'Tell me what to add, such as “the average grade per student”, or ask me for ideas. I can also fetch from a service, check the values, and export everything.' : 'I can currently read the .csv and .sql files you import. You can ask me something like “fetch the students of 2026”. I will work on a local cleaned copy, so your original data stays untouched.', choices: [] });
+    rows: [], note: home.datasets.length ? 'I can add something, such as “the average grade per student”, or give you a few ideas. I can also fetch from a service, check the values and export everything.' : 'I can currently read the .csv and .sql files you import. You can ask me something like “fetch the students of 2026”. I will work on a local cleaned copy, so your original data stays untouched.', choices: [] });
   add(start);
 }).catch(e => fill(add(make('div', 'said')), { title: 'Joseph cannot read its folder.', rows: [], note: e.message, choices: [] }));
 }

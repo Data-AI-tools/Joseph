@@ -27,6 +27,12 @@ manual fn decision_in(found: &Found, text: &str) -> Optional[Decision]:
         decision.value = value
     return decision if decision.how != "" else None
 
+# Gets an answer, tells if it asks for the pros and cons.
+# Needed because they can be asked for in words as well as with the button.
+manual fn wants_reasons(text: &str) -> bool:
+    const low: str = f" {text.lower().replace("?", " ").replace(".", " ").replace(",", " ")} "
+    return is_said(&low, "pros|cons|why|drawback|drawbacks|advantages|downside|downsides")
+
 # Gets an answer and a problem, gives the decision that only this problem allows, empty if there is none.
 # Needed for dates to swap, rows to keep once and marks to read.
 priv manual fn own_way(low: &str, problem: &str) -> str:

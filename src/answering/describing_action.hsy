@@ -29,7 +29,7 @@ manual fn go_on(ask: &Ask, action: &Action) -> Errand raises Problem:
 # Needed when somebody wants an action without saying more.
 manual fn ask_for_wish(ask: &Ask, title: &str) -> Reply:
     mut reply: Reply = reply_with(title.copy())
-    reply.note = "Say it in your own words, such as “the students of 2026” or “the open cases of this month”. It will be the name of your action."
+    reply.note = "In your own words, such as “the students of 2026” or “the open cases of this month”."
     reply.following = acting_ask(ask, &Action(name="", address=""))
     return reply
 
@@ -37,7 +37,7 @@ manual fn ask_for_wish(ask: &Ask, title: &str) -> Reply:
 # Needed because only the documentation of the service knows it.
 manual fn ask_for_address(ask: &Ask, action: &Action) -> Reply:
     mut reply: Reply = reply_with(f"“{action.name}”, got it. Which address gives it?")
-    reply.note = "Paste the route from the documentation of the service, such as https://api.example.com/students?year=2026. If you have a key, wait: I will ask for it apart."
+    reply.note = "It looks like https://api.example.com/students?year=2026. No need for your key yet, I will ask for it apart."
     reply.choices.push(choice("acting", "Where do I find it?", "Where do I find this address?", ask, "", &(acting_ask(ask, action).value + "\nwhere do I find it?")))
     reply.following = acting_ask(ask, action)
     return reply
@@ -47,7 +47,7 @@ manual fn ask_for_address(ask: &Ask, action: &Action) -> Reply:
 manual fn take_address(ask: &Ask, action: &Action, text: &str) -> Errand raises Problem:
     if changes_things(text):
         mut reply: Reply = reply_with("For now I only fetch: this one changes something on the service.")
-        reply.note = "Give me an address marked GET in the documentation, and I will take it from there."
+        reply.note = "With an address marked GET in the documentation, I can take it from there."
         reply.following = acting_ask(ask, action)
         return told(reply)
     const said: Optional[str] = address_in(text)

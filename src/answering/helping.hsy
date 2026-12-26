@@ -5,24 +5,24 @@ from answering.writing import choice, reply_with
 # Gets a question the model could not sort, tells what can be asked.
 # Needed so that nobody is left without a next step.
 manual fn not_understood(about: &Ask) -> Reply:
-    mut reply: Reply = reply_with("I am not sure I followed you, but here is what I can do for you.")
-    reply.note = "Tell me what to add to your data, such as “the total per month”, or what to fetch from a service, and I take care of it."
+    mut reply: Reply = reply_with("I am not sure I followed you, but I am here to help.")
+    reply.note = "You can ask me to add something, such as “the total per month”, or to fetch from a service."
     add_buttons(about, &mut reply)
     return reply
 
 # Gets a question, tells what is understood while no model is chosen.
 # Needed because Joseph must stay useful without a model.
 manual fn without_model(ask: &Ask) -> Reply:
-    mut reply: Reply = reply_with("To read your questions, I need a local model.")
-    reply.note = "Without it, I can still clean your data, fetch, add averages, totals or durations, and export: just ask, such as “the average grade per student”."
+    mut reply: Reply = reply_with("I would need a local model to understand this one.")
+    reply.note = "Without it, I can still help with simple requests, such as “the average grade per student”."
     reply.choices.push(choice("options", "Choose a model", "Which local model should be used?", ask, "", ""))
     return reply
 
 # Tells what Joseph does and what to ask.
 # Needed when somebody asks how it works.
 manual fn about_joseph(about: &Ask) -> Reply:
-    mut reply: Reply = reply_with("I get your data ready. I read your files or fetch from a service, clean a copy, add what you need, and you take it wherever you like.")
-    reply.note = "Tell me what you need in your own words, such as “the average grade per student” or “fetch the students of 2026”."
+    mut reply: Reply = reply_with("I am here to help you get your data ready.")
+    reply.note = "I can clean a copy, add what you need, fetch from a service and export it all. You can ask in your own words, such as “the average grade per student”."
     add_buttons(about, &mut reply)
     return reply
 

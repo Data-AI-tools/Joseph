@@ -39,7 +39,7 @@ manual fn answer_acting(ask: &Ask, action: &Action, last: &str) -> Errand raises
 priv manual fn without_address(ask: &Ask, action: &Action, last: &str) -> Errand raises Problem:
     if action.name != "" and (is_lost(last) or (is_question(last) and ("address" in last.lower() or "route" in last.lower() or "find" in last.lower()))):
         mut reply: Reply = reply_with("It is in the documentation of the service, often under “API” or “Developers”.")
-        reply.note = "Look for a line marked GET that names what you want. Its address starts with https://. If the service has no such page, whoever runs it can tell you."
+        reply.note = "It is on a line marked GET, and starts with https://. If there is no such page, whoever runs the service can tell you."
         reply.following = acting_ask(ask, action)
         return told(reply)
     if is_question(last):

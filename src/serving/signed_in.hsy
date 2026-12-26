@@ -26,10 +26,10 @@ priv manual fn finish(request: &Request, office: &Office) raises Problem | Refus
     with office.files as _files:
         waiting = check take_sign_in(&first(request, "state"))
     if waiting is None:
-        raise Problem(message="It is over, or was not started here. Go back to Joseph and sign in from there.")
+        raise Problem(message="It is over, or was not started here. You can sign in again from Joseph.")
     const code: str = first(request, "code")
     if code == "":
-        raise Problem(message="The service did not let you in, or you changed your mind. Go back to Joseph to try again.")
+        raise Problem(message="The service did not let you in, or you changed your mind. You can try again from Joseph.")
     const access: Access = waiting.copy()
     const next: Access = check exchange(&access, &code)
     with office.files as _files:

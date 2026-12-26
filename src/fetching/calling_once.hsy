@@ -22,7 +22,7 @@ comptime LONGEST_PAUSE: f64 = 20.0
 manual fn call(session: &mut Session, address: &str, key: &Optional[Key]) -> Response raises Problem | Refusal:
     const origin: str = check origin_of(address)
     if key is not None and not check is_private(address):
-        raise Refusal(message="This address starts with http://, so anybody on the way could read your key. I will not send it there: try the same address with https://.")
+        raise Refusal(message="This address starts with http://, so anybody on the way could read your key. I will not send it there: the same address with https:// may work.")
     mut here: str = address.copy()
     for turn in range(TRIES):
         const answer: Response = check ask_for(session, &here, key)
@@ -51,14 +51,14 @@ priv manual fn ask_for(session: &mut Session, address: &str, key: &Optional[Key]
     try:
         return check session.get(&whole, headers=&headers, timeout=PATIENCE, redirects=0, limit=MOST)
     except HttpError as e:
-        raise Refusal(message=f"I cannot reach this service ({e.reason}). Check the address, and that you are online.")
+        raise Refusal(message=f"I cannot reach this service ({e.reason}). The address may have a typo, or you may be offline.")
 
 # Gets where we are, where the service sends us and the origin asked for, gives the next address.
 # Needed because another origin must be chosen by the person, never by the service.
 priv manual fn followed(here: &str, moved: &str, origin: &str) -> str raises Problem | Refusal:
     const next: str = check joined(here, moved)
     if check origin_of(&next) != origin:
-        raise Refusal(message=f"This address sends me to another one, {next.split("?")[0]}. If you trust it, give it to me instead.")
+        raise Refusal(message=f"This address sends me to another one, {next.split("?")[0]}. If you trust it, you can give it to me instead.")
     return next
 
 # Gets an address and a link found there, gives the whole address of the link.

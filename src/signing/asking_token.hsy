@@ -41,4 +41,4 @@ priv manual fn post_form(access: &Access, fields: &dict[str, str], proof: &str) 
         mut session: Session = Session()
         return check session.post(&access.given.token_address, &url.encode_form(fields).bytes(), headers=&headers, timeout=PATIENCE, redirects=0, limit=MOST)
     except HttpError as e:
-        raise Refusal(message=f"I cannot reach the token address ({e.reason}). Check it, and that you are online.", wants_key=True)
+        raise Refusal(message=f"I cannot reach the token address ({e.reason}). It may have a typo, or you may be offline.", wants_key=True)
