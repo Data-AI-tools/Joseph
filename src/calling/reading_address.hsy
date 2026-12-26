@@ -17,7 +17,7 @@ manual struct Reading:
 # Needed because an address copied from a service holds everything at once.
 manual fn read_address(name: &str, address: &str) -> Reading raises Problem:
     if (check parts_of(address)).user != "":
-        raise Problem(message="This address holds a password, before the @ sign. Give it to me without that part, and I will ask for the key apart.")
+        raise Problem(message="This address holds a password, before the @ sign. Without that part I can use it, and I will ask for the key apart.")
     const origin: str = check origin_of(address)
     const whole: str = address.split("#")[0].copy()
     const base: str = whole.split("?")[0].copy()

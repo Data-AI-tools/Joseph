@@ -28,7 +28,7 @@ priv manual fn need_private(address: &str, what: &str) raises Problem:
     except Problem as _e:
         raise Problem(message=f"The {what} is not complete. It starts with https:// and is in the documentation of the service.")
     if not safe:
-        raise Problem(message=f"The {what} starts with http://, so anybody on the way could read your secret. Try the same with https://.")
+        raise Problem(message=f"The {what} starts with http://, so anybody on the way could read your secret. The same with https:// may work.")
 
 # Gets a service, gives what to show in the empty form: the token address most services use.
 # Needed so that there is less to type.

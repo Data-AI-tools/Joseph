@@ -1,11 +1,13 @@
 from cleaning.found import Found
 from cleaning.problems import BACKWARDS, FAR, NOT_DATE, OTHER_UNIT, REPEATED, TWO_WAYS
 
-# What Joseph would do about a problem: the decision, the words of its button, and why, with its drawback.
+# What Joseph would do about a problem: the decision, the words of its button, the sentence that suggests it,
+# and its pros and cons, shown only to who asks for them.
 manual struct Suggestion:
     how: str
     label: str
     reason: str
+    details: vector[str]
 
 # Gets something found, gives what Joseph would do about it.
 # Needed so that one “yes” is enough; the person can still say anything else.
@@ -13,24 +15,24 @@ manual fn suggestion_for(found: &Found) -> Suggestion:
     mut idea: Suggestion = suggested(&found.problem, &found.example)
     if found.count == 1:
         idea.label = idea.label.replace("them", "it")
-        idea.reason = idea.reason.replace("leave them", "leave it").replace("skip them", "skip it").replace("for them", "for it").replace("these rows lose their", "this row loses its").replace("these rows no longer count", "this row no longer counts")
+        idea.reason = idea.reason.replace("leave them", "leave it")
     return idea
 
 # Gets a problem and an example, gives what to do about several values.
 # Needed because the best answer depends on the problem.
 priv manual fn suggested(problem: &str, example: &str) -> Suggestion:
     if problem == REPEATED:
-        return Suggestion(how="once", label="Keep one of each", reason="I would keep one of each, so that nothing counts twice, unless they really happened twice.")
+        return Suggestion(how="once", label="Keep one of each", reason="I would keep one of each, unless they really happened twice.", details=["Pros: nothing counts twice.", "Cons: if they did happen twice, totals come out too low.", "Another way: say “keep both”."])
     if problem == BACKWARDS:
-        return Suggestion(how="empty", label="Leave both dates empty", reason="I would leave both dates empty, unless you have something else in mind. No false duration then, but these rows lose their dates; I can swap them if they were only entered in the wrong order.")
+        return Suggestion(how="empty", label="Leave both dates empty", reason="I would leave both dates empty, unless you have something else in mind.", details=["Pros: no false duration.", "Cons: both dates are missing from the clean copy.", "Another way: say “swap them” if they were only entered in the wrong order."])
     if problem == FAR:
-        return Suggestion(how="keep", label="Keep it", reason="I would keep it, unless you know it is a slip. Nothing true is lost, but it weighs on the averages; you can also give me the right value.")
+        return Suggestion(how="keep", label="Keep it", reason="I would keep it, unless you know it is a slip.", details=["Pros: nothing true is lost.", "Cons: it weighs on the averages.", "Another way: give me the right value, or say “leave it empty”."])
     if problem == TWO_WAYS and "," in example:
-        return Suggestion(how="thousands", label="Read it as thousands", reason="I would read the comma as the mark of thousands, unless it stands for decimals: tell me if so.")
+        return Suggestion(how="thousands", label="Read it as thousands", reason="I would read the comma as the mark of thousands, unless it stands for decimals.", details=["Pros: these values can be used in totals and averages.", "Cons: if the comma stands for decimals, they come out a thousand times too large.", "Another way: say “decimals”."])
     if problem == TWO_WAYS:
-        return Suggestion(how="day", label="Read the day first", reason="I would read the day first, as most countries do, unless your file writes the month first: tell me if so.")
+        return Suggestion(how="day", label="Read the day first", reason="I would read the day first, unless your file writes the month first.", details=["Pros: most countries write dates this way.", "Cons: if your file starts with the month, days and months get mixed up.", "Another way: say “the month comes first”."])
     if problem == OTHER_UNIT:
-        return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you have something else in mind. Totals stay right, but these rows no longer count in them.")
+        return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you have something else in mind.", details=["Pros: totals never mix two units.", "Cons: what is left empty no longer counts in them.", "Another way: give me the value in the right unit."])
     if problem == NOT_DATE:
-        return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you can give me the right date. No duration will be worked out for them.")
-    return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you have something else in mind. Averages then skip them, where a 0 would pull them down.")
+        return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you know the right date.", details=["Pros: no false duration.", "Cons: no duration can be worked out there.", "Another way: give me the right date, or say “keep them”."])
+    return Suggestion(how="empty", label="Leave them empty", reason="I would leave them empty, unless you have something else in mind.", details=["Pros: averages skip them, where a 0 would pull them down.", "Cons: what was written there is missing from the clean copy.", "Another way: give me the right value, or say “keep them”."])

@@ -41,7 +41,7 @@ To run Joseph in containers, with his model and everything he needs, use [Cephas
 
 **Cleaning.** When you import files, Joseph corrects what is only badly written: dates in several forms, commas and spaces in numbers, extra spaces, a name spelled with other capitals, “N/A” in place of nothing. He tells what he corrected, and “Check the values” puts any of it back.
 
-He never guesses the rest: a word among numbers, a date that can be read two ways, another unit, an end before its start, a value far from all the others, rows that come twice. He makes one suggestion for each group of values, with its drawback. Say yes, or what you have in mind: “keep them”, “swap them”, “replace it with 12”, “the month comes first”.
+He never guesses the rest: a word among numbers, a date that can be read two ways, another unit, an end before its start, a value far from all the others, rows that come twice. He makes one short suggestion for each group of values; “Pros and cons” tells more. Say yes, or what you have in mind: “keep them”, “swap them”, “replace it with 12”, “the month comes first”.
 
 **Adding.** Say what you need: “the average grade per student”, “hours times rate per client”, “how many cases per month”, “days between opened and closed”. Or ask for ideas and answer with numbers. Joseph adds it at once, shows the first values, and “Take it out” removes it. What is about people or things already listed becomes a column of their table; the rest, such as months, gets a table of its own.
 

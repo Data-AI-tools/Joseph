@@ -7,7 +7,7 @@ from common.problem import Problem
 manual fn read_key(origin: &str, text: &str) -> Key raises Problem:
     const line: str = text.strip()
     if line == "" or "\n" in line or "\r" in line:
-        raise Problem(message="A key is a single line. Paste it again, please.")
+        raise Problem(message="A key is a single line. Could you paste it again?")
     const colon: vector[str] = line.split(":")
     const equal: vector[str] = line.split("=")
     const header: str = colon[0].strip()
@@ -17,7 +17,7 @@ manual fn read_key(origin: &str, text: &str) -> Key raises Problem:
         return Key(origin=origin.copy(), spot=Spot.Address, name=equal[0].copy(), value="=".join(&equal[1:]))
     const value: str = line[7:].strip() if line.lower().starts_with("bearer ") else line.copy()
     if " " in value:
-        raise Problem(message="A key has no space in it. If the service gives it a name, paste both, such as X-API-Key: 1234.")
+        raise Problem(message="A key has no space in it. If the service gives it a name, you can paste both, such as X-API-Key: 1234.")
     return Key(origin=origin.copy(), spot=Spot.Bearer, name="Authorization", value=value)
 
 # Gets a word, tells if a service could name its key so.

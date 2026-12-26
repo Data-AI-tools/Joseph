@@ -1,6 +1,6 @@
 from answering.adding_answers import add_offers, adding_ask
 from answering.ask import Ask
-from answering.idea_answers import AVERAGE_OR_MEDIAN, give_ideas
+from answering.idea_answers import average_or_median, give_ideas
 from answering.reply import Reply
 from common.problem import Problem
 from enriching.addition import Addition
@@ -31,9 +31,9 @@ manual fn answer_wish(ask: &Ask, text: &str) -> Optional[Reply] raises Problem:
         check forget_last(&ask.dataset)
     mut reply: Reply = check add_offers(ask, &[offers[0].copy()], &phrase)
     if wish.whom == "" and len(offers[0].steps) > 0 and offers[0].steps[len(offers[0].steps) - 1].sign is not None:
-        reply.note += " You did not say for whom, so I took the most usual; tell me if you had something else in mind."
+        reply.note += " I took the most usual way to group it, unless you have something else in mind."
     if wish.measure is None and wish.how == "" and "the average" in offers[0].words:
-        reply.note += f" {AVERAGE_OR_MEDIAN}"
+        reply.more = average_or_median()
     return reply
 
 # Gets the data, the closest offer and what was asked, tells if the choice belongs to the person.

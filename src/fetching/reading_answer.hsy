@@ -22,7 +22,7 @@ manual fn read_piece(answer: &Response, name: &str) -> Piece raises Refusal:
     if "csv" in kind:
         return Piece(table=check csv_table(answer, name), next=next_in(answer, &Value.Null), total=total_in(answer, &Value.Null))
     if "html" in kind or text.strip().starts_with("<"):
-        raise Refusal(message="This address gives a page made for people, not data. Look for the address of its API in the documentation of the service.")
+        raise Refusal(message="This address gives a page made for people, not data. The address of its API is in the documentation of the service.")
     try:
         const value: Value = check json.parse(&keep_long_numbers(&text))
         const found: Found = rows_in(&value)

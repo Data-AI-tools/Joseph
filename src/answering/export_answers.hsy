@@ -1,5 +1,5 @@
 from answering.ask import Ask
-from answering.reply import Reply
+from answering.reply import More, Reply
 from answering.writing import reply_with
 from cleaning.found import Found
 from common.problem import Problem
@@ -20,8 +20,9 @@ manual fn answer_export(ask: &Ask) -> Reply raises Problem:
         reply.note = "It is one SQL file, which keeps the links between the tables."
     else:
         reply.files = check csv_files(&ready.data)
-        reply.note = "I chose CSV: any tool opens it, one file per table, but it does not say how the tables go together." if len(ready.data.tables) > 1 else "I chose CSV, which any tool opens."
-        reply.note += " Say SQL if you would rather have a single file that keeps their links." if len(ready.data.tables) > 1 else ""
+        reply.note = "I chose CSV, which any tool opens."
+        if len(ready.data.tables) > 1:
+            reply.more = More(label="Pros and cons", lines=["Pros: any tool opens it, with one file per table.", "Cons: it does not say how the tables go together.", "Another way: say “SQL” for a single file that keeps their links."])
     const left: size = waiting(&ready.found)
     if left > 0:
         reply.note += f" {left} question(s) about doubtful values are still open: those values are as they were."

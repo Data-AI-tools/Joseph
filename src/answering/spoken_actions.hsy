@@ -52,7 +52,7 @@ priv manual fn removed(ask: &Ask, actions: &vector[Action], last: &str) -> Erran
 # Needed when somebody asks about them.
 manual fn about_actions(ask: &Ask, actions: &vector[Action]) -> Reply:
     mut reply: Reply = reply_with("An action fetches data from a service, and I keep it under a name so that you can run it again.")
-    reply.note = "Tell me what you want to fetch, such as “fetch the students of 2026”, and I will ask you for the address."
+    reply.note = "You can say “fetch the students of 2026”, for example, and I will ask you for the address."
     for action in actions:
         mut about: Ask = ask.copy()
         about.route = action.name.copy()

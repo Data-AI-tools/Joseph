@@ -12,11 +12,11 @@ manual fn refusal_for(code: i64, had_key: bool) -> Refusal:
     if code == 404 or code == 410:
         return Refusal(message="The service has nothing at this address. A word in it may be wrong, or a value may not exist.")
     if code == 405:
-        return Refusal(message="This address is not made to be read. I only fetch: look for the one marked GET in the documentation.")
+        return Refusal(message="This address is not made to be read. I only fetch, so I need the one marked GET in the documentation.")
     if code == 400 or code == 422:
         return Refusal(message="The service does not accept these settings. One may be missing, or badly written.")
     if code == 429:
-        return Refusal(message="The service asks us to slow down. Try again in a few minutes.")
+        return Refusal(message="The service asks us to slow down. We can try again in a few minutes.")
     if code >= 500:
-        return Refusal(message=f"The service has a problem on its side ({code}). Try again later.")
+        return Refusal(message=f"The service has a problem on its side ({code}). We can try again later.")
     return Refusal(message=f"The service refused, without saying why ({code}).")
