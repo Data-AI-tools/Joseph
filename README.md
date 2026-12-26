@@ -10,13 +10,15 @@ Joseph started on 23 December 2026 as a copy of Maria, and is now the tool that 
 
 ## Open Joseph
 
+With [Hesychia](https://github.com/The-Hesychia-language/Hesychia#install) v0.2.6 or newer, and the files of OpenSSL (see below):
+
 ```sh
-hsy run                  # in this folder; http://127.0.0.1:4848/
+git clone https://github.com/Data-AI-tools/Joseph.git && cd Joseph && hsy run
 ```
 
-This builds Joseph for speed (`release = true` in `hesychia.toml`): a debug build, `hsy run --debug`, answers questions about six times slower.
+The page opens at http://127.0.0.1:4848/. Next time, `hsy run` in this folder is enough; `git pull` first gets the latest Joseph.
 
-Joseph needs a version of Hesychia newer than v0.2.5, with the memory fixes of 24 December 2026. Until a release has them, install Hesychia from its sources: `HESYCHIA_FROM_SOURCE=1 ./install.sh` in a copy of its repository.
+This builds Joseph for speed (`release = true` in `hesychia.toml`): a debug build, `hsy run --debug`, answers questions about six times slower.
 
 Joseph talks to services over HTTPS, so building it needs the development files of OpenSSL: `sudo apt install libssl-dev` on Debian or Ubuntu. On a Mac, with [Homebrew](https://brew.sh):
 
@@ -33,7 +35,7 @@ Joseph stops by itself a few seconds after you close its last tab, and frees the
 
 Joseph reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
-To run Joseph in containers, with his model and everything he needs, use [Cephas](https://github.com/My-sidequests/Cephas).
+To run Joseph in containers, with his model and everything he needs, use [Cephas](https://github.com/Data-AI-tools/Cephas).
 
 ## Work on your data
 
