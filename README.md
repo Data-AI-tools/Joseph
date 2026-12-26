@@ -13,7 +13,7 @@ Joseph started on 23 December 2026 as a copy of Maria, and is now the tool that 
 With [Hesychia](https://github.com/The-Hesychia-language/Hesychia#install) v0.2.6 or newer, and the files of OpenSSL (see below):
 
 ```sh
-git clone https://github.com/My-sidequests/Joseph.git && cd Joseph && hsy run
+git clone https://github.com/Data-AI-tools/Joseph.git && cd Joseph && hsy run
 ```
 
 The page opens at http://127.0.0.1:4848/. Next time, `hsy run` in this folder is enough; `git pull` first gets the latest Joseph.
@@ -35,7 +35,7 @@ Joseph stops by itself a few seconds after you close its last tab, and frees the
 
 Joseph reads CSV files, and SQL exports written with `INSERT` or, as PostgreSQL does, with `COPY`.
 
-To run Joseph in containers, with his model and everything he needs, use [Cephas](https://github.com/My-sidequests/Cephas).
+To run Joseph in containers, with his model and everything he needs, use [Cephas](https://github.com/Data-AI-tools/Cephas).
 
 ## Work on your data
 
