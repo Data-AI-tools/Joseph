@@ -41,13 +41,12 @@ manual fn call(session: &mut Session, address: &str, key: &Optional[Key]) -> Res
 priv manual fn ask_for(session: &mut Session, address: &str, key: &Optional[Key]) -> Response raises Refusal:
     mut headers: dict[str, str] = {"User-Agent": "Joseph", "Accept": "application/json, text/csv;q=0.9, */*;q=0.1"}
     mut whole: str = address.copy()
-    const own: Optional[Key] = key.copy()
-    if own is not None:
-        whole = with_key(address, &own)
-        if own.spot == Spot.Bearer:
-            headers["Authorization"] = f"Bearer {own.value}"
-        elif own.spot == Spot.Header:
-            headers[own.name.copy()] = own.value.copy()
+    if key is not None:
+        whole = with_key(address, &key)
+        if key.spot == Spot.Bearer:
+            headers["Authorization"] = f"Bearer {key.value}"
+        elif key.spot == Spot.Header:
+            headers[key.name.copy()] = key.value.copy()
     try:
         return check session.get(&whole, headers=&headers, timeout=PATIENCE, redirects=0, limit=MOST)
     except HttpError as e:

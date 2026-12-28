@@ -60,15 +60,11 @@ manual fn is_overall(wish: &Wish) -> bool:
 # Gets offers, gives those that go with the wish, the closest first.
 # Needed because the first one is what gets added.
 manual fn closest(offers: &vector[Offer]) -> vector[Offer]:
-    mut most: i64 = 0
+    mut suited: vector[Offer] = []
     for offer in offers:
-        most = offer.points if offer.points > most else most
-    mut ordered: vector[Offer] = []
-    for back in range(most):
-        for offer in offers:
-            if offer.points == most - back:
-                ordered.push(offer.copy())
-    return ordered
+        if offer.points > 0:
+            suited.push(offer.copy())
+    return sorted(&suited, by="points", reverse=True)
 
 # Gets a dataset and how many tables were imported, gives it without the links to the tables added since.
 # Needed because these only sum up a column, and their rows are nothing new.

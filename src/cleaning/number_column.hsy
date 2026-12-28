@@ -43,7 +43,7 @@ priv manual fn check_number(cell: &str, habits: &Habits) -> Checked:
 # Needed before reading any of them; a percentage among plain numbers is another unit.
 priv manual fn habits_of(cells: &vector[str]) -> Habits:
     mut habits: Habits = Habits(unit="", marks=Marks())
-    mut counts: dict[str, size] = dict[str, size]()
+    mut units: vector[str] = []
     mut plain: size = 0
     for cell in cells:
         const written: Optional[Written] = apart(cell)
@@ -52,10 +52,9 @@ priv manual fn habits_of(cells: &vector[str]) -> Habits:
             if written.unit == "":
                 plain += 1
             else:
-                counts[written.unit.copy()] = 1 + (counts[written.unit] if written.unit in counts else 0)
-    mut most: size = 0
-    for unit, count in counts.items():
-        if count > most and not (unit == "%" and plain > 0):
-            most = count
-            habits.unit = unit.copy()
+                units.push(written.unit.copy())
+    for unit, _ in tally(&units):
+        if unit != "%" or plain == 0:
+            habits.unit = unit
+            break
     return habits

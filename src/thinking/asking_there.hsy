@@ -1,10 +1,5 @@
-import io
-import json
-import net
-import url
-from io import File, IoError
-from json import JsonError
-from url import Url, UrlError
+import http
+from http import HttpError
 from common.problem import Problem
 from thinking.errand import Errand, Finding
 from thinking.prompt import Prompt
@@ -39,29 +34,11 @@ priv manual fn ask_there(address: &str, task: &str, prompt: &Prompt, text: &str)
     const errand: Errand = Errand(owner="joseph", name=prompt.name.copy(), rules=prompt.rules.copy(), words=prompt.words.copy(), short=prompt.short, text=text.copy())
     mut found: Finding = Finding(ready=False, position=0, problem="")
     try:
-        found = check json.parse[Finding](&check exchange(address, task, &json.to_text(&errand)))
-    except UrlError as _e:
-        raise Problem(message=f"The address of the model, {address}, is not complete. It looks like http://name:4949.")
-    except IoError as _e:
-        raise Problem(message=f"The program that holds the model, at {address}, is not answering.")
-    except JsonError as _e:
-        raise Problem(message=f"The program at {address} did not answer as expected.")
+        found = check http.call[Finding](f"{address}/{task}", send=&errand, timeout=PATIENCE)
+    except HttpError as e:
+        if e.status is not None:
+            raise Problem(message=f"The program at {address} did not answer as expected.")
+        raise Problem(message=f"The program that holds the model, at {address}, is not answering ({e.reason}).")
     if found.problem != "":
         raise Problem(message=found.problem.copy())
     return found
-
-# Gets an address, what to do and a text, sends the text there, gives the text that comes back.
-# Needed without `http.post`, which would ask for OpenSSL on every computer that builds Joseph.
-priv manual fn exchange(address: &str, task: &str, body: &str) -> str raises IoError | UrlError:
-    const place: Url = check url.parse(address)
-    const conn: File = check net.connect(&place.host, place.port if place.port is not None else 80, timeout=PATIENCE)
-    check io.sys_write(&conn, &f"POST /{task} HTTP/1.1\r\nHost: {place.host}\r\nConnection: close\r\nContent-Length: {byte_len(body)}\r\n\r\n{body}".bytes())
-    mut got: vector[u8] = []
-    mut more: bool = True
-    while more:
-        const piece: vector[u8] = check io.sys_read(&conn, 65536)
-        more = len(piece) > 0
-        got.extend(piece)
-    const whole: str = str.from_any_bytes(&got)
-    const start: Optional[size] = whole.find("\r\n\r\n")
-    return whole[start + 4:] if start is not None else ""

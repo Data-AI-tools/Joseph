@@ -1,7 +1,6 @@
 import fs
-import json
 from calling.action import Action
-from common.files import read_json, write_text
+from common.files import load, save
 from common.problem import Problem
 from storing.places import home_file
 
@@ -11,12 +10,12 @@ manual fn load_actions() -> vector[Action] raises Problem:
     const path: str = check home_file("actions.json")
     if not fs.exists(&path):
         return []
-    return check read_json[vector[Action]](&path)
+    return check load[vector[Action]](&path)
 
 # Gets the actions, saves them.
 # Needed each time one is added, changed or removed.
 manual fn save_actions(actions: &vector[Action]) raises Problem:
-    check write_text(&check home_file("actions.json"), &json.to_text(actions, indent=2))
+    check save(&check home_file("actions.json"), actions)
 
 # Gets an action, saves it in place of the one with the same name, or after the others.
 # Needed because a name must point to one action only.

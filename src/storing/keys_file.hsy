@@ -1,7 +1,6 @@
 import fs
-import json
 from calling.key import Key
-from common.files import need_folder, read_json, write_text
+from common.files import load, need_folder, save
 from common.problem import Problem
 from storing.places import home_file
 
@@ -18,7 +17,7 @@ priv manual fn load_keys() -> vector[Key] raises Problem:
     const path: str = check keys_path("keys.json")
     if not fs.exists(&path):
         return []
-    return check read_json[vector[Key]](&path)
+    return check load[vector[Key]](&path)
 
 # Gets a service, gives the key saved for it, if any.
 # Needed before each call.
@@ -34,7 +33,7 @@ manual fn put_key(key: &Key) raises Problem:
     check forget_key(&key.origin)
     mut keys: vector[Key] = check load_keys()
     keys.push(key.copy())
-    check write_text(&check keys_path("keys.json"), &json.to_text(&keys, indent=2))
+    check save(&check keys_path("keys.json"), &keys)
 
 # Gets a service, removes its key.
 # Needed when somebody takes their key back.
@@ -43,4 +42,4 @@ manual fn forget_key(origin: &str) raises Problem:
     for key in check load_keys():
         if key.origin != origin:
             kept.push(key)
-    check write_text(&check keys_path("keys.json"), &json.to_text(&kept, indent=2))
+    check save(&check keys_path("keys.json"), &kept)

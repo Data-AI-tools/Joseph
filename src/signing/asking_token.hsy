@@ -1,9 +1,9 @@
+import binary
 import http
 import url
 from http import HttpError, Response, Session
 from fetching.refusal import Refusal
 from signing.access import Access
-from signing.base64 import to_base64
 from signing.reading_token import error_in, read_token, refused_token
 
 # How long the service is waited for, in seconds, and the largest answer read, in bytes.
@@ -20,7 +20,7 @@ manual fn ask_token(access: &Access, fields: &dict[str, str]) -> Access raises R
     mut answer: Response = check post_form(access, &whole, "")
     if access.given.secret != "" and is_unknown(&answer):
         const pair: str = f"{url.encode(&access.given.client)}:{url.encode(&access.given.secret)}"
-        answer = check post_form(access, fields, &f"Basic {to_base64(&pair.bytes())}")
+        answer = check post_form(access, fields, &f"Basic {binary.to_base64(&pair.bytes())}")
     const code: i64 = http.code(&answer.status)
     if code < 200 or code > 299 or error_in(&answer) != "":
         raise refused_token(code, &error_in(&answer), &fields["grant_type"])

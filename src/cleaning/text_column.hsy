@@ -29,21 +29,19 @@ priv manual fn tidied(cell: &str) -> str:
 # Gets the cells of a column, gives the most frequent spelling of each value.
 # Needed to know which one to keep; when almost every value differs, capitals may matter and nothing is given.
 priv manual fn usual_spellings(cells: &vector[str]) -> dict[str, str]:
-    mut counts: dict[str, size] = dict[str, size]()
-    mut filled: size = 0
+    mut words: vector[str] = []
     for cell in cells:
         const tidy: str = tidied(cell)
         if is_word(&tidy):
-            filled += 1
-            counts[tidy.copy()] = 1 + (counts[tidy] if tidy in counts else 0)
+            words.push(tidy)
+    const counts: vector[(str, size)] = tally(&words)
     mut usual: dict[str, str] = dict[str, str]()
-    if len(counts) * 2 > filled:
+    if len(counts) * 2 > len(words):
         return usual
-    for name, count in counts.items():
+    for name, _ in counts:
         const low: str = name.lower()
-        const best: size = counts[usual[low]] if low in usual else 0
-        if count > best:
-            usual[low.copy()] = name.copy()
+        if low not in usual:
+            usual[low] = name
     return usual
 
 # Gets a text, tells if it is a short one without digits.
