@@ -2,13 +2,13 @@ import binary
 import crypto
 import random
 import url
+from binary import Alphabet
 from crypto import Algo
 from io import IoError
 from calling.action import Setting
 from calling.reading_address import settings_of
 from common.problem import Problem
 from signing.access import Access
-from signing.base64 import to_base64_url
 
 # Gets a way to get keys, gives it with new proofs for one sign-in.
 # Needed so that nobody can pass off their own sign-in, or use ours.
@@ -37,7 +37,7 @@ manual fn sign_in_address(access: &Access) -> str:
 # Gets a sign-in under way, gives what the service must know about it.
 # Needed because the whole address may have been pasted, with older values.
 priv manual fn asked_of(access: &Access) -> vector[Setting]:
-    const challenge: str = to_base64_url(&crypto.hash(&access.verifier.bytes(), Algo.Sha256))
+    const challenge: str = binary.to_base64(&crypto.hash(&access.verifier.bytes(), Algo.Sha256), alphabet=Alphabet.Url)
     mut asked: vector[Setting] = [
         Setting(name="response_type", value="code"),
         Setting(name="client_id", value=access.given.client.copy()),

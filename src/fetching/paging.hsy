@@ -11,7 +11,8 @@ manual fn next_in(answer: &Response, value: &Value) -> str:
         for part in links.replace(", <", "\n<").replace(",<", "\n<").split("\n"):
             const plain: str = part.lower().replace("'", "\"")
             if "rel=\"next\"" in plain or plain.ends_with("rel=next") or "rel=next;" in plain:
-                return part.split("<")[len(part.split("<")) - 1].split(">")[0].copy()
+                const link: Optional[str] = between(&part, "<", ">")
+                return link if link is not None else ""
     for name in ["next", "next_page_url", "nextLink", "@odata.nextLink", "next_url"]:
         const link: str = address_at(value, &name)
         if link != "":

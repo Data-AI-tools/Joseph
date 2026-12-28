@@ -1,7 +1,6 @@
 from testing import equal, expect
 from common.problem import Problem
 from signing.access import Access, Registration
-from signing.base64 import to_base64, to_base64_url
 from signing.reading_token import refused_token
 from signing.registering import read_registration, without_secret
 from signing.renewing import is_fresh
@@ -23,12 +22,10 @@ managed fn is_refused(given: Registration) -> bool:
         return True
     return False
 
-# Checks base64 with the examples of its standard, and the proof with the one of the sign-in standard.
+# Checks the proof of a sign-in with the example of its standard.
 # Needed because a service refuses anything else.
 @test
 managed fn writing():
-    equal([to_base64("".bytes()), to_base64("f".bytes()), to_base64("fo".bytes()), to_base64("foo".bytes()), to_base64("foobar".bytes())], ["", "Zg==", "Zm8=", "Zm9v", "Zm9vYmFy"])
-    equal([to_base64("~~?>".bytes()), to_base64_url("~~?>".bytes())], ["fn4/Pg==", "fn4_Pg"])
     access = Access(origin="https://a.example", given=typed("https://a.example/in", ""), state="s", verifier="dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk")
     expect("code_challenge=E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM&" in sign_in_address(access))
 

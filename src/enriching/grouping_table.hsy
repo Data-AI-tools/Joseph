@@ -1,3 +1,4 @@
+from cleaning.column_check import cells_of
 from common.problem import Problem
 from measuring.sign import Sign
 from tables.dataset import Dataset, Link
@@ -20,14 +21,8 @@ manual fn need_table(data: &mut Dataset, name: &str, sign: &Sign) raises Problem
 # Gets a table and a column, gives each of its values once, in order, as rows.
 # Needed as the start of the new table.
 priv manual fn values_once(table: &Table, column: size) -> vector[vector[str]]:
-    mut seen: set[str] = set[str]()
-    mut values: vector[str] = []
-    for row in &table.rows:
-        if row[column] != "" and row[column] not in seen:
-            seen.add(row[column].copy())
-            values.push(row[column].copy())
-    values.sort()
     mut rows: vector[vector[str]] = []
-    for value in values:
-        rows.push([value])
+    for value in sorted(&unique(&cells_of(table, column))):
+        if value != "":
+            rows.push([value])
     return rows

@@ -12,9 +12,8 @@ manual fn read_registration(origin: &str, typed: &Registration, before: &Optiona
     if given.sign_in != "":
         check need_private(&given.sign_in, "sign-in address")
         check need_private(&given.back, "return address")
-    const known: Optional[Access] = before.copy()
-    if given.secret == "" and known is not None and known.given.client == given.client and known.given.token_address == given.token_address:
-        given.secret = known.given.secret.copy()
+    if given.secret == "" and before is not None and before.given.client == given.client and before.given.token_address == given.token_address:
+        given.secret = before.given.secret.copy()
     if given.secret == "" and given.sign_in == "":
         raise Problem(message="The secret is missing. Without one, the service can only let you in with your own account: add its sign-in address.")
     return Access(origin=origin.copy(), given=given)

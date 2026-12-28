@@ -15,7 +15,7 @@ COUNT=0
 
 if [ "$MODE" = asan ]; then
     hsy build src/main.hsy --emit-c -o "$WORK/joseph" || exit 1
-    cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fopenmp-simd -w "$WORK/joseph.c" -o "$WORK/joseph" -lm -lpthread -lssl -lcrypto || exit 1
+    cc -g -O1 -fsanitize=address,undefined -fno-sanitize-recover=undefined -fopenmp-simd -w "$WORK/joseph.c" -o "$WORK/joseph" -lm -lpthread -lssl -lcrypto -lz || exit 1
     export ASAN_OPTIONS=detect_leaks=1:exitcode=99 UBSAN_OPTIONS=exitcode=99
     RUN="$WORK/joseph"
 else

@@ -1,6 +1,5 @@
 import fs
-import json
-from common.files import read_json, write_text
+from common.files import load, save
 from common.problem import Problem
 from signing.access import Access
 from storing.keys_file import keys_path
@@ -11,7 +10,7 @@ priv manual fn load_accesses() -> vector[Access] raises Problem:
     const path: str = check keys_path("access.json")
     if not fs.exists(&path):
         return []
-    return check read_json[vector[Access]](&path)
+    return check load[vector[Access]](&path)
 
 # Gets a service, gives the way to get its keys, if any.
 # Needed before each call.
@@ -39,7 +38,7 @@ manual fn put_access(access: &Access) raises Problem:
     check forget_access(&access.origin)
     mut all: vector[Access] = check load_accesses()
     all.push(access.copy())
-    check write_text(&check keys_path("access.json"), &json.to_text(&all, indent=2))
+    check save(&check keys_path("access.json"), &all)
 
 # Gets a service, removes the way to get its keys.
 # Needed when somebody takes it back, or gives a key instead.
@@ -48,4 +47,4 @@ manual fn forget_access(origin: &str) raises Problem:
     for access in check load_accesses():
         if access.origin != origin:
             kept.push(access)
-    check write_text(&check keys_path("access.json"), &json.to_text(&kept, indent=2))
+    check save(&check keys_path("access.json"), &kept)

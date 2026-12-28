@@ -10,7 +10,7 @@ Joseph started on 23 December 2026 as a copy of Maria, and is now the tool that 
 
 ## Open Joseph
 
-With [Hesychia](https://github.com/The-Hesychia-language/Hesychia#install) v0.2.6 or newer, and the files of OpenSSL (see below):
+With [Hesychia](https://github.com/The-Hesychia-language/Hesychia#install) v0.2.8 or newer, and the files of OpenSSL and zlib (see below):
 
 ```sh
 git clone https://github.com/Data-AI-tools/Joseph.git && cd Joseph && hsy run
@@ -18,9 +18,11 @@ git clone https://github.com/Data-AI-tools/Joseph.git && cd Joseph && hsy run
 
 The page opens at http://127.0.0.1:4848/. Next time, `hsy run` in this folder is enough; `git pull` first gets the latest Joseph.
 
+Until v0.2.8 is released, build Hesychia from its sources: in a copy of its repository, `HESYCHIA_FROM_SOURCE=1 ./install.sh`.
+
 This builds Joseph for speed (`release = true` in `hesychia.toml`): a debug build, `hsy run --debug`, answers questions about six times slower.
 
-Joseph talks to services over HTTPS, so building it needs the development files of OpenSSL: `sudo apt install libssl-dev` on Debian or Ubuntu. On a Mac, with [Homebrew](https://brew.sh):
+Joseph talks to services over HTTPS, so building it needs the development files of OpenSSL and zlib: `sudo apt install libssl-dev zlib1g-dev` on Debian or Ubuntu. A Mac already has zlib; OpenSSL comes with [Homebrew](https://brew.sh):
 
 ```sh
 brew install openssl@3

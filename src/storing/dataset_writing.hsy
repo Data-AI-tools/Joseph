@@ -1,9 +1,8 @@
 import csv
 import fs
-import json
 from csv import CsvError
 from io import IoError
-from common.files import need_folder, write_text
+from common.files import need_folder, save
 from common.problem import Problem
 from storing.manifest import Manifest
 from storing.places import datasets_folder
@@ -40,7 +39,7 @@ manual fn save_changes(data: &Dataset) raises Problem:
 # Needed to read them back together.
 priv manual fn write_manifest(folder: &str, data: &Dataset, owned names: vector[str]) raises Problem:
     const manifest: Manifest = Manifest(name=data.name.copy(), tables=names, links=data.links.copy(), decisions=data.decisions.copy(), additions=data.additions.copy(), fetched=data.fetched.copy())
-    check write_text(&fs.join(folder, "dataset.json"), &json.to_text(&manifest, indent=2))
+    check save(&fs.join(folder, "dataset.json"), &manifest)
 
 # Gets a table and a path, writes the table there.
 # Needed because Joseph keeps tables in a format any tool can open.
@@ -48,7 +47,7 @@ priv manual fn write_table(path: &str, table: &Table) raises Problem:
     mut rows: vector[vector[str]] = [table.columns.copy()]
     rows.extend(table.rows.copy())
     try:
-        check write_text(path, &check csv.to_text(&rows))
+        check save(path, &check csv.to_text(&rows))
     except CsvError as e:
         raise Problem(message=f"Cannot copy “{table.name}”: {e.reason}.")
 
