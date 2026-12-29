@@ -58,6 +58,8 @@ priv manual fn text_in(answer: &Response, name: &str) -> str:
                     match &fields[name]:
                         case Value.Text(text):
                             return text.copy()
+                        case Value.I64(whole):
+                            return f"{whole}"
                         case Value.Number(number):
                             return f"{number}"
                         case _:

@@ -63,6 +63,8 @@ priv manual fn cell_of(value: &Value) -> str:
             return text.copy()
         case Value.Null:
             return ""
+        case Value.Number(number):
+            return f"{number}" if number >= 9007199254740992.0 or number <= -9007199254740992.0 or number != f64(i64(number)) else f"{i64(number)}"
         case _:
             return json.to_text(value)
 
