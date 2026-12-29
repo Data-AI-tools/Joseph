@@ -1,8 +1,10 @@
 import json
+from http import Response, Status
 from testing import equal, expect
 from fetching.finding_rows import rows_in
 from fetching.flattening import table_of
 from fetching.long_numbers import keep_long_numbers
+from fetching.paging import total_in
 from fetching.refusing import refusal_for
 from fetching.stacking import stack, told
 from tables.table import Table
@@ -36,6 +38,7 @@ managed fn cells():
     equal(read("[{\"user_id\": 1, \"user\": {\"id\": 1}}]"), "['user_id'] [['1']] []")
     equal(read("[{\"user_id\": 1, \"user\": {\"id\": 2}}]"), "['user_id', 'user_id_2'] [['1', '2']] []")
     equal(read("[{\"id\": 12345678901234567, \"n\": -0.25, \"s\": \"1\\\"2345678901234567890\"}]"), "['id', 'n', 's'] [['12345678901234567', '-0.25', '1\"2345678901234567890']] []")
+    equal(read("[{\"a\": 12.0, \"b\": 12.5, \"c\": -3}]"), "['a', 'b', 'c'] [['12', '12.5', '-3']] []")
 
 # Checks that the pieces of a long answer are put together, and that what is missing is told.
 # Needed because nobody should take a part for the whole.
@@ -46,5 +49,8 @@ managed fn pieces():
     equal(f"{table.columns} {table.rows}", "['a', 'b', 'c'] [['1', '2', ''], ['', '3', '4']]")
     equal(len(told(table, 2, [], False, False)), 0)
     expect("counts 9 rows and gave 2" in told(table, 9, [], False, False)[0])
+    equal(total_in(Response(status=Status.Ok), json.parse("{\"meta\": {\"total\": 50}}")), 50)
+    equal(total_in(Response(status=Status.Ok), json.parse("{\"total\": 50.0}")), 50)
+    expect(total_in(Response(status=Status.Ok), json.parse("{\"total\": \"many\"}")) is None)
     expect("There is more" in told(table, None, [], True, False)[0])
     expect(refusal_for(401, False).wants_key and refusal_for(403, True).wants_key and not refusal_for(404, True).wants_key)

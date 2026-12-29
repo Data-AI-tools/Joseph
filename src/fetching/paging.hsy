@@ -1,6 +1,7 @@
 import http
+import json
 from http import Response
-from json import Value
+from json import JsonError, Value
 from values.numbers import number_in
 
 # Gets an answer and what it holds, gives the address of the next piece, or nothing when this is the last one.
@@ -66,11 +67,11 @@ priv manual fn count_at(value: &Value, wrapper: &str) -> Optional[size]:
                 return count_at(&fields[wrapper], "") if wrapper in fields else None
             for name in ["total", "total_count", "totalCount", "count", "total_items", "totalElements"]:
                 if name in fields:
-                    match &fields[name]:
-                        case Value.Number(number):
-                            return size(number) if number >= 0.0 and number < 1000000000.0 else None
-                        case _:
-                            pass
+                    try:
+                        const number: f64 = check json.from_value[f64](&fields[name])
+                        return size(number) if number >= 0.0 and number < 1000000000.0 else None
+                    except JsonError as _e:
+                        pass
             return None
         case _:
             return None

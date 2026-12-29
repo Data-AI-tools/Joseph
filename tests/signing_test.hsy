@@ -1,7 +1,9 @@
+import time
+from http import Response, Status
 from testing import equal, expect
 from common.problem import Problem
 from signing.access import Access, Registration
-from signing.reading_token import refused_token
+from signing.reading_token import read_token, refused_token
 from signing.registering import read_registration, without_secret
 from signing.renewing import is_fresh
 from signing.signing_in import sign_in_address, start_sign_in
@@ -56,6 +58,13 @@ managed fn signing_in():
     expect("old" not in address and "hush" not in address and access.verifier not in address)
     expect(access.state != start_sign_in(access).state and len(access.verifier) == 64)
 
+# Gets how an answer writes the life of a key, gives how long Joseph counts on it, in seconds.
+# Needed because services write it as a number or as a text.
+managed fn life_of(written: str) -> f64:
+    answer = Response(status=Status.Ok, body=f"{{\"access_token\": \"t\", \"expires_in\": {written}}}".bytes())
+    until = read_token(Access(origin="https://a.example", given=typed("", "hush")), answer).until
+    return until - time.timestamp() if until > 0.0 else 0.0
+
 # Checks when a key can still serve, what a refusal means, and what is read in an answer.
 # Needed to renew a key at the right moment, and to ask for a sign-in only when nothing else works.
 @test
@@ -66,6 +75,9 @@ managed fn keys():
     expect(is_fresh(access))
     access.until = 1.0
     expect(not is_fresh(access))
+    for written in ["7200", "7200.0", "\"7200\""]:
+        expect(life_of(written) > 7100.0 and life_of(written) < 7200.0)
+    equal(life_of("null"), 0.0)
     expect(refused_token(400, "invalid_grant", "refresh_token").wants_sign_in and not refused_token(503, "invalid_grant", "refresh_token").wants_sign_in)
     expect(refused_token(401, "invalid_client", "refresh_token").wants_key and not refused_token(401, "invalid_client", "refresh_token").wants_sign_in)
     expect(is_sendable("ab.c-1") and not is_sendable("a\r\nb") and not is_sendable("a b"))
